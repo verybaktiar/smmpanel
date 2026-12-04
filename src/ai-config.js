@@ -46,6 +46,13 @@ function normalizeBaseUrl(value) {
     throw new Error('Base URL harus diawali http:// atau https://');
   }
   if (url.search || url.hash) throw new Error('Base URL tidak boleh berisi query atau fragmen.');
+  // Host link-local/metadata cloud ditolak: permintaan AI membawa API key
+  // tersimpan sebagai Authorization — jangan sampai bisa diarahkan ke sana.
+  // localhost tetap dibolehkan (LLM lokal seperti Ollama).
+  const h = url.hostname.toLowerCase();
+  if (h.startsWith('169.254.') || h === 'metadata' || h === 'metadata.google.internal') {
+    throw new Error('Base URL mengarah ke host metadata/link-local yang tidak diizinkan.');
+  }
   return raw.replace(/\/+$/, '');
 }
 

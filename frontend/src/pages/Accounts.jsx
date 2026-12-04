@@ -512,7 +512,7 @@ export default function Accounts() {
                   >
                     {a.proxy ? String(a.proxy).split(':')[0] : '+ Proxy'}
                   </button>
-                  {a.platform === 'ig' && (
+                  {(a.platform === 'ig' || a.platform === 'tiktok') && (
                     <button
                       className={`pill ${a.has_totp ? 'p-done' : 'p-wait'}`}
                       title={a.has_totp ? 'Kunci 2FA tersimpan, klik untuk lihat kode live (panel yang menghitung)' : 'Klik untuk paste kunci 2FA (dari layar setup autentikator)'}

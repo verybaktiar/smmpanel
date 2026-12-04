@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
 import { confirmDlg } from '../dialog.js';
+import TmailorIp from '../components/TmailorIp.jsx';
+import EgressGuard from '../components/EgressGuard.jsx';
 import '../ui.css';
 import './Farm.css';
 
@@ -424,6 +426,7 @@ export default function Farm() {
 
             <div className="card">
               <h3>Jobs create akun</h3>
+              <EgressGuard />
               <div className="farm-row" style={{ marginBottom: 10 }}>
                 <button className="btn-ghost" onClick={queueNavTest}>Tes navigasi IG (nav-only)</button>
                 <span className="muted" style={{ fontSize: 12 }}>Hanya membuka aplikasi, berhenti sebelum submit. Aman untuk reputasi HP.</span>
@@ -445,6 +448,7 @@ export default function Farm() {
                           <span className="muted">{j.deviceId.slice(0, 8)} · {(j.platform || '').toUpperCase()}{j.payload && j.payload.deviceUser !== undefined ? ` · Room ${j.payload.deviceUser}` : ''}{j.payload && j.payload.navOnly ? ' · Nav-only' : ''} · Langkah {Math.max(j.step || 0, 0)}/{j.total || 9}</span>
                         </div>
                         <div className="farm-job-note" title={noteTxt}>{noteTxt || 'Menunggu...'}</div>
+                        <TmailorIp note={noteTxt} />
                       </div>
                       {j.status === 'working' && (
                         <button type="button" className="btn-danger-ghost farm-stop-btn" onClick={() => cancelJob(j.id)}>Stop</button>

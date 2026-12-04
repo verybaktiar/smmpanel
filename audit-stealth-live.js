@@ -94,7 +94,7 @@ const PROXY_ARG = process.argv.slice(2)[0] || null;
   ck(panel.tz === 'Asia/Jakarta', `timezone halaman = ${panel.tz}`, `timezone halaman = ${panel.tz} (harusnya Asia/Jakarta)`);
   ck(panel.language === 'id-ID', `language = ${panel.language}`, `language = ${panel.language}`);
   const gl = panel.webgl || {};
-  ck(gl.vendor === 'ARM' && /Mali/.test(gl.renderer || ''), `WebGL Android konsisten (${gl.vendor} / ${gl.renderer})`, `WebGL TIDAK konsisten mobile: ${gl.vendor} / ${gl.renderer}`);
+  ck(gl.vendor !== 'Google Inc.' && /Adreno|Mali|PowerVR/i.test(gl.renderer || ''), `WebGL Android konsisten (${gl.vendor} / ${gl.renderer})`, `WebGL TIDAK konsisten mobile: ${gl.vendor} / ${gl.renderer}`);
   const pubIps = (webrtc.ips || []).filter((ip) => !/^(10\.|172\.(1[6-9]|2|3[01])\.|192\.168\.|127\.|100\.|0\.)/.test(ip));
   ck(!pubIps.length, 'WebRTC tidak bocor IP publik' + ((webrtc.ips || []).length ? ` (hanya: ${webrtc.ips.join(', ')})` : ''), `WEBRTC LEAK: ${pubIps.join(', ')}`);
   const leakedHome = (webrtc.ips || []).some((ip) => pubIps.includes(ip) && ip !== exitIp);

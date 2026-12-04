@@ -1,31 +1,31 @@
 'use strict';
 
-// Memakai sql.js (SQLite via WebAssembly) — berjalan di Node 18+ TANPA kompilasi native,
-// sehingga tidak ada crash ABI (napi_get_last_error_info) ataupun ERR_UNKNOWN_BUILTIN_MODULE.
-// DB diekspor & disimpan ke file setiap kali ada perubahan (WASM tidak persist otomatis).
+// Memakai better-sqlite3 (SQLite native + WAL): file database adalah sumber
+// tunggal, bisa dibuka beberapa proses sekaligus tanpa salinan RAM terpisah,
+// dan setiap tulisan langsung persist tanpa export manual.
 
 const fs = require('fs');
 const path = require('path');
-const loadSqlModule = require('sql.js').default;
+const Database = require('better-sqlite3');
 const crypto = require('./crypto');
+const totp = require('./totp');
 
-const SQL_JS_DIR = path.dirname(require.resolve('sql.js'));
-const WASM_BINARY = path.join(SQL_JS_DIR, 'sql-wasm.wasm');
 const DB_FILE = process.env.DB_PATH || path.join(__dirname, '..', 'database.db');
 
-let SQL = null;
 let db = null;
 let readyPromise = null;
 
 async function load() {
   if (db) return;
-  const wasmBinary = fs.readFileSync(WASM_BINARY);
-  SQL = await loadSqlModule({ wasmBinary });
-  db = fs.existsSync(DB_FILE)
-    ? new SQL.Database(fs.readFileSync(DB_FILE))
-    : new SQL.Database();
+  db = new Database(DB_FILE);
+  db.pragma('journal_mode = WAL');
+  db.pragma('busy_timeout = 5000');
+  db.pragma('foreign_keys = ON');
+  // Database asli hanya punya prepare/exec; sediakan run(sql, params) bergaya
+  // sql.js agar ±100 pemanggil lama di file ini tidak perlu diubah.
+  db.run = (sql, params = []) => db.prepare(sql).run(...(params || []));
 
-  db.run(`
+  db.exec(`
     CREATE TABLE IF NOT EXISTS accounts (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL UNIQUE,
@@ -314,8 +314,6 @@ async function load() {
     CREATE INDEX IF NOT EXISTS idx_health_check_date ON health_check_history(checked_at);
   `);
 
-  db.run('PRAGMA foreign_keys = ON');
-
   // Migrasi ringan: pastikan kolom `platform` ada (utk DB lama).
   const cols = query(`PRAGMA table_info(accounts)`).map((c) => c.name);
   if (!cols.includes('platform')) {
@@ -425,6 +423,14 @@ async function load() {
   // Migrasi: alasan gagal & jenis challenge dicatat per percobaan signup.
   tambah('signup_history', 'fail_reason', 'TEXT');
   tambah('signup_history', 'challenge', 'TEXT');
+  // Migrasi: retry_count di smm_like_executions. CREATE TABLE memuatnya, tapi DB
+  // lama dibuat sebelum kolom ini ada — updateSmmExecutionStatus crash
+  // "no such column" tanpa migrasi ini (tertemukan saat uji 2026-12-04).
+  tambah('smm_like_executions', 'retry_count', 'INTEGER DEFAULT 0');
+  // Migrasi: kolom pause/cancel di smm_like_orders — pauseSmmLikeOrder dan
+  // cancelSmmLikeOrder menulis kolom ini; DB lama tak punya = crash saat dipakai.
+  tambah('smm_like_orders', 'paused_at', 'TEXT');
+  tambah('smm_like_orders', 'cancelled_at', 'TEXT');
   // Migrasi: penanda akun warming yang menunggu persetujuan operator.
   tambah('warming_accounts', 'needs_approval', 'INTEGER DEFAULT 0');
 
@@ -450,13 +456,35 @@ function waitReady() {
   return readyPromise;
 }
 
-function save() {
+// Tutup koneksi aktif (dipakai restore: file DB harus bebas sebelum diganti).
+function close() {
   if (!db) return;
-  fs.writeFileSync(DB_FILE, Buffer.from(db.export()));
-  for (const suffix of ['-wal', '-shm']) {
-    const p = DB_FILE + suffix;
-    if (fs.existsSync(p)) fs.unlinkSync(p);
+  try { db.close(); } catch (e) { /* abaikan */ }
+  db = null;
+  readyPromise = null;
+}
+
+// Ganti file database dengan file sementara, lalu buka ulang + migrasi.
+// Dipakai backup-system supaya restore ikut berlaku pada proses yang hidup:
+// tanpa ini, proses lama memegang handle lama dan menimpa balik hasil restore.
+async function replaceDatabaseFile(tmpPath) {
+  await waitReady();
+  close();
+  try {
+    fs.copyFileSync(tmpPath, DB_FILE);
+  } catch (e) {
+    // file masih dikunci proses lain (worker/scheduler): buka kembali DB lama
+    await load();
+    throw new Error(`Ganti file database gagal (${e.code || e.message}). Hentikan worker/scheduler dulu (Ctrl+C di jendela dev:all), lalu ulangi restore.`);
+  } finally {
+    try { fs.unlinkSync(tmpPath); } catch (e) { /* abaikan */ }
   }
+  await load();
+}
+
+function save() {
+  // better-sqlite3 langsung menulis ke file; save() dipertahankan sebagai
+  // no-op agar 40+ pemanggil lama tidak perlu diubah.
 }
 
 // ==== API (semua async) ====
@@ -477,7 +505,7 @@ async function addAccount({ name, email, password, userAgent, viewport, locale, 
 
 async function listAccounts() {
   await waitReady();
-  return query(`SELECT id, name, email, user_agent, viewport, locale, timezone, proxy, status, platform, last_login FROM accounts ORDER BY platform, id DESC`);
+  return query(`SELECT id, name, email, user_agent, viewport, locale, timezone, proxy, status, platform, last_login, totp_secret_enc IS NOT NULL AND totp_secret_enc != '' AS has_totp FROM accounts ORDER BY platform, id DESC`);
 }
 
 async function getAccountByName(name) {
@@ -530,14 +558,15 @@ async function updateAccountPassword(id, newPassword) {
 async function deleteAccount(id) {
   await waitReady();
   const account = query(`SELECT * FROM accounts WHERE id = ?`, [id])[0];
-  db.run(`DELETE FROM post_log WHERE account_id = ?`, [id]);
-  db.run(`DELETE FROM schedules WHERE account_id = ?`, [id]);
-  db.run(`DELETE FROM contents WHERE id NOT IN (SELECT DISTINCT content_id FROM schedules)`);
-  db.run(`DELETE FROM accounts WHERE id = ?`, [id]);
+  await transaction(async () => {
+    db.run(`DELETE FROM post_log WHERE account_id = ?`, [id]);
+    db.run(`DELETE FROM schedules WHERE account_id = ?`, [id]);
+    db.run(`DELETE FROM contents WHERE id NOT IN (SELECT DISTINCT content_id FROM schedules)`);
+    db.run(`DELETE FROM accounts WHERE id = ?`, [id]);
+  });
   if (account && account.browser_profile_dir) {
     try { require('fs').rmSync(account.browser_profile_dir, { recursive: true, force: true }); } catch (e) {}
   }
-  save();
   return account || null;
 }
 
@@ -568,10 +597,11 @@ async function deleteSchedule(id) {
   await waitReady();
   const schedule = query(`SELECT * FROM schedules WHERE id = ?`, [id])[0];
   if (!schedule) return null;
-  db.run(`DELETE FROM schedules WHERE id = ?`, [id]);
-  // Hapus content jika tidak dipakai schedule lain
-  db.run(`DELETE FROM contents WHERE id NOT IN (SELECT DISTINCT content_id FROM schedules)`);
-  save();
+  await transaction(async () => {
+    db.run(`DELETE FROM schedules WHERE id = ?`, [id]);
+    // Hapus content jika tidak dipakai schedule lain
+    db.run(`DELETE FROM contents WHERE id NOT IN (SELECT DISTINCT content_id FROM schedules)`);
+  });
   return schedule;
 }
 
@@ -637,10 +667,17 @@ async function listEngagementLog({ limit = 100, accountId = null, action = null 
   return query(sql, params);
 }
 
-// Query bebas untuk server/dashboard (return array objek)
+// Query bebas untuk server/dashboard (return array objek). Statement tulis
+// (UPDATE/DELETE/INSERT) dijalankan lewat run() — dulu via sql.js ini hanya
+// menyentuh RAM tanpa persist; di sini tulisan benar-benar masuk file.
 async function rawAll(sql, params = []) {
   await waitReady();
-  return query(sql, params);
+  const stmt = db.prepare(sql);
+  if (!stmt.reader) {
+    stmt.run(...(params || []));
+    return [];
+  }
+  return stmt.all(...(params || []));
 }
 
 // ---- like_jobs ----
@@ -976,32 +1013,34 @@ async function getSmmLikeOrder(id) {
 
 async function updateSmmExecutionStatus(executionId, status, errorMessage = null) {
   await waitReady();
-  const execution = query(`SELECT retry_count FROM smm_like_executions WHERE id = ?`, [executionId])[0];
-  const retryCount = (execution?.retry_count || 0) + (status === 'failed' ? 1 : 0);
-  
-  db.run(
-    `UPDATE smm_like_executions SET status = ?, executed_at = datetime('now'), error_message = ?, retry_count = ? WHERE id = ?`,
-    [status, errorMessage, retryCount, executionId]
-  );
-  
-  // Update order completed_likes count
-  const exec = query(`SELECT order_id FROM smm_like_executions WHERE id = ?`, [executionId])[0];
-  if (exec) {
-    const completed = query(
-      `SELECT COUNT(*) as cnt FROM smm_like_executions WHERE order_id = ? AND status = 'completed'`,
-      [exec.order_id]
-    )[0].cnt;
-    
-    const order = query(`SELECT target_likes FROM smm_like_orders WHERE id = ?`, [exec.order_id])[0];
-    
-    const nextStatus = completed >= order.target_likes ? 'completed' : 'running';
+  // Satu transaksi: status eksekusi + recount order harus bergerak bersama,
+  // kalau tidak completed_likes bisa tidak cocok dengan baris eksekusi.
+  await transaction(async () => {
+    const execution = query(`SELECT retry_count FROM smm_like_executions WHERE id = ?`, [executionId])[0];
+    const retryCount = (execution?.retry_count || 0) + (status === 'failed' ? 1 : 0);
+
     db.run(
-      `UPDATE smm_like_orders SET completed_likes = ?, status = ?, completed_at = CASE WHEN ? >= target_likes THEN datetime('now') ELSE NULL END WHERE id = ?`,
-      [completed, nextStatus, completed, exec.order_id]
+      `UPDATE smm_like_executions SET status = ?, executed_at = datetime('now'), error_message = ?, retry_count = ? WHERE id = ?`,
+      [status, errorMessage, retryCount, executionId]
     );
-  }
-  
-  save();
+
+    // Update order completed_likes count
+    const exec = query(`SELECT order_id FROM smm_like_executions WHERE id = ?`, [executionId])[0];
+    if (exec) {
+      const completed = query(
+        `SELECT COUNT(*) as cnt FROM smm_like_executions WHERE order_id = ? AND status = 'completed'`,
+        [exec.order_id]
+      )[0].cnt;
+
+      const order = query(`SELECT target_likes FROM smm_like_orders WHERE id = ?`, [exec.order_id])[0];
+
+      const nextStatus = completed >= order.target_likes ? 'completed' : 'running';
+      db.run(
+        `UPDATE smm_like_orders SET completed_likes = ?, status = ?, completed_at = CASE WHEN ? >= target_likes THEN datetime('now') ELSE NULL END WHERE id = ?`,
+        [completed, nextStatus, completed, exec.order_id]
+      );
+    }
+  });
 }
 
 async function pauseSmmLikeOrder(id) {
@@ -1020,16 +1059,18 @@ async function resumeSmmLikeOrder(id) {
 
 async function cancelSmmLikeOrder(id) {
   await waitReady();
-  db.run(`UPDATE smm_like_orders SET status = 'cancelled', cancelled_at = datetime('now') WHERE id = ?`, [id]);
-  db.run(`UPDATE smm_like_executions SET status = 'cancelled' WHERE order_id = ? AND status = 'pending'`, [id]);
-  save();
+  await transaction(async () => {
+    db.run(`UPDATE smm_like_orders SET status = 'cancelled', cancelled_at = datetime('now') WHERE id = ?`, [id]);
+    db.run(`UPDATE smm_like_executions SET status = 'cancelled' WHERE order_id = ? AND status = 'pending'`, [id]);
+  });
 }
 
 async function deleteSmmLikeOrder(id) {
   await waitReady();
-  db.run(`DELETE FROM smm_like_executions WHERE order_id = ?`, [id]);
-  db.run(`DELETE FROM smm_like_orders WHERE id = ?`, [id]);
-  save();
+  await transaction(async () => {
+    db.run(`DELETE FROM smm_like_executions WHERE order_id = ?`, [id]);
+    db.run(`DELETE FROM smm_like_orders WHERE id = ?`, [id]);
+  });
 }
 
 async function getPendingSmmExecutions(orderId, limit = 10) {
@@ -1042,6 +1083,28 @@ async function getPendingSmmExecutions(orderId, limit = 10) {
     ORDER BY e.id
     LIMIT ?
   `, [orderId, limit]);
+}
+
+// Klaim atomik: hanya proses yang berhasil mengubah pending→running yang boleh
+// mengeksekusi. `changes = 0` berarti proses lain lebih dulu (atau status bukan
+// pending) — pemanggil wajib melewati eksekusi ini.
+async function markSmmLikeExecutionRunning(executionId) {
+  await waitReady();
+  const r = db.run(`UPDATE smm_like_executions SET status = 'running' WHERE id = ? AND status = 'pending'`, [executionId]);
+  return r.changes > 0;
+}
+
+// Eksekusi 'running' yang tertinggal dari proses mati dikembalikan ke antrean.
+// executionId opsional: batasi ke satu eksekusi (dipakai saat batch berhenti
+// di tengah jalan agar 'running' milik proses lain tidak ikut ter-reset).
+async function resetRunningSmmLikeExecutions(orderId, executionId = null) {
+  await waitReady();
+  if (executionId) {
+    db.run(`UPDATE smm_like_executions SET status = 'pending' WHERE id = ? AND status = 'running'`, [executionId]);
+  } else {
+    db.run(`UPDATE smm_like_executions SET status = 'pending' WHERE order_id = ? AND status = 'running'`, [orderId]);
+  }
+  save();
 }
 
 async function listIgLikeJobs() {
@@ -1169,34 +1232,35 @@ async function markSmmCommentExecutionRunning(executionId) {
 
 async function updateSmmCommentExecution(executionId, status, errorMessage = null, commentText = null) {
   await waitReady();
-  const exec = query(`SELECT retry_count, order_id FROM smm_comment_executions WHERE id = ?`, [executionId])[0];
-  if (!exec) return;
-  const retryCount = (exec.retry_count || 0) + (status === 'failed' ? 1 : 0);
-  db.run(
-    `UPDATE smm_comment_executions
-     SET status = ?, executed_at = datetime('now'), error_message = ?, retry_count = ?, comment_text = COALESCE(?, comment_text)
-     WHERE id = ?`,
-    [status, errorMessage, retryCount, commentText, executionId]
-  );
+  await transaction(async () => {
+    const exec = query(`SELECT retry_count, order_id FROM smm_comment_executions WHERE id = ?`, [executionId])[0];
+    if (!exec) return;
+    const retryCount = (exec.retry_count || 0) + (status === 'failed' ? 1 : 0);
+    db.run(
+      `UPDATE smm_comment_executions
+       SET status = ?, executed_at = datetime('now'), error_message = ?, retry_count = ?, comment_text = COALESCE(?, comment_text)
+       WHERE id = ?`,
+      [status, errorMessage, retryCount, commentText, executionId]
+    );
 
-  const completed = query(
-    `SELECT COUNT(*) as cnt FROM smm_comment_executions WHERE order_id = ? AND status = 'completed'`,
-    [exec.order_id]
-  )[0].cnt;
-  const order = query(`SELECT target_comments, status FROM smm_comment_orders WHERE id = ?`, [exec.order_id])[0];
-  if (!order || order.status === 'cancelled') { save(); return; }
-  const pending = query(
-    `SELECT COUNT(*) as cnt FROM smm_comment_executions WHERE order_id = ? AND status IN ('pending', 'running')`,
-    [exec.order_id]
-  )[0].cnt;
-  const nextStatus = completed >= order.target_comments ? 'completed' : pending === 0 ? 'failed' : 'running';
-  db.run(
-    `UPDATE smm_comment_orders
-     SET completed_comments = ?, status = ?, completed_at = CASE WHEN ? >= target_comments THEN datetime('now') ELSE NULL END
-     WHERE id = ?`,
-    [completed, nextStatus, completed, exec.order_id]
-  );
-  save();
+    const completed = query(
+      `SELECT COUNT(*) as cnt FROM smm_comment_executions WHERE order_id = ? AND status = 'completed'`,
+      [exec.order_id]
+    )[0].cnt;
+    const order = query(`SELECT target_comments, status FROM smm_comment_orders WHERE id = ?`, [exec.order_id])[0];
+    if (!order || order.status === 'cancelled') return;
+    const pending = query(
+      `SELECT COUNT(*) as cnt FROM smm_comment_executions WHERE order_id = ? AND status IN ('pending', 'running')`,
+      [exec.order_id]
+    )[0].cnt;
+    const nextStatus = completed >= order.target_comments ? 'completed' : pending === 0 ? 'failed' : 'running';
+    db.run(
+      `UPDATE smm_comment_orders
+       SET completed_comments = ?, status = ?, completed_at = CASE WHEN ? >= target_comments THEN datetime('now') ELSE NULL END
+       WHERE id = ?`,
+      [completed, nextStatus, completed, exec.order_id]
+    );
+  });
 }
 
 async function setSmmCommentOrderStatus(id, status) {
@@ -1207,16 +1271,18 @@ async function setSmmCommentOrderStatus(id, status) {
 
 async function cancelSmmCommentOrder(id) {
   await waitReady();
-  db.run(`UPDATE smm_comment_orders SET status = 'cancelled', cancelled_at = datetime('now') WHERE id = ?`, [id]);
-  db.run(`UPDATE smm_comment_executions SET status = 'cancelled' WHERE order_id = ? AND status IN ('pending', 'running')`, [id]);
-  save();
+  await transaction(async () => {
+    db.run(`UPDATE smm_comment_orders SET status = 'cancelled', cancelled_at = datetime('now') WHERE id = ?`, [id]);
+    db.run(`UPDATE smm_comment_executions SET status = 'cancelled' WHERE order_id = ? AND status IN ('pending', 'running')`, [id]);
+  });
 }
 
 async function deleteSmmCommentOrder(id) {
   await waitReady();
-  db.run(`DELETE FROM smm_comment_executions WHERE order_id = ?`, [id]);
-  db.run(`DELETE FROM smm_comment_orders WHERE id = ?`, [id]);
-  save();
+  await transaction(async () => {
+    db.run(`DELETE FROM smm_comment_executions WHERE order_id = ?`, [id]);
+    db.run(`DELETE FROM smm_comment_orders WHERE id = ?`, [id]);
+  });
 }
 
 // ---- proxies ----
@@ -1451,12 +1517,7 @@ async function cleanupFinalized({ keepLogDays = 30 } = {}) {
 
 // ==== helpers ====
 function query(sql, params = []) {
-  const stmt = db.prepare(sql);
-  stmt.bind(params || []);
-  const rows = [];
-  while (stmt.step()) rows.push(stmt.getAsObject());
-  stmt.free();
-  return rows;
+  return db.prepare(sql).all(...(params || []));
 }
 function lastInsertId() {
   const r = query(`SELECT last_insert_rowid() AS id`)[0];
@@ -1567,6 +1628,55 @@ function gmailUsedPlatforms(usedBy) {
 // Dipakai jalur FB & IG create ketika operator memilih Gmail manual (bukan FIFO
 // claim). used_by disusun ulang tanpa menghapus sejarah platform lain:
 // 'fb:pocotre76' + mark('ig','sinta…') → 'fb:pocotre76 | ig:sinta…'.
+
+// Klaim atomik Gmail pool untuk satu signup yang akan jalan. Dipanggil di
+// validasi awal (bukan menunggu creator menandai 'used' di tengah run) supaya
+// dua job tidak memakai Gmail yang sama. Penanda 'plt:pending' diganti nama
+// akun oleh markGmailUsed begitu signup selesai.
+async function claimGmailForSignup(id, platform, opts = {}) {
+  await waitReady();
+  const plt = String(platform || 'ig').toLowerCase();
+  const idN = Number(id) || 0;
+  const marker = `${plt}:pending`;
+  // strict (jalur FB): Gmail yang sudah 'used' apa pun platformnya ditolak.
+  // Non-strict (IG/TikTok): ditolak hanya bila sudah pernah dipakai platform sama.
+  const where = opts.strict
+    ? `status != 'used'`
+    : `(status != 'used' OR used_by NOT LIKE '%${plt}:%')`;
+  const r = db.run(
+    `UPDATE gmail_pool
+     SET status = 'used', used_at = datetime('now'),
+         used_by = TRIM(CASE WHEN used_by IS NULL OR used_by = '' THEN '${marker}' ELSE used_by || ' | ${marker}' END)
+     WHERE id = ? AND ${where}`,
+    [idN]
+  );
+  if (!r.changes) {
+    const row = query('SELECT email, status, used_by FROM gmail_pool WHERE id = ?', [idN])[0];
+    return { ok: false, error: row
+      ? `gmail #${idN} (${row.email}) tidak bisa diklaim: status ${row.status}${row.used_by ? ' (' + row.used_by + ')' : ''} — pilih Gmail lain`
+      : `gmail #${idN} tidak ditemukan di pool` };
+  }
+  return { ok: true };
+}
+
+// Lepas klaim 'plt:pending' — dipakai saat run batal sebelum signup jalan
+// (alokasi IP gagal, guard kamar/velocity menolak, spawn gagal).
+async function releaseGmailClaim(id, platform) {
+  await waitReady();
+  const plt = String(platform || 'ig').toLowerCase();
+  const marker = `${plt}:pending`;
+  const row = query('SELECT status, used_by FROM gmail_pool WHERE id = ?', [Number(id) || 0])[0];
+  if (!row) return;
+  const pieces = String(row.used_by || '').split('|').map((s) => s.trim())
+    .filter((p) => p && p !== marker);
+  if (pieces.length) {
+    db.run('UPDATE gmail_pool SET used_by = ? WHERE id = ?', [pieces.join(' | '), Number(id) || 0]);
+  } else {
+    db.run(`UPDATE gmail_pool SET status = 'available', used_at = NULL, used_by = NULL WHERE id = ?`, [Number(id) || 0]);
+  }
+  save();
+}
+
 async function markGmailUsed(id, platform, accountName) {
   await waitReady();
   const plt = platform || 'fb';
@@ -1718,6 +1828,8 @@ async function deleteGmail(id) {
 module.exports = {
   load: waitReady,
   waitReady,
+  close,
+  replaceDatabaseFile,
   run,
   save: runSave,
   transaction,
@@ -1790,6 +1902,8 @@ module.exports = {
   cancelSmmLikeOrder,
   deleteSmmLikeOrder,
   getPendingSmmExecutions,
+  markSmmLikeExecutionRunning,
+  resetRunningSmmLikeExecutions,
   logWarmingActivity,
   addProxy,
   listProxies,
@@ -1813,6 +1927,8 @@ module.exports = {
   addGmail,
   listGmail,
   claimGmail,
+  claimGmailForSignup,
+  releaseGmailClaim,
   markGmailUsed,
   gmailUsedPlatforms,
   gmailStats,

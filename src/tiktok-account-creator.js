@@ -18,9 +18,9 @@ const path = require('path');
 const USE_TMAILOR = (process.env.TMAILOR === '1' || process.argv.includes('--tmailor'))
   && !process.argv.includes('--email');
 const { MailWorkerClient } = require('../lib/mail-worker');
-const { TmailorClient } = require('../lib/mail-worker/tmailor');
+const { createTmailorClient } = require('../lib/mail-worker/tmailor-client');
 const { extractOtp } = require('../lib/mail-worker/otp');
-const mailWorker = USE_TMAILOR ? new TmailorClient() : new MailWorkerClient();
+const mailWorker = USE_TMAILOR ? createTmailorClient() : new MailWorkerClient();
 
 // Argumen berharga (--gmail-id N, --email alamat) dibaca dari argv MENTAH —
 // kalau dibaca dari ARGS, flag-nya sudah terbuang dan nilainya kebaca sebagai

@@ -43,6 +43,36 @@
 .fleet-kpi-label { font-size: 12px; opacity: 0.65; margin-top: 2px; }
 .fleet-kpi-sub { font-size: 11px; opacity: 0.45; margin-top: 1px; }
 
+/* ==== Pola macet sopir ==== */
+/* Ringkasan lintas job: batang tinggi/kuning = jeda denyut panjang, merah =
+   sopir hilang. Baris yang pernah macet diberi garis kiri merah. */
+.fleet-denyut { margin-bottom: 14px; padding: 14px 16px; }
+.fleet-denyut-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.fleet-denyut-head h3 { margin: 0 0 2px; font-size: 15px; }
+.fleet-denyut-head p { margin: 0; font-size: 12px; line-height: 1.5; }
+.fleet-denyut-jml { font-size: 12px; white-space: nowrap; }
+.fleet-denyut-list { display: flex; flex-direction: column; gap: 8px; }
+.fleet-denyut-row { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(120px, 2fr) 56px; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid rgba(255,255,255,.08); border-radius: 10px; background: rgba(255,255,255,.02); }
+.fleet-denyut-row.ada-macet { border-left: 3px solid #f87171; }
+.fd-ident { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fd-ident strong { font-size: 13px; }
+.fd-ident .muted { font-size: 11.5px; }
+/* IP kartu SIM HP saat pendaftaran terakhir: pembeda dari IP mesin panel. */
+.fd-ip { font-size: 11.5px; font-weight: 600; color: #93c5fd; font-variant-numeric: tabular-nums; }
+/* Dua sisi IP: kartu SIM HP sekarang vs yang dipakai job terakhir. Hijau = IP
+   kini sama dengan job terakhir, kuning + label "beda" = sudah diputar. */
+.fd-ip-kini { color: #86efac; }
+.fd-ip-kini.is-beda { color: #fbbf24; }
+.fd-ip-job { opacity: 0.8; }
+.fd-ip-gagal { color: #f87171; }
+.fleet-denyut-bars { display: flex; align-items: flex-end; gap: 3px; height: 26px; }
+.fleet-denyut-bars > i { flex: 1 1 0; min-width: 3px; border-radius: 2px 2px 0 0; background: rgba(74,222,128,.75); }
+.fleet-denyut-bars > i.is-lambat { background: #fbbf24; }
+.fleet-denyut-bars > i.is-macet { background: #f87171; }
+.fd-worst { text-align: right; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fd-worst span { font-size: 10px; font-weight: 500; opacity: .55; margin-left: 2px; }
+@media (max-width: 520px) { .fleet-denyut-row { grid-template-columns: 1fr; gap: 6px; } .fd-worst { text-align: left; } }
+
 /* ==== Board & kartu HP ==== */
 .fleet-board {
   display: grid;

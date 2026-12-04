@@ -580,7 +580,31 @@ async function ensureSpoofConfig(account) {
   if (account && account.fingerprint_json) {
     try {
       const cfg = JSON.parse(account.fingerprint_json);
-      if (cfg && typeof cfg.canvasSeed === 'number') return cfg;
+      // Konfig pra-2026-11 belum punya MediaDevicesMask/fontMaskSeed — bila
+      // dipakai langsung, SEMUA akun lama akan share set yang sama (seed
+      // undefined). Bangkitkan ulang: field lama (canvas/audio/rects/webgl)
+      // tetap identik karena seed identitas tidak berubah, field baru ikut
+      // terisi deterministik.
+      if (cfg && typeof cfg.fontMaskSeed === 'number' && cfg.camera && cfg.battery && cfg.network) return cfg;
+      if (cfg && typeof cfg.canvasSeed === 'number') {
+        const fresh = spoof.spoofConfigFor(account || {});
+        // merge: pertahankan field lama apa adanya, isi yang kurang
+        for (const k of ['hardwareConcurrency','deviceMemory','webgl','canvasSeed','audioSeed','rectSeed']) {
+          if (typeof fresh[k] !== 'undefined' && typeof cfg[k] === 'undefined') cfg[k] = fresh[k];
+        }
+        if (typeof cfg.fontMaskSeed !== 'number') cfg.fontMaskSeed = fresh.fontMaskSeed;
+        if (!cfg.camera) cfg.camera = fresh.camera;
+        if (!cfg.microphone) cfg.microphone = fresh.microphone;
+        if (!cfg.speaker) cfg.speaker = fresh.speaker;
+        if (!cfg.battery) cfg.battery = fresh.battery;
+        if (!cfg.network) cfg.network = fresh.network;
+        try {
+          await db.waitReady();
+          db.run('UPDATE accounts SET fingerprint_json = ? WHERE id = ?', [JSON.stringify(cfg), account.id]);
+          db.save();
+        } catch (e) { /* simpan gagal — cfg lama tetap dipakai */ }
+        return cfg;
+      }
     } catch (e) { /* JSON rusak — buat ulang */ }
   }
   const cfg = spoof.spoofConfigFor(account || {});
@@ -695,9 +719,17 @@ async function attachPageHardening(context, page, fp, opts = {}) {
     const verMatch = ua.match(/Chrome\/(\d+)/);
     const major = verMatch ? verMatch[1] : '131';
     brands.push({ brand: 'Chromium', version: major }, { brand: 'Google Chrome', version: major });
+    // platformVersion HARUS konsisten dengan UA: Windows NT 10.0 → 10.0.0 (Win10)
+    // atau 13.0.0+ (Win11). Client hints di-reduce: Win10 lapor 1.0.0-10.0.0,
+    // Win11 lapor 13.0.0+. Ambil dari UA, jangan hardcode satu nilai.
+    const winVer = (ua.match(/Windows NT (\d+)\.(\d+)/) || []);
+    const winMajor = parseInt(winVer[1] || '10', 10);
+    // Windows NT 10.0: Win10 → 10.0.0, Win11 (NT 11 major) → 13.0.0.
     const platformVersion = android
       ? androidPlatformVersion(androidInfo && androidInfo.version)
-      : platform === 'Win32' ? '15.0.0' : platform === 'MacIntel' ? '14.5.0' : '6.6.0';
+      : platform === 'Win32'
+        ? (winMajor >= 11 ? '13.0.0' : '10.0.0')
+        : platform === 'MacIntel' ? '14.5.0' : '6.6.0';
     await session.send('Emulation.setUserAgentOverride', {
       userAgent: ua,
       acceptLanguage: (fp.languages || ['id-ID', 'id', 'en-US', 'en']).join(','),

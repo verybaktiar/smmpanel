@@ -2,6 +2,10 @@
 
 require('dotenv').config();
 
+process.on('unhandledRejection', (reason) => {
+  console.error('[scheduler] unhandledRejection:', reason && reason.stack ? reason.stack : reason);
+});
+
 const cron = require('node-cron');
 const db = require('./src/db');
 const { processDueSchedules } = require('./src/scheduler');

@@ -117,17 +117,41 @@ async function previewIgIp() {
 
 async function startCreate(platform, proxy, opts = {}, onSettled = null) {
   platform = normPlatform(platform);
-  let guardNote = null;
   // BULK paralel: run bulk pakai slot sendiri (ig:bulkN) — tidak bentrok dgn run
   // tunggal, tapi run tunggal & bulk tetap saling menolak bila keduanya jalan.
   const slotKey = (platform === 'ig' && opts._bulkRun) ? `${platform}:bulk${opts._bulkRun}` : platform;
+  // Guard silang: run tunggal IG tidak boleh menyala saat bulk IG berjalan
+  // (bulk memakai slot ig:bulkN, jadi guard slot biasa tidak melihatnya).
+  // Pemeriksaan sinkron sebelum await → balapan dengan startBulkIg tertutup.
+  if (platform === 'ig' && !opts._bulkRun && bulkJobs.ig && bulkJobs.ig.status === 'running') {
+    return { error: 'already_running — bulk IG masih berjalan' };
+  }
   const cur = jobs[slotKey];
   if ((cur && cur.status === 'running') || pendingSlots.has(slotKey)) return { error: 'already_running' };
+  // Reservasi slot DIPASANG sinkron, sebelum await apa pun. Dulu slot baru
+  // diisi setelah deretan validasi DB + cek IP (20 dtk) — dua klik "Mulai"
+  // berurutan sama-sama lolos guard dan menjalankan dua browser paralel.
+  pendingSlots.add(slotKey);
+  try {
+    return await startCreateInner(platform, proxy, opts, onSettled, slotKey);
+  } finally {
+    pendingSlots.delete(slotKey);
+  }
+}
+
+async function startCreateInner(platform, proxy, opts = {}, onSettled = null, slotKey = null) {
+  platform = normPlatform(platform);
+  let guardNote = null;
+  // Guard sudah dilakukan wrapper startCreate (slot dipasang sinkron sebelum
+  // await apa pun) — pemeriksaan di sini hanya akan melihat reservasi sendiri.
   // JALUR GMAIL STOK (platform fb): gmail_id opsional — Gmail yang login di HP
   // (bukan PC) tetap dipakai: saat FB minta kode, worker menampilkan marker
   // OTP_REQUIRED → operator mengetik kodenya di panel (kartu OTP).
   // Yang ditolak hanya gmail_id yang tidak ditemukan di pool.
   let gmailArg = null;
+  // Gmail yang sudah diklaim atomik di validasi (plt:pending). Dilepas bila run
+  // batal setelah klaim — kalau tidak, Gmail tergantung 'used' tanpa akun.
+  let gmailClaimed = null;
   // Email manual (IG): ke worker sbg --email <alamat> — jalur OTP operator.
   let manualEmailArg = null;
   // IG juga bisa pakai Gmail stok — konsep disamakan dgn FB (dropdown identitas email
@@ -176,6 +200,12 @@ async function startCreate(platform, proxy, opts = {}, onSettled = null) {
     if (dupAcct && dupAcct.length) {
       return { error: `gmail #${gid} (${rows[0].email}) sudah terpakai daftar akun "${dupAcct[0].name}" di panel — tidak bisa dipakai lagi` };
     }
+    // Klaim atomik: pending→'ig:pending' lewat UPDATE ber-guard. Dulu cukup
+    // dibaca lalu creator menandai 'used' di tengah run — dua job bisa lolos
+    // validasi bersamaan dan memakai Gmail yang sama (OTP kedua tak pernah datang).
+    const claim = await db.claimGmailForSignup(gid, 'ig');
+    if (!claim.ok) return { error: claim.error };
+    gmailClaimed = gid;
     if (!rows[0].login_status) {
       guardNote = `Gmail #${gid} (belum pernah login di PC): OTP verifikasi nanti diisi operator di kartu panel.`;
     } else if (rows[0].login_status !== 'ok') {
@@ -201,6 +231,9 @@ async function startCreate(platform, proxy, opts = {}, onSettled = null) {
     if (dupAcct && dupAcct.length) {
       return { error: `gmail #${gid} (${rows[0].email}) sudah terpakai daftar akun "${dupAcct[0].name}" di panel — tidak bisa dipakai lagi` };
     }
+    const claimFb = await db.claimGmailForSignup(gid, 'fb', { strict: true });
+    if (!claimFb.ok) return { error: claimFb.error };
+    gmailClaimed = gid;
     if (!rows[0].login_status) {
       guardNote = `Gmail #${gid} (belum pernah login di PC): OTP verifikasi nanti diisi operator di kartu panel.`;
     } else if (rows[0].login_status !== 'ok') {
@@ -219,6 +252,9 @@ async function startCreate(platform, proxy, opts = {}, onSettled = null) {
     if (rows[0].status === 'used' && ttUsed.includes('tiktok')) {
       return { error: `gmail #${gid} (${rows[0].email}) sudah terpakai daftar TikTok (${rows[0].used_by || 'daftar lain'}) — pilih Gmail lain` };
     }
+    const claimTt = await db.claimGmailForSignup(gid, 'tiktok');
+    if (!claimTt.ok) return { error: claimTt.error };
+    gmailClaimed = gid;
     if (!rows[0].login_status) {
       guardNote = `Gmail #${gid} (belum pernah login di PC): OTP verifikasi nanti diisi operator di kartu panel.`;
     } else if (rows[0].login_status !== 'ok') {
@@ -241,15 +277,15 @@ async function startCreate(platform, proxy, opts = {}, onSettled = null) {
   let autoAlloc = null;
   let autoNote = null;
   if (platform === 'ig' && opts.autoIp && !proxy) {
-    pendingSlots.add(slotKey);
     try {
       autoAlloc = await require('./ip-allocator').allocate({ probe: checkExitIp, log: (l) => console.log(l) });
     } catch (e) {
       autoAlloc = { error: 'alokasi gagal: ' + (e.message || e) };
-    } finally {
-      pendingSlots.delete(slotKey);
     }
-    if (!autoAlloc.ok) return { error: 'IP bersih otomatis: ' + autoAlloc.error };
+    if (!autoAlloc.ok) {
+      if (gmailClaimed) await db.releaseGmailClaim(gmailClaimed, platform);
+      return { error: 'IP bersih otomatis: ' + autoAlloc.error };
+    }
     proxy = autoAlloc.proxy;
     autoNote = `IP otomatis ${autoAlloc.ip} dipatok khusus run ini (proxy #${autoAlloc.proxyId || '?'}). IP tidak berubah saat akun dipakai lagi.`;
   }
@@ -264,6 +300,7 @@ async function startCreate(platform, proxy, opts = {}, onSettled = null) {
     try {
       const fbRoom = db.countFbSignups24hByRoom(secret);
       if (fbRoom > 0) {
+        if (gmailClaimed) await db.releaseGmailClaim(gmailClaimed, 'fb');
         return { error: `Kamar proxy ini sudah melahirkan ${fbRoom} akun FB sukses dalam 24 jam (maks 1/kamar/hari — pola aman IG). Pakai kamar lain besok, atau tunggu 24 jam.` };
       }
       const others = db.otherPlatformRoomUse12h(secret, 'fb');
@@ -277,6 +314,7 @@ async function startCreate(platform, proxy, opts = {}, onSettled = null) {
   const chk = await checkExitIp(secret);
   if (chk.error) {
     if (autoAlloc) await db.releaseAutoProxy(secret);
+    if (gmailClaimed) await db.releaseGmailClaim(gmailClaimed, platform);
     return { error: 'proxy: ' + chk.error };
   }
   const birthIp = chk.ip;
@@ -288,6 +326,7 @@ async function startCreate(platform, proxy, opts = {}, onSettled = null) {
     const max = Number(process.env.MAX_SIGNUPS_PER_IP_PER_DAY || '2');
     if (used >= max) {
       if (autoAlloc) await db.releaseAutoProxy(secret);
+      if (gmailClaimed) await db.releaseGmailClaim(gmailClaimed, platform);
       return { error: `IP ${birthIp} sudah dipakai ${used}x signup dalam 24 jam (maks ${max}). Rotasi IP dulu.` };
     }
     if (used > 0) {
@@ -300,6 +339,7 @@ async function startCreate(platform, proxy, opts = {}, onSettled = null) {
     const att = db.countSignupAttempts24hByProxy(secret || birthIp);
     if (att >= maxAtt) {
       if (autoAlloc) await db.releaseAutoProxy(secret);
+      if (gmailClaimed) await db.releaseGmailClaim(gmailClaimed, platform);
       return { error: `Proxy ini sudah dipakai ${att}x upaya signup dalam 24 jam (maks ${maxAtt}, gagal termasuk). Rotasi IP (airplane mode) atau tunggu cooldown.` };
     }
   } catch (e) { /* DB gagal — jangan blokir signup hanya karena guard */ }
@@ -331,11 +371,11 @@ async function startCreate(platform, proxy, opts = {}, onSettled = null) {
             ? [script, secret, '--keep-open', '--gmail-id', String(gmailArg)]
             : [script, secret, '--keep-open'];
   // FB wrapper membaca IP lahir dari env supaya tercatat di result file (run.md).
-  // (slotKey sudah dihitung di atas — slot job bulk ig:bulkN terpisah dari run tunggal.)
-  if (platform === 'fb') process.env.FB_BIRTH_IP = birthIp;
-  // TikTok: sama — creator memakai TT_BIRTH_IP untuk result file + signup_history
-  // (guard per-IP butuh ini; tanpa itu IP lahir tak tercatat).
-  if (platform === 'tiktok') process.env.TT_BIRTH_IP = birthIp;
+  // Dikirim via env child saja (bukan process.env global): dua job fb/tiktok yang
+  // bertumpuk tidak saling menukar IP lahir.
+  const childEnv = { ...process.env, TT_VIA_RUNNER: '1' };
+  if (platform === 'fb') childEnv.FB_BIRTH_IP = birthIp;
+  if (platform === 'tiktok') childEnv.TT_BIRTH_IP = birthIp;
   const job = {
     platform, status: 'running', log: [],
     startedAt: new Date().toISOString(), finishedAt: null, exitCode: null,
@@ -362,12 +402,12 @@ async function startCreate(platform, proxy, opts = {}, onSettled = null) {
   let child;
   try {      // stdin pipe dibuka untuk komunikasi panel↔job (input OTP operator, FB).
         // BULK paralel: IG_BULK_RUN menandai child sbg slot bulk → result file per-run.
-        const childEnv = { ...process.env, TT_VIA_RUNNER: '1' };
     if (platform === 'ig' && opts._bulkRun) childEnv.IG_BULK_RUN = String(opts._bulkRun);
     child = spawn('node', args, { cwd: path.join(__dirname, '..'), windowsHide: true, env: childEnv });
   } catch (e) {
     job.status = 'error'; job.finishedAt = new Date().toISOString();
     pushLog(job, '[FATAL] tidak bisa spawn: ' + e.message);
+    if (gmailClaimed) await db.releaseGmailClaim(gmailClaimed, platform);
     return { ok: true, job: pub(job) };
   }
   job.proc = child;
@@ -442,7 +482,7 @@ async function startCreate(platform, proxy, opts = {}, onSettled = null) {
               email: result.email || null,
             }).catch(() => {});
           }
-        })();
+        })().catch((e) => pushLog(job, '[PERINGATAN] pasca-run gagal: ' + e.message));
       }
     }
   }));
@@ -546,6 +586,9 @@ async function startBulkIg(count, opts = {}) {
   }
   const cur = jobs.ig;
   if (cur && cur.status === 'running') return { error: 'already_running — hentikan run tunggal dulu' };
+  // Run tunggal yang sedang disiapkan (validasi/cek IP) belum punya jobs.ig —
+  // cek reservasi sinkron supaya bulk tidak menyalip.
+  if (pendingSlots.has('ig')) return { error: 'already_running — run tunggal IG sedang disiapkan' };
   if (bulkJobs.ig && bulkJobs.ig.status === 'running') return { error: 'already_running — bulk masih berjalan' };
   const job = {
     status: 'running', startedAt: new Date().toISOString(), finishedAt: null,

@@ -17,7 +17,7 @@ if %ERRORLEVEL% NEQ 0 (
     exit /b 1
 )
 
-echo Starting Server in development mode...
+echo Starting Server in development mode (auto-restart saat file berubah)...
 echo Panel React : http://localhost:5175
 echo Dashboard   : http://localhost:3000
 echo.
@@ -30,6 +30,6 @@ if exist "frontend\node_modules" (
 )
 
 start "" cmd /c "timeout /t 3 >nul && start http://localhost:5175"
-node server.js
+node --watch server.js
 
 pause

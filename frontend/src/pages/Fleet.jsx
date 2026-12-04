@@ -46,18 +46,22 @@ export default function Fleet() {
   const [busy, setBusy] = useState(false);
   const [expanded, setExpanded] = useState(null);
   const [limit, setLimit] = useState(50);
+  const [denyut, setDenyut] = useState([]); // ringkasan pola macet sopir per HP
 
-  const load = async () => {
-    setLoading(true); setFailed(false);
+  // `diam` = penyegaran latar: jangan tampilkan spinner/loading, karena halaman
+  // sudah menampilkan data lama yang tetap valid selama permintaan berjalan.
+  const load = async (diam = false) => {
+    if (!diam) { setLoading(true); setFailed(false); }
     let ok = 0;
     // api() tidak melempar untuk HTTP error (balik {error}), jadi kegagalan dihitung dari r.error juga.
-    const [s, t, h, a, p, m] = await Promise.all([
+    const [s, t, h, a, p, m, d] = await Promise.all([
       api('/api/proxies/pool/stats').then((r) => { if (r && !r.error) ok++; return r; }).catch(() => []),
       api('/api/proxies/pool/trend').then((r) => { if (r && !r.error) ok++; return r; }).catch(() => []),
       api('/api/proxies/pool/history?limit=200').then((r) => { if (r && !r.error) ok++; return r; }).catch(() => []),
       api('/api/accounts').then((r) => { if (r && !r.error) ok++; return r; }).catch(() => []),
       api('/api/proxies/pool/preview').then((r) => { if (r && !r.error) ok++; return r; }).catch(() => null),
       api('/api/proxies/pool/monitor').then((r) => { if (r && !r.error) ok++; return r; }).catch(() => null),
+      api('/api/farm/denyut').then((r) => { if (r && !r.error) ok++; return r; }).catch(() => null),
     ]);
     setStats(Array.isArray(s) ? s : []);
     setTrend(Array.isArray(t) ? t : []);
@@ -65,11 +69,18 @@ export default function Fleet() {
     setAccounts(Array.isArray(a) ? (a.accounts || a) : []);
     setPool(p && Array.isArray(p.pool) ? p.pool : []);
     setMon(m);
-    // Gagal total (0 dari 6) = masalah koneksi/server, bukan fleet kosong.
+    setDenyut(d && Array.isArray(d.phones) ? d.phones : []);
+    // Gagal total (0 dari 7) = masalah koneksi/server, bukan fleet kosong.
     setFailed(ok === 0);
     setLoading(false);
   };
   useEffect(() => { load(); }, [attempt]);
+  // Ringkasan macet + IP HP berubah karena job di halaman lain, bukan karena
+  // aksi di sini. Segarkan tiap 15 dtk tanpa reload dan tanpa spinner.
+  useEffect(() => {
+    const t = setInterval(() => load(true), 15000);
+    return () => clearInterval(t);
+  }, []);
   const retry = () => setAttempt((n) => n + 1);
 
   const runMonitor = async () => {
@@ -178,6 +189,66 @@ export default function Fleet() {
           </div>
         </div>
       </div>
+
+      {/* ==== Pola macet sopir ==== */}
+      {/* Riwayat denyut lintas job: HP yang berulang kehilangan sopir muncul di
+          sini walau kartu job-nya sudah berganti-ganti. */}
+      {!loading && !failed && denyut.length > 0 && (
+        <div className="card fleet-denyut">
+          <div className="fleet-denyut-head">
+            <div>
+              <h3>Pola macet sopir</h3>
+              <p className="muted">Jarak antar-denyut tiap HP: batang kuning = sopir sempat diam, merah = proses sopir hilang.</p>
+            </div>
+            <span className="muted fleet-denyut-jml">{denyut.length} HP punya riwayat</span>
+          </div>
+          <div className="fleet-denyut-list">
+            {denyut.map((d) => {
+              const maks = Math.max(45000, ...d.riwayat.map((x) => x.ms || 0));
+              // Dua IP berbeda asal: `ipHp` = IP yang dipakai job terakhir saat
+              // daftar, `ipKini` = IP kartu SIM HP sekarang (dibaca langsung).
+              const ipJob = d.ipHp && d.ipHp.ip ? d.ipHp.ip : null;
+              const ipKini = d.ipKini && d.ipKini.ip ? d.ipKini.ip : null;
+              const ipBeda = Boolean(ipJob && ipKini && ipJob !== ipKini);
+              return (
+                <div key={d.deviceId} className={`fleet-denyut-row ${d.macet > 0 ? 'ada-macet' : ''}`}>
+                  <div className="fd-ident">
+                    <strong>{String(d.deviceId).slice(0, 8)}</strong>
+                    <span className="muted">
+                      {d.macet > 0 ? `${d.macet}x sopir macet/hilang` : 'denyut normal'}
+                      {d.terakhir_macet ? ` · terakhir ${timeAgo(d.terakhir_macet)}` : ''}
+                      {` · ${d.sampel} sampel`}
+                    </span>
+                    {ipKini && (
+                      <span className={`fd-ip fd-ip-kini${ipBeda ? ' is-beda' : ''}`}
+                        title={`IP kartu SIM HP saat ini${d.ipKini.dibaca ? ' · dibaca ' + new Date(d.ipKini.dibaca).toLocaleTimeString('id-ID') : ''}${ipBeda ? ' · sudah berputar sejak job terakhir' : ''}`}>
+                        Kini {ipKini}{d.ipKini.isp ? ` · ${d.ipKini.isp}` : ''}{ipBeda ? ' · beda' : ''}
+                      </span>
+                    )}
+                    {!ipKini && d.ipKini && d.ipKini.gagal && (
+                      <span className="fd-ip fd-ip-gagal" title={d.ipKini.gagal}>IP kini tak terbaca</span>
+                    )}
+                    {ipJob && (
+                      <span className="fd-ip fd-ip-job" title={`IP yang dipakai job terakhir saat daftar${d.ipHp.at ? ' · ' + new Date(d.ipHp.at).toLocaleString('id-ID') : ''}`}>
+                        Job {ipJob}{d.ipHp.isp ? ` · ${d.ipHp.isp}` : ''}
+                      </span>
+                    )}
+                  </div>
+                  <div className="fleet-denyut-bars" role="img" aria-label={`Riwayat denyut ${d.sampel} sampel, ${d.macet} macet`}>
+                    {d.riwayat.map((x, i) => (
+                      <i key={`${x.at}-${i}`}
+                        className={x.jenis === 'macet' ? 'is-macet' : x.ms > 45000 ? 'is-lambat' : ''}
+                        style={{ height: `${Math.max(12, Math.round(((x.ms || 0) / maks) * 100))}%` }}
+                        title={`${new Date(x.at).toLocaleTimeString('id-ID')} · ${Math.round((x.ms || 0) / 1000)} dtk${x.jenis === 'macet' ? ' · macet' : ''}`} />
+                    ))}
+                  </div>
+                  <div className="fd-worst">{Math.round((d.jarak_terburuk_ms || 0) / 1000)}<span>dtk</span></div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* ==== Board / empty state ==== */}
       {/* R-27: loading ditampilkan dulu; empty state hanya setelah data benar-benar kosong. */}

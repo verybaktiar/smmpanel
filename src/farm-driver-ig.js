@@ -7,7 +7,9 @@
 const farm = require('./adb-farm');
 const orchestra = require('./farm-orchestra');
 const rooms = require('./adb-rooms');
-const { TmailorClient } = require('../lib/mail-worker/tmailor');
+const hpIp = require('./hp-ip');
+const { pesanIpNotAllowed, isIpNotAllowed } = require('../lib/mail-worker/tmailor');
+const { createTmailorClient } = require('../lib/mail-worker/tmailor-client');
 const { extractOtp } = require('../lib/mail-worker/otp');
 
 // Env (.env) wajib utk auto-OTP: AMMAIL_BASE_URL/API_KEY. Tanpa ini auto-OTP skip.
@@ -32,8 +34,9 @@ async function siapkanLayar(id) {
 // Jalur tmailor: alamat dibuat atau ditempel ulang di sini supaya inbox dan
 // OTP memakai alamat yang sama dengan yang diketik ke aplikasi IG.
 async function tempelInboxTmailor(email) {
-  const client = new TmailorClient();
-  if (!client.configured) return null;
+  const client = createTmailorClient();
+  // Jalur web tidak punya token mailbox, jadi alamat lama tidak bisa ditempel ulang.
+  if (!client.configured || !client.supportsApi) return null;
   for (let coba = 1; coba <= 2; coba++) {
     try {
       const page = await client._client().mailboxes.listPage({ pageSize: 100 });
@@ -58,22 +61,24 @@ async function siapkanEmailIg(job) {
     return { email, client: p.tempMail ? await tempelInboxTmailor(email) : null, baru: false };
   }
   if (!p.tempMail) throw new Error('payload.email wajib untuk mode --go');
-  const client = new TmailorClient();
+  const client = createTmailorClient();
   if (!client.configured) throw new Error('tmailor belum dikonfigurasi (TMAILOR_API_KEY)');
   let box;
   try {
     box = await client.createInbox();
   } catch (e) {
     const msg = String(e.message || e);
-    if (/IpNotAllowed/i.test(msg)) {
-      throw new Error('tmailor menolak IP mesin ini (IpNotAllowed). Daftarkan IP publik mesin di platform.tmailor.com, atau pilih "Email manual / Gmail stok / Mail Worker" di panel');
+    if (isIpNotAllowed(e)) {
+      throw new Error(await pesanIpNotAllowed('pilih "Email manual / Gmail stok / Mail Worker" di panel'));
     }
     throw new Error('gagal membuat inbox tmailor: ' + msg.split('\n')[0].slice(0, 140));
   }
   const email = String(box.email || '').trim().toLowerCase();
   if (!email) throw new Error('tmailor tidak mengembalikan alamat email');
-  const ctx = client._boxes.get(box.email);
-  if (ctx) client._boxes.set(email, ctx);
+  // Klien web tmailor (tanpa API key) tidak punya peta `_boxes`; jangan akses
+  // buta — dulu ini menggagalkan job tepat sebelum email dikirim.
+  const ctx = client._boxes && typeof client._boxes.get === 'function' ? client._boxes.get(box.email) : null;
+  if (ctx && client._boxes && typeof client._boxes.set === 'function') client._boxes.set(email, ctx);
   const fresh = orchestra.getJob(job.id);
   if (!fresh || fresh.status === 'cancelled') throw new Error('job dibatalkan operator');
   fresh.payload = { ...(fresh.payload || {}), email };
@@ -543,6 +548,9 @@ async function main() {
     } else if (!email) {
       throw new Error('payload.email wajib untuk mode --go');
     }
+    // IP kartu SIM sebelum email dikirim: IP yang masih sama dengan percobaan
+    // sebelumnya di HP ini diputar via mode pesawat (pola sopir TikTok).
+    await hpIp.catatIpHp(job.id, d.deviceId, { langkah: 6, total: TOTAL });
     await step(d, 6, TOTAL, 'isi-email', tempMail ? `mengisi email tmailor ${email} + submit` : 'mengisi email + submit');
     await tapInput(d, 'email');
     await farm.typeText(d.deviceId, email);

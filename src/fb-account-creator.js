@@ -230,12 +230,12 @@ class FacebookAccountCreator {
 
     // Paritas IG Create: ukur layar fisik dulu (WAJIB juga di mobile —
     // viewport 915 di monitor 1366x768 memotong jendela; persis kasus 12/10).
+    let probe = null;
     try {
-      const probe = await chromium.launch({ headless: false, args: ['--no-sandbox'] });
+      probe = await chromium.launch({ headless: false, args: ['--no-sandbox'] });
       const ppage = await (await probe.newContext({ viewport: null })).newPage();
       await ppage.goto('about:blank', { timeout: 15000 }).catch(() => {});
       const scr = await ppage.evaluate(() => ({ w: screen.availWidth || 1280, h: screen.availHeight || 720 }));
-      await probe.close().catch(() => {});
       const [w, h] = fp.viewport.split('x').map(Number);
       if (this.isMobileUA) {
         // PARITAS IG CREATE (jalur yang sudah sempurna): clamp tinggi layar - 140
@@ -255,6 +255,10 @@ class FacebookAccountCreator {
         fp.viewport = `${vw}x${vh}`;
       }
     } catch (e) { console.log('Probe layar gagal — pakai viewport fingerprint:', e.message); }
+    finally {
+      // Tutup probe di finally: evaluate gagal tidak boleh meninggalkan Chromium hidup.
+      if (probe) await probe.close().catch(() => {});
+    }
 
     // 3) Profil persisten per email akun (dipakai ulang saat "Aktivasi via login").
     // Nama profil: email akun (email path) ATAU unik per attempt (jalur nomor HP —

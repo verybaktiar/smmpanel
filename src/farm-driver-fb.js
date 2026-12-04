@@ -8,6 +8,7 @@
 // Pakai: node src/farm-driver-fb.js <jobId> [--go]
 const farm = require('./adb-farm');
 const orchestra = require('./farm-orchestra');
+const hpIp = require('./hp-ip');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const human = (a, b) => sleep(a + Math.random() * (b - a));
@@ -222,6 +223,19 @@ async function main() {
     }
   }
   const TOTAL = 13;
+  // Pulang ke user asal, lalu buang room yang dibuat otomatis oleh panel. Room
+  // milik operator hanya dipulangkan, tidak dihapus.
+  const pulangUser = async () => {
+    if (!(u > 0) || originUser === null) return;
+    await farm.shell(d.deviceId, ['shell', 'cmd', 'activity', 'switch-user', String(originUser)]).catch(() => {});
+    await sleep(2000);
+    if (d.payload.roomSementara) {
+      const rooms = require('./adb-rooms');
+      const hapus = await rooms.dropUser(d.deviceId, u).catch(() => false);
+      console.log(`room sementara ${u} ${hapus ? 'dihapus' : 'belum terhapus'}`);
+    }
+    console.log('HP kembali ke user', originUser);
+  };
 
   let originUser = null; // balik HP ke user asal di akhir job (multi-user)
   try {
@@ -233,7 +247,7 @@ async function main() {
       const cur = String(await farm.shell(d.deviceId, ['shell', 'am', 'get-current-user']).catch(() => '0')).trim();
       if (u > 0) originUser = cur; // hanya room non-0 yang dipulihkan di akhir
       if (cur !== String(u)) {
-        await farm.shell(d.deviceId, ['shell', 'am', 'switch-user', String(u)]).catch(() => {});
+        await farm.shell(d.deviceId, ['shell', 'cmd', 'activity', 'switch-user', String(u)]).catch(() => {});
         await sleep(9000); // MIUI butuh beberapa detik siap user kedua
       }
     }
@@ -334,7 +348,7 @@ async function main() {
       // Nav-only return lebih awal — switch-back harus di sini juga, kalau
       // tidak HP tertinggal di user slot (temuan uji room 10, 20/10).
       if (u > 0 && originUser !== null) {
-        await farm.shell(d.deviceId, ['shell', 'am', 'switch-user', originUser]).catch(() => {});
+        await farm.shell(d.deviceId, ['shell', 'cmd', 'activity', 'switch-user', originUser]).catch(() => {});
         console.log('HP kembali ke user', originUser);
       }
       return;
@@ -437,6 +451,10 @@ async function main() {
     await typeInto(d, 'kata sandi', pass, 'kolom sandi dimask — cek via field password=true di dump');
     await tapText(d, 'berikutnya|next', 'submit sandi');
 
+    // IP kartu SIM sebelum ketentuan disetujui (submit terakhir): IP yang masih
+    // sama dengan percobaan sebelumnya di HP ini diputar via mode pesawat.
+    await hpIp.catatIpHp(job.id, d.deviceId, { langkah: 9, total: TOTAL });
+
     // Langkah 9: setuju ketentuan.
     await step(d, 9, TOTAL, 'setuju', 'menyetujui ketentuan FB');
     nodes = await dump(d.deviceId);
@@ -502,10 +520,7 @@ async function main() {
     if (String(e.message || e).includes('__CANCELLED__')) {
       orchestra.cancelJob(d.jobId, 'dibatalkan operator'); // idempoten bila panel sudah menandai
       console.log('HASIL: dibatalkan — berhenti atas permintaan operator');
-      if (u > 0 && originUser !== null) {
-        await farm.shell(d.deviceId, ['shell', 'am', 'switch-user', originUser]).catch(() => {});
-        console.log('HP kembali ke user', originUser);
-      }
+      await pulangUser();
       process.exit(3);
     }
     const msg = String(e.message || e).slice(0, 200);
@@ -513,17 +528,11 @@ async function main() {
     orchestra.finishJob(d.jobId, false, msg);
     console.log('HASIL: gagal —', msg);
     // Multi-user: kembalikan HP ke user asal supaya pemilik tidak bingung.
-    if (u > 0 && originUser !== null) {
-      await farm.shell(d.deviceId, ['shell', 'am', 'switch-user', originUser]).catch(() => {});
-      console.log('HP kembali ke user', originUser);
-    }
+    await pulangUser();
     process.exit(2);
   }
   // Sukses/partial: kembali ke user asal.
-  if (u > 0 && originUser !== null) {
-    await farm.shell(d.deviceId, ['shell', 'am', 'switch-user', originUser]).catch(() => {});
-    console.log('HP kembali ke user', originUser);
-  }
+  await pulangUser();
 }
 
 main();

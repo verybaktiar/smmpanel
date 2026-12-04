@@ -10,18 +10,45 @@ const cors = require('cors');
  * @param {object} app - Express app instance
  */
 function setupSecurity(app) {
-  // Helmet untuk security headers
+  const production = process.env.NODE_ENV === 'production';
+  const apiKey = String(process.env.API_KEY || '').trim();
+  const corsOrigins = String(process.env.CORS_ORIGIN || 'http://localhost:3000')
+    .split(',').map((origin) => origin.trim()).filter(Boolean);
+
+  // Fail closed on deployments that bind beyond loopback: localhost is the
+  // default development mode. Production must explicitly configure protection.
+  const networkBound = !['127.0.0.1', '::1', 'localhost'].includes(String(process.env.HOST || '0.0.0.0').toLowerCase());
+  if ((production || networkBound) && !apiKey) {
+    throw new Error('API_KEY is required when the panel is network-accessible');
+  }
+  if ((production || networkBound) && apiKey.length < 32) {
+    throw new Error('API_KEY must be at least 32 characters when network-accessible');
+  }
+  if ((production || networkBound) && process.env.DISABLE_RATE_LIMIT === '1') {
+    throw new Error('DISABLE_RATE_LIMIT=1 is forbidden for network-accessible instances');
+  }
+  if ((production || networkBound) && (!process.env.MAIL_WEBHOOK_SECRET || process.env.MAIL_WEBHOOK_SECRET.length < 32)) {
+    throw new Error('MAIL_WEBHOOK_SECRET with at least 32 characters is required for network-accessible instances');
+  }
+  // CORS configuration. In production, reject origins outside the explicit
+  // allowlist instead of reflecting arbitrary origins or accepting '*'.
+  const allowedOrigins = corsOrigins;
+  if ((production || networkBound) && allowedOrigins.includes('*')) {
+    throw new Error('Wildcard CORS_ORIGIN is forbidden for network-accessible instances');
+  }
   app.use(helmet({
     contentSecurityPolicy: process.env.NODE_ENV === 'production',
   }));
-
-  // CORS configuration
-  const allowedOrigin = process.env.CORS_ORIGIN || 'http://localhost:3000';
   const corsOptions = {
-    origin: allowedOrigin,
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Origin not allowed by CORS'));
+    },
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-API-Key'],
-    credentials: allowedOrigin !== '*',
+    credentials: !allowedOrigins.includes('*'),
   };
   app.use(cors(corsOptions));
 
@@ -70,8 +97,12 @@ function requireApiKey(req, res, next) {
   const apiKey = req.headers['x-api-key'] || req.query.api_key;
   const validApiKey = process.env.API_KEY;
 
-  // Jika API_KEY tidak di-set di .env, skip validation (development mode)
+  // If production starts without a key due to non-production setup, never
+  // silently bypass authentication.
   if (!validApiKey) {
+    if (process.env.NODE_ENV === 'production') {
+      return res.status(503).json({ error: 'API authentication is not configured' });
+    }
     console.warn('  [security] API_KEY not set in .env, skipping validation');
     return next();
   }

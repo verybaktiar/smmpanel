@@ -30,11 +30,15 @@ function adbCandidates() {
   // DULU; .exe hanya cadangan. Keduanya biner resmi yang sama.
   const proyekAdbAsli = path.join(__dirname, '..', 'tools', 'platform-tools', 'adb-asli.exe');
   const proyekAdbDat = proyekAdbAsli + '.dat';
+  // Shim SDK dipakai Appium/UiAutomator2 (ANDROID_HOME menunjuk ke sini). Biner
+  // ini terbukti melihat HP, jadi dijadikan kandidat supaya sopir ikut memakainya.
+  const proyekAdbSdk = path.join(__dirname, '..', 'tools', 'sdk', 'platform-tools', 'adb.exe');
   return [...new Set([
     process.env.ADB_PATH,
     fs.existsSync(proyekAdbDat) ? proyekAdbDat : null,
     fs.existsSync(proyekAdbAsli) ? proyekAdbAsli : null,
     fs.existsSync(proyekAdb) ? proyekAdb : null,
+    fs.existsSync(proyekAdbSdk) ? proyekAdbSdk : null,
     'adb',
     'C:/platform-tools/platform-tools/adb.exe'
   ].filter(Boolean))];
@@ -172,10 +176,23 @@ async function diagnose() {
 // membunuh job create yang sudah berjalan 10 menit (job mw3eobny1kldx, 5/11:
 // mati di langkah 8 "mengisi sandi").
 const HILANG_RE = /device .*not found|device offline|no devices\/emulators found|device still authorizing|device still connecting|error: closed|protocol fault|connection reset/i;
-const TUNGGU_HP_MS = 20000;
+const TUNGGU_HP_MS = 60000; // uji 9/11: setelah switch-user, HP hilang 45-65 dtk (20 dtk terlalu pendek)
 
 function isDeviceHilang(err) {
   return HILANG_RE.test(`${(err && err.stderr) || ''} ${(err && err.message) || ''}`);
+}
+
+// Catatan putus: tanpa ini "adb sering terputus" cuma kesan. Tiap kejadian
+// ditulis ke logs/adb-putus.log (dipotong ke .1 di atas 1 MB) supaya bisa
+// dihitung per jam dan dibedakan: perintah gagal, daftar kosong, restart daemon.
+const LOG_PUTUS = path.join(__dirname, '..', 'logs', 'adb-putus.log');
+function catatPutus(serial, sebab, detail) {
+  try {
+    fs.mkdirSync(path.dirname(LOG_PUTUS), { recursive: true });
+    try { if (fs.statSync(LOG_PUTUS).size > 1024 * 1024) fs.renameSync(LOG_PUTUS, LOG_PUTUS + '.1'); } catch (e) { /* belum ada */ }
+    const isi = String(detail || '').replace(/\s+/g, ' ').slice(0, 300);
+    fs.appendFileSync(LOG_PUTUS, `${new Date().toISOString()} ${serial || '-'} ${sebab} ${isi}\n`);
+  } catch (e) { /* catatan gagal tidak boleh mengganggu farm */ }
 }
 
 // Serial yang dituju perintah (-s X), atau '' bila perintah tidak menunjuk HP.
@@ -231,8 +248,15 @@ function run(args, opts = {}) {
         } catch (e) { err = e; }
         // HP hilang sesaat: tunggu kembali lalu ulangi perintah yang sama. Satu
         // perintah boleh 2-20 detik lebih lama; job 10 menit tidak boleh mati.
-        if (!opts.noRetry && isDeviceHilang(err) && Date.now() < batasTunggu) {
-          if (await tungguDevice(serialTujuan(args), batasTunggu - Date.now())) return attempt(true);
+        if (isDeviceHilang(err)) {
+          catatPutus(serialTujuan(args), 'perintah-hilang', `${args.slice(0, 2).join(' ')} :: ${err.stderr || err.message}`);
+          if (!opts.noRetry && Date.now() < batasTunggu) {
+            const t0 = Date.now();
+            if (await tungguDevice(serialTujuan(args), batasTunggu - Date.now())) {
+              catatPutus(serialTujuan(args), 'pulih', `${Date.now() - t0}ms`);
+              return attempt(true);
+            }
+          }
         }
         // Gagal sesaat lain (daemon baru start, HP sibuk) belum tentu biner rusak.
         // Pemeriksaan kesehatan memakai noRetry agar tidak menunggu dua kali
@@ -339,6 +363,7 @@ async function listDevicesInner() {
   if (!adbBaruSehat && (macet || baruHilang || coldStart) && Date.now() > _reconnectSampai) {
     _reconnectSampai = Date.now() + 60000;
     if (!baruHilang) _reconnectCold++;
+    catatPutus('', 'restart-daemon', `macet=${!!macet} baruHilang=${!!baruHilang} cold=${!!coldStart}`);
     void pulihkanDaemon();
   }
   return rows;
@@ -406,30 +431,54 @@ async function openApp(id, pkg, user = 0) {
 async function shell(id, args) { return run(target(id, args)); }
 
 async function tap(id, x, y) {
+  // UIA2=1: tap lewat UiAutomator2 (koordinat elemen, bukan tebakan adb).
+  if (process.env.UIA2 === '1') return require('./ui-automator2').tap(id, x, y);
   return run(target(id, ['shell', 'input', 'tap', String(x), String(y)]));
 }
 
 async function swipe(id, x1, y1, x2, y2, ms = 400) {
+  if (process.env.UIA2 === '1') return require('./ui-automator2').swipe(id, x1, y1, x2, y2, ms);
   return run(target(id, ['shell', 'input', 'swipe', String(x1), String(y1), String(x2), String(y2), String(ms)]));
 }
 
 async function typeText(id, text) {
+  if (process.env.UIA2 === '1') return require('./ui-automator2').typeText(id, text);
   const safe = String(text).replace(/[^a-zA-Z0-9@._+\-!#% ]/g, '').replace(/ /g, '%s');
   return run(target(id, ['shell', 'input', 'text', safe]));
 }
 
 async function keyEvent(id, code) {
+  if (process.env.UIA2 === '1') return require('./ui-automator2').keyEvent(id, code);
   return run(target(id, ['shell', 'input', 'keyevent', String(code)]));
 }
 
 async function uiDump(id) {
+  // UIA2=1: hierarki dibaca lewat UiAutomator2 (waitForIdleTimeout=0), jadi
+  // layar beranimasi pun tetap terbaca dan koordinatnya nyata.
+  if (process.env.UIA2 === '1') return require('./ui-automator2').dump(id);
   // MIUI: dump via file (direct /dev/tty ketutup noise stderr).
   // File lama DIHAPUS dulu: kalau dump gagal (adb crash, layar sibuk), `cat`
   // tanpa hapus mengembalikan layar lama dan sopir mengetuk koordinat yang
   // sudah tidak ada.
-  await run(target(id, ['shell', 'rm', '-f', '/sdcard/hermes-ui.xml'])).catch(() => '');
-  await run(target(id, ['shell', 'uiautomator', 'dump', '/sdcard/hermes-ui.xml'])).catch(() => '');
-  const out = await run(target(id, ['shell', 'cat', '/sdcard/hermes-ui.xml'])).catch(() => '');
+  // NAMA FILE UNIK per dump: di HP uji (M2010J19CG, 11/11) nama tetap
+  // /sdcard/hermes-ui.xml BERKALI-KALI gagal ditulis ("cat: No such file")
+  // padahal /sdcard/probe.xml sukses di layar yang sama — file yatim yang tak
+  // bisa ditimpa. Nama unik menghapus ketergantungan itu.
+  // Dump bisa gagal di feed video TikTok: "could not get idle state" karena
+  // video/animasi terus jalan. Ulangi hingga 4x dengan jeda; baris pertama
+  // gagal bukan berarti layar kosong.
+  const path = `/sdcard/hermes-ui-${Date.now()}-${process.pid}.xml`;
+  let out = '';
+  // Batas waktu per panggilan: di feed video `uiautomator dump` kadang tidak
+  // pernah kembali (bukan cuma "could not get idle state"), dan batas bawaan
+  // run() 30 dtk x retry membuat satu dump bisa menggantung 2+ menit.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await run(target(id, ['shell', 'uiautomator', 'dump', path]), { timeout: 8000, tungguMs: 10000 }).catch(() => '');
+    out = await run(target(id, ['shell', 'cat', path]), { timeout: 6000, tungguMs: 8000 }).catch(() => '');
+    if (out.indexOf('<?xml') >= 0 || out.indexOf('<hierarchy') >= 0) break;
+    await new Promise((r) => setTimeout(r, 1200));
+  }
+  run(target(id, ['shell', 'rm', '-f', path])).catch(() => {});
   const start = out.indexOf('<?xml') >= 0 ? out.indexOf('<?xml') : out.indexOf('<hierarchy');
   if (start < 0) return [];
   const xml = out.slice(start);
@@ -440,7 +489,7 @@ async function uiDump(id) {
   };
   const blocks = xml.match(/<node\b[^>]*\/?>/g) || [];
   for (const b of blocks) {
-    if (nodes.length >= 300) break;
+    if (nodes.length >= 800) break; // dokumen panjang (kebijakan privasi) butuh tombol di bawah
     const text = attr(b, 'text') || attr(b, 'content-desc');
     const bounds = /\[(\d+),(\d+)\]\[(\d+),(\d+)\]/.exec(attr(b, 'bounds'));
     if (!bounds) continue;
@@ -499,6 +548,7 @@ const APPS = {
 module.exports = {
   listDevices, deviceInfo, screenshot, openApp, tap, swipe, typeText, keyEvent, uiDump, openLive, shell, APPS,
   adbPath, // dipakai modul lain agar semua ikut adb yang sudah lolos probe
+  catatPutus,
   diagnose
 };
 

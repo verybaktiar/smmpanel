@@ -30,9 +30,36 @@ function hashString(s) {
   return h >>> 0;
 }
 
-// Pool nilai hardware. deviceMemory memang dibatasi Chrome maksimal 8.
+// Pool pasangan hardware. deviceMemory memang dibatasi Chrome maksimal 8.
 const HWC_POOL = [4, 6, 8, 12, 16];
 const DMEM_POOL = [4, 8];
+
+// Pool daftar kamera/mikrofon fiktif (MediaDevicesMask — paritas AdsPower
+// MediaDevicesMask). Tiap akun dapat satu kombinasi konsisten selamanya,
+// supaya daftar perangkat tidak identik antar akun (sinyal clustering).
+const CAMERA_POOL = [
+  'Logitech, Inc. Webcam C920',
+  'HP TrueVision HD Camera',
+  'Integrated Webcam',
+  'Integrated Camera',
+  'Lenovo EasyCamera',
+  'Chicony USB2.0 Camera',
+  'Sunplus IT Co Full HD webcam',
+  'Acer Crystal Eye Webcam',
+];
+const MIC_POOL = [
+  'Microphone (Realtek(R) Audio)',
+  'Microphone (Intel Smart Sound Technology)',
+  'Microphone (NVIDIA High Definition Audio)',
+  'Mikrofon (Conexant SmartAudio HD)',
+  'Microphone (2- USB Audio Device)',
+];
+const SPEAKER_POOL = [
+  'Speakers (Realtek(R) Audio)',
+  'Headphones (Intel Smart Sound Technology)',
+  'Speakers (NVIDIA High Definition Audio)',
+  'Headset Earphone (Conexant SmartAudio HD)',
+];
 
 // Pasangan WebGL realistis per platform. Format Windows memakai bentuk ANGLE yang
 // benar-benar dilaporkan Chrome; Mac selalu "Apple GPU"; Android sesuai GPU umum.
@@ -82,13 +109,40 @@ function spoofConfigFor(account) {
     canvasSeed: Math.floor(rnd() * 0xffffffff) >>> 0,
     audioSeed: Math.floor(rnd() * 0xffffffff) >>> 0,
     rectSeed: Math.floor(rnd() * 0xffffffff) >>> 0,
+    // MediaDevicesMask: kamera + mic + speaker konsisten per akun.
+    camera: pick(CAMERA_POOL, rnd),
+    microphone: pick(MIC_POOL, rnd),
+    speaker: pick(SPEAKER_POOL, rnd),
+    // Font subset mask: tentukan font mana yang "disembunyikan" (deterministik,
+    // 6-12 dari 60) — hash enumerasi font beda antar akun, render tetap normal.
+    fontMaskSeed: Math.floor(rnd() * 0xffffffff) >>> 0,
+    // Battery mask: level/charging deterministik per akun (semua akun jangan
+    // share state baterai mesin farm yang sama — sinyal clustering).
+    battery: {
+      level: Math.round((0.35 + rnd() * 0.6) * 100) / 100, // 0.35-0.95
+      charging: rnd() < 0.5,
+      // dischargeTime/chargeTime realistis (jam), untuk property non-informatif
+      timeSpread: 3600 + Math.floor(rnd() * 7200),
+    },
+    // NetworkInformation mask: profil jaringan konsisten per akun (paritas
+    // AdsPower NetworkInformation). effectiveType tetap '4g' — value eksotis
+    // justru mencurigakan; yang dibedakan adalah downlink/rtt/saveData.
+    network: {
+      effectiveType: '4g',
+      downlink: [1.5, 2.5, 4, 6, 8, 10][Math.floor(rnd() * 6)],
+      rtt: [50, 50, 70, 100, 100, 150][Math.floor(rnd() * 6)],
+      saveData: false,
+    },
   };
 }
 
 // Jalur lama (creator IG/TikTok/FB) hanya punya fp, bukan account row:
 // seed diturunkan dari UA + viewport supaya tetap stabil per fingerprint.
+// UA ikut diteruskan supaya pool WebGL/platform sesuai (Android → Adreno/Mali,
+// bukan GPU desktop Intel/NVIDIA — bug audit-stealth-live 2026-11-11).
 function spoofFromFp(fp) {
-  return spoofConfigFor({ id: 0, name: `${(fp && fp.userAgent) || ''}|${(fp && fp.viewport) || ''}` });
+  fp = fp || {};
+  return spoofConfigFor({ id: 0, name: `${fp.userAgent || ''}|${fp.viewport || ''}`, user_agent: fp.userAgent || '' });
 }
 
 // ==== INIT SCRIPT HALAMAN ====
@@ -266,6 +320,152 @@ const SPOOF_SCRIPT = `
       } catch (e) { return list; }
     }, 'getClientRects');
   } catch (e) {}
+
+  // 6) MediaDevicesMask: daftar kamera/mikrofon/speaker fiktif konsisten per
+  // akun (paritas AdsPower MediaDevicesMask). enumerateDevices dibaca situs
+  // sebagai MediaDeviceInfo; groupId dibuat stabil per pasangan perangkat.
+  try {
+    if (navigator.mediaDevices) {
+    const mkDev = (kind, label, idx) => ({
+      deviceId: 'ej0x' + ((cfg.fontMaskSeed ^ (idx * 2654435761)) >>> 0).toString(16).padStart(8, '0'),
+      kind: kind,
+      label: label,
+      groupId: 'gr0' + ((cfg.fontMaskSeed ^ (idx * 40503)) >>> 0).toString(16).slice(0, 7),
+      toJSON() { return { deviceId: this.deviceId, kind: this.kind, label: this.label, groupId: this.groupId }; },
+    });
+    const fakeDevices = [
+      mkDev('audioinput', cfg.microphone, 1),
+      mkDev('audioinput', cfg.microphone, 2),
+      mkDev('audiooutput', cfg.speaker, 3),
+      mkDev('audiooutput', cfg.speaker, 4),
+      mkDev('videoinput', cfg.camera, 5),
+    ];
+    navigator.mediaDevices.enumerateDevices = makeNative(async function () {
+      return fakeDevices.slice();
+    }, 'enumerateDevices');
+    }
+  } catch (e) {}
+
+  // 7) Font subset mask:sembunyikan subset deterministik font dari hasil
+  // document.fonts.check(). Sub set font kecil dari daftar pool font umum;
+  // tiap akun menyembunyikan 6-12 font berbeda. Hash enumerasi font jadi
+  // beda antar akun, rendering tetap normal (font yang ada tetap ter-render).
+  try {
+    const FONT_POOL = ['Arial','Calibri','Cambria','Candara','Comic Sans MS','Consolas','Constantia','Corbel','Courier New','Ebrima','Franklin Gothic','Gabriola','Georgia','Impact','Ink Free','Javanese Script','Jokerman','Juice ITC','Kartika','Khmer UI','Lao UI','Leelawadee UI','Lucida Console','Lucida Sans','MS Gothic','MS PGothic','MV Boli','Malgun Gothic','Marlett','Microsoft Himalaya','Microsoft JhengHei','Microsoft New Tai Lue','Microsoft Sans Serif','Microsoft Yi B','MingLiU','Mongolian Baiti','Monotype Corsiva','Myanmar Text','NSimSun','Nirmala UI','Nyala','Palatino Linotype','Papyrus','Perpetua','PMingLiU','Plantagenet Cherokee','Raavi','Rockwell','Segoe Print','Segoe Script','Segoe UI','Segoe UI Emoji','Segoe UI Historic','Shonar Bangla','Sylfaen','SimSun','Symbol','Tahoma','Times New Roman','Traditional Arabic','Trebuchet MS','Tunga','Verdana','Vrinda','Webdings','Wingdings','Yu Gothic'];
+    const rndF = mulberry32(cfg.fontMaskSeed >>> 0);
+    const hiddenCount = 6 + Math.floor(rndF() * 6); // 6-11 font disembunyikan
+    const hidden = new Set();
+    let guard = 0;
+    while (hidden.size < hiddenCount && guard++ < 50) {
+      hidden.add(FONT_POOL[Math.floor(rndF() * FONT_POOL.length)].toLowerCase());
+    }
+    const origCheck = document.fonts.check.bind(document.fonts);
+    document.fonts.check = makeNative(function (font, text) {
+      try {
+        // Argumen pertama adalah CSS font shorthand ("12px \"Arial\", sans-serif"),
+        // bukan nama family polos. Ambil nama family: buang ukuran/gaya dulu.
+        // CATATAN: di template literal, \\b adalah backspace, bukan word boundary,
+        // jadi dipakai regex tanpa \\b (batas kata via spasi/awalan).
+        const fam = String(font || '')
+          .replace(/^[\\s]*\\d+(\\.\\d+)?(px|pt|em|rem|%)[\\s]*/, '')
+          .replace(/(bold|italic|oblique|normal|small-caps)[\\s]*/gi, '')
+          .split(',')[0].replace(/["']/g, '').trim().toLowerCase();
+        if (fam && hidden.has(fam)) return false;
+      } catch (e) {}
+      return origCheck(font, text);
+    }, 'check');
+  } catch (e) {}
+
+  // 7) Battery API mask: navigator.getBattery() → battery manager fiktif.
+  // Semua akun farm ada di PC/laptop yang sama → laporan baterai NYATA identik.
+  // Ini sinyal clustering murah: cukup block getBattery() → promise rejected
+  // (tidak tersedia). Cara AdsPower: battery manager dengan nilai deterministik.
+  try {
+    const _bat = cfg.battery || { level: 0.8, charging: false, timeSpread: 5000 };
+    const _ts = _bat.timeSpread || 5000;
+    const _mkBat = () => ({
+      charging: _bat.charging,
+      chargingTime: _bat.charging ? _ts : Infinity,
+      dischargingTime: _bat.charging ? Infinity : _ts,
+      level: _bat.level,
+      addEventListener: makeNative(function () {}, 'addEventListener'),
+      removeEventListener: makeNative(function () {}, 'removeEventListener'),
+    });
+    const _batMgr = _mkBat();
+    Object.defineProperty(_batMgr, 'onchargingchange',    { get: () => null, set: () => {}, configurable: true });
+    Object.defineProperty(_batMgr, 'onchargingtimechange',{ get: () => null, set: () => {}, configurable: true });
+    Object.defineProperty(_batMgr, 'ondischargingtimechange',{get:()=> null, set: () => {}, configurable: true });
+    Object.defineProperty(_batMgr, 'onlevelchange',       { get: () => null, set: () => {}, configurable: true });
+    Object.defineProperty(navigator, 'getBattery', {
+      value: makeNative(function () { return Promise.resolve(_mkBat()); }, 'getBattery'),
+      configurable: true, writable: true,
+    });
+  } catch (e) {}
+
+  // 8) NetworkInformation API mask: navigator.connection.
+  // effectiveType tetap '4g' (nilai umum, tidak mencurigakan); yang divariasikan
+  // adalah downlink/rtt/saveData. Konsisten per akun, berbeda antar akun.
+  try {
+    const _net = cfg.network || { effectiveType: '4g', downlink: 4, rtt: 100, saveData: false };
+    const _mkNet = () => {
+      const o = {
+        effectiveType: _net.effectiveType,
+        downlink: _net.downlink,
+        rtt: _net.rtt,
+        saveData: _net.saveData,
+        type: 'unknown',
+        onchange: null,
+        addEventListener: makeNative(function () {}, 'addEventListener'),
+        removeEventListener: makeNative(function () {}, 'removeEventListener'),
+      };
+      Object.defineProperty(o, 'onchange', { get: () => null, set: () => {}, configurable: true });
+      return o;
+    };
+    const _netInfo = _mkNet();
+    Object.defineProperty(navigator, 'connection', { value: _netInfo, configurable: true, writable: true });
+    // Sinkronkan: bila connection diakses lagi (fresh ref), kembalikan obj sama
+    Object.defineProperty(navigator, 'mozConnection',  { value: _netInfo, configurable: true, writable: true });
+    Object.defineProperty(navigator, 'webkitConnection',{ value: _netInfo, configurable: true, writable: true });
+  } catch (e) {}
+
+  // 9) Surface JS kecil: doNotTrack, pdfViewerEnabled, deviceMemory (sisa),
+  // performance.memory, oscpu, speechSynthesis. Nilai generik yang tidak
+  // mencurigakan — cukup konsisten agar tidak jadi sinyal clustering.
+  try {
+    try { Object.defineProperty(navigator, 'doNotTrack', { get: () => '1', configurable: true }); } catch (e) {}
+    try { Object.defineProperty(navigator, 'pdfViewerEnabled', { get: () => true, configurable: true }); } catch (e) {}
+    try {
+      if (!navigator.deviceMemory) { // bila belum di-patch hardwareConcurrency
+        Object.defineProperty(navigator, 'deviceMemory', { get: () => cfg.deviceMemory || 4, configurable: true });
+      }
+    } catch (e) {}
+    try {
+      if (!navigator.oscpu) {
+        const pf = navigator.platform || '';
+        Object.defineProperty(navigator, 'oscpu', { get: () => pf, configurable: true });
+      }
+    } catch (e) {}
+    try {
+      if (!navigator.pdfViewerEnabled) {
+        Object.defineProperty(document, 'pdfViewerEnabled', { get: () => true, configurable: true });
+      }
+    } catch (e) {}
+    // performance.memory tidak ada di semua engine (Chrome-only) — hide jika ada
+    try {
+      if (performance.memory) {
+        Object.defineProperty(performance, 'memory', { value: undefined, writable: true, configurable: true });
+      }
+    } catch (e) {}
+    // speechSynthesis — bila ada, biarkan (biasanya tidak terdetek rutin).
+    // Satu yang jelas-jelas berbeda di headless: Notification.permission default.
+    try {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        // simulate deny yang lebih natural (orang yang tidak pernah ijinkan notif)
+        Object.defineProperty(Notification, 'permission', { value: 'denied', configurable: true });
+      }
+    } catch (e) {}
+  } catch (e) {}
+
 })();`;
 
 function initScript(cfg, opts = {}) {
@@ -284,4 +484,4 @@ function initScript(cfg, opts = {}) {
   return script.replace('__SPOOF_CFG__', JSON.stringify(cfg));
 }
 
-module.exports = { spoofConfigFor, spoofFromFp, initScript, HWC_POOL, DMEM_POOL, WEBGL_POOL };
+module.exports = { spoofConfigFor, spoofFromFp, initScript, HWC_POOL, DMEM_POOL, WEBGL_POOL, CAMERA_POOL, MIC_POOL, SPEAKER_POOL };

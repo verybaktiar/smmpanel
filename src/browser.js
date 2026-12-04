@@ -6,14 +6,28 @@
 const { chromium } = require('patchright');
 const stealth = require('./stealth');
 
+// Locale utama untuk sebuah timezone — delegasi ke stealth (satu sumber).
+// localeForTz hanya mengembalikan locale utama; daftar bahasa lengkap diambil
+// dari pasangan locale-locale di sini (fallback ['id-ID'] bila tak dikenal).
+const LANGS_FALLBACK = ['id-ID', 'id', 'en-US', 'en'];
+function LOCALE_BY_TZ_FOR_SYNC(tz) {
+  const primary = stealth.localeForTz(tz);
+  const langs = [primary, ...LANGS_FALLBACK.filter((l) => l !== primary)].slice(0, 4);
+  return [primary, langs];
+}
+
 // Acak helper
 function rand(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
-// Jeda alami seperti manusia berpikir. Kadang jeda lebih lama.
+// Jeda alami seperti manusia berpikir. Distribusi long-tail (bukan uniform):
+// mayoritas cepat, sesekali berhenti lama — pola waktu reaksi manusia nyata.
 async function humanDelay(msMin, msMax) {
-  const base = rand(msMin, msMax);
+  // Log-normal approx di [0,1]: kebanyakan nilai kecil, ekor panjang.
+  const u = Math.random();
+  const skew = Math.pow(u, 2.2); // mendorong mayoritas ke bawah
+  const base = msMin + Math.round((msMax - msMin) * skew);
   // ~20% kemungkinan jeda ekstra panjang (orang berhenti berpikir / pindah).
   const extra = Math.random() < 0.2 ? rand(1200, 3500) : 0;
   await new Promise((r) => setTimeout(r, base + extra));
@@ -26,11 +40,18 @@ async function typeHuman(locator, text, opts = {}) {
     await locator.click();
   }
   await humanDelay(500, 1200);
-  const delay = rand(50, 200); // kecepatan ketik bervariasi
   if (locator.pressSequentially) {
-    await locator.pressSequentially(text, { delay });
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      // Ritme manusia: delay bervariasi antar karakter, jeda ekstra di spasi
+      // dan sesudah tanda baca (persiapan kata berikutnya).
+      let d = rand(50, 200);
+      if (ch === ' ') d += rand(80, 250);
+      if (/[.,!?@]/.test(text[i - 1] || '')) d += rand(150, 400);
+      await locator.pressSequentially(ch, { delay: d });
+    }
   } else {
-    await locator.type(text, { delay });
+    await locator.type(text, { delay: rand(50, 200) });
   }
 }
 
@@ -76,15 +97,20 @@ async function openAccountBrowser(account, { headless = true, mobile = false } =
   let mobileOpt = null;
   if (mobile) {
     let mW = 412, mH = 1080;
+    let probe = null;
     try {
-      const probe = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+      probe = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
       const ppage = await (await probe.newContext({ viewport: null })).newPage();
       await ppage.goto('about:blank', { timeout: 15000 }).catch(() => {});
       const scr = await ppage.evaluate(() => ({ w: screen.availWidth || 1280, h: screen.availHeight || 720 }));
-      await probe.close().catch(() => {});
       mH = Math.max(560, Math.min(1080, scr.h - 140));
       mW = Math.max(320, Math.min(412, scr.w));
     } catch (e) { /* pakai default 412x1080 */ }
+    finally {
+      // Probe ditutup di finally: evaluate yang gagal tidak boleh meninggalkan
+      // Chromium zombie per panggilan.
+      if (probe) await probe.close().catch(() => {});
+    }
     mobileOpt = { width: mW, height: mH };
   }
 
@@ -100,10 +126,34 @@ async function openAccountBrowser(account, { headless = true, mobile = false } =
   // vs jam bertentangan; PUT /:id/proxy menyamakan keduanya). Permission TIDAK
   // diberikan otomatis — tetap "ask" seperti AdsPower "[Ask]".
   let geoOpt = null;
+  let geoForTz = null;
   try {
     const geo = await stealth.resolveProxyGeo(stickyProxy(account.proxy, account.name));
+    geoForTz = geo;
     if (geo && geo.timezone === fp.timezoneId) geoOpt = stealth.geolocationOption(geo);
   } catch (e) { /* tanpa koordinat — fitur tetap jalan normal */ }
+
+  // P3b — koherensi timezone ↔ geo IP (paritas AdsPower IS_REALTIME_TZ_GEO):
+  // bila IP exit pindah negara (proxy rotasi / pindah SIM), timezone akun yang
+  // tersimpan jadi bertentangan dengan lokasi jaringan — deteksi klasik murah.
+  // Di sini timezone+locale akun diselaraskan ke geo IP saat buka, SEKALI,
+  // lalu disimpan (stabil untuk sesi berikutnya). Tidak menyentuh fingerprint_json
+  // lain, jadi canvas/webgl/font tetap milik akun itu.
+  if (geoForTz && geoForTz.timezone && geoForTz.timezone !== fp.timezoneId) {
+    try {
+      const loc = LOCALE_BY_TZ_FOR_SYNC(geoForTz.timezone);
+      fp.timezoneId = geoForTz.timezone;
+      fp.locale = loc[0];
+      fp.languages = loc[1];
+      if (account && account.id) {
+        const db = require('./db');
+        db.run('UPDATE accounts SET timezone = ?, locale = ? WHERE id = ?', [geoForTz.timezone, loc[0], account.id]);
+        db.save();
+        console.log(`  [tz-sync] akun ${account.name || account.id}: timezone ${geoForTz.timezone} (mengikuti IP)`);
+      }
+      geoOpt = stealth.geolocationOption(geoForTz);
+    } catch (e) { /* gagal simpan — pakai nilai lama */ }
+  }
 
   const context = await chromium.launchPersistentContext(account.browser_profile_dir, {
     headless,

@@ -184,7 +184,7 @@ async function enterRoom(id, uid) {
   const asal = Number(String(await sh(id, ['am', 'get-current-user']).catch(() => '0')).replace(/\D+/g, '')) || 0;
   if (asal === target) return { current: target, origin: asal, changed: false };
   let out = '';
-  try { out = await sh(id, ['am', 'switch-user', String(target)]); }
+  try { out = await pindahUser(id, target); }
   catch (e) { out = String(e.message || e); }
   for (let i = 0; i < 10; i++) {
     await sleep(i === 0 ? 1500 : 1000);
@@ -227,7 +227,7 @@ async function janitorSlots(id, label, opsi = {}) {
   const dibuang = [];
   for (const u of buang) {
     if (u.uid === aktif) {
-      await sh(id, ['am', 'switch-user', '0']).catch(() => {});
+      await pindahUser(id, 0).catch(() => {});
       await sleep(2500);
     }
     const okHapus = await dropUser(id, u.uid);
@@ -237,9 +237,11 @@ async function janitorSlots(id, label, opsi = {}) {
   return { dibuang, users: users.length - dibuang.length };
 }
 
-// Pastikan ada room tamu siap-pakai: janitor bila perlu, create-user, mirror IG.
+// Pastikan ada room tamu siap-pakai: janitor bila perlu, create-user, mirror app.
 // Nama room: prefix-jobId agar jejak job terbaca di HP. Return uid room.
-async function ensureRoom(id, namaRoom) {
+// pkg bisa diganti (default IG) supaya TikTok/FB juga bisa membuat room sendiri
+// saat panel kehabisan room kosong.
+async function ensureRoom(id, namaRoom, pkg = IG) {
   const users = await listUsers(id);
   const lebih = users.filter((u) => u.uid !== 0 && u.nama !== 'Slot');
   if (users.length >= 4 || lebih.some((u) => ROOM_FARM_RE.test(u.nama))) {
@@ -273,28 +275,42 @@ async function ensureRoom(id, namaRoom) {
     if (ada0.some((u) => u.uid === Number(uid))) break;
     await sleep(2000);
   }
-  // Mirror IG ke room (install-existing, tanpa unduhan ulang)
+  // Mirror aplikasi ke room (install-existing, tanpa unduhan ulang)
   let ada = '';
-  try { ada = await sh(id, ['pm', 'path', '--user', String(uid), IG]); }
+  try { ada = await sh(id, ['pm', 'path', '--user', String(uid), pkg]); }
   catch (e) { ada = String(e.message || e); }
   if (!/package:/i.test(ada)) {
     let ex = '';
-    try { ex = await sh(id, ['pm', 'install-existing', '--user', String(uid), IG]); }
+    try { ex = await sh(id, ['pm', 'install-existing', '--user', String(uid), pkg]); }
     catch (e) { ex = String(e.message || e); }
     if (!/installed for user/i.test(ex)) {
       // Room gagal di-mirror: burukan segera supaya tidak jadi residu.
       await dropUser(id, uid);
-      throw new Error('IG gagal di-mirror ke room ' + uid + ': ' + ex.replace(/\s+/g, ' ').slice(0, 140));
+      throw new Error('gagal memasang ' + pkg + ' di room ' + uid + ': ' + ex.replace(/\s+/g, ' ').slice(0, 140));
     }
   }
   return uid;
+}
+
+// Pindah user lewat `cmd activity` dulu. Uji 9/11: `am switch-user 0` diam saja
+// (user tetap 20) sehingga BluetoothSystemServer mengulang MESSAGE_USER_SWITCHED
+// 18.000+ kali dan HP tersangkut di room tamu; perintah yang sama lewat
+// `cmd activity` langsung berhasil. `am` tetap dipakai sebagai cadangan.
+async function pindahUser(id, uid) {
+  let out = '';
+  try { out = await sh(id, ['cmd', 'activity', 'switch-user', String(uid)]); }
+  catch (e) { out = String(e.message || e); }
+  if (/Exception|Error|not allowed|denied|unknown/i.test(out)) {
+    try { out = await sh(id, ['am', 'switch-user', String(uid)]); } catch (e) { out = String(e.message || e); }
+  }
+  return out;
 }
 
 // Masuk room (switch-user) lalu pulang ke asal. Return uid user asal (untuk pulang).
 async function intoRoom(id, uid) {
   const cur = await sh(id, ['am', 'get-current-user']);
   const asal = (cur.replace(/\D+/g, '') || '0');
-  try { await sh(id, ['am', 'switch-user', String(uid)]); }
+  try { await pindahUser(id, uid); }
   catch (e) { throw new Error('pindah ke room ' + uid + ' ditolak: ' + String(e.message || e).slice(0, 120)); }
   await sleep(3000);
   const cek = await sh(id, ['am', 'get-current-user']);
@@ -311,7 +327,7 @@ async function homeRoom(id, uid, asal) {
   // hasilnya dilaporkan ke sopir.
   let aktif = null;
   for (let i = 0; i < 3; i++) {
-    try { await sh(id, ['am', 'switch-user', String(target)]); } catch (e) { /* coba lagi */ }
+    try { await pindahUser(id, target); } catch (e) { /* coba lagi */ }
     await sleep(1500);
     const cur = await sh(id, ['am', 'get-current-user']).catch(() => '');
     aktif = Number(String(cur).replace(/\D+/g, ''));

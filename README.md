@@ -62,6 +62,17 @@ npm install -g concurrently
 npm run dev:all
 ```
 
+**Mode watch (auto-restart saat file berubah)**
+```bash
+# Terminal 1: server dengan watch
+npm run server:watch
+
+# Terminal 2: worker dengan watch
+npm run worker:watch
+```
+
+`start.bat` dan `start-dev.bat` sudah memakai mode watch untuk server dan worker, jadi route atau logika baru langsung aktif setelah file disimpan tanpa restart manual. `npm start` dan `npm run server` tetap mode stabil tanpa restart otomatis, dipakai saat tidak ingin proses ikut restart di tengah pekerjaan.
+
 Dashboard akan tersedia di: `http://localhost:3000`
 
 ---

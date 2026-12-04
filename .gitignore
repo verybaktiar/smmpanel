@@ -29,6 +29,8 @@ th-r9-stability.json
 th-stability.json
 # Konfigurasi AI dari UI (berisi API key)
 config/ai.json
+# Konfigurasi temp-mail tmailor dari UI (berisi API key)
+config/tmailor.json
 # Artefak audit lokal, cadangan data, dan kode akun: tidak untuk repo
 .tmp-logs/
 .tmp-acc.json
@@ -68,3 +70,10 @@ server.pid
 tools/superagent/
 # Repo kerja backup terenkripsi (dikelola scripts/backup-github.js)
 .backup-repo/
+
+# State runtime better-sqlite3 (WAL) dan artefak SDK/binary backup
+database.db-wal
+database.db-shm
+tools/sdk/
+tools/platform-tools/adb-*pulih*.exe
+public/farm/*.tmp.png

@@ -64,6 +64,7 @@ const GROUPS = [
       { to: '/ai', icon: 'spark', label: 'AI Content' },
       { to: '/captcha', icon: 'lock', label: 'Captcha' },
       { to: '/notifications', icon: 'bell', label: 'Notifications' },
+      { to: '/pengaturan', icon: 'lock', label: 'Pengaturan' },
     ],
   },
 ];

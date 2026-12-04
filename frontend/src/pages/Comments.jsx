@@ -507,7 +507,7 @@ export default function Comments({ platform }) {
             {form.ai && aiReady === false ? (
               <p className="cmt-hint cmt-hint-warn">
                 AI belum tersambung. Komentar akan memakai template sampai key diisi di{' '}
-                <Link to="/ai" onClick={closeAdd}>Pengaturan AI</Link>.
+                <Link to="/pengaturan" onClick={closeAdd}>Pengaturan AI</Link>.
               </p>
             ) : null}
             {form.ai ? (

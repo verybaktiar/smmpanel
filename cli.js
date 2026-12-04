@@ -1,5 +1,10 @@
 'use strict';
 
+process.on('unhandledRejection', (reason) => {
+  console.error('[cli] unhandledRejection:', reason && reason.stack ? reason.stack : reason);
+  process.exitCode = 1;
+});
+
 const db = require('./src/db');
 const actions = require('./src/actions');
 

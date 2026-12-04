@@ -28,6 +28,7 @@ const Comments = lazy(() => import('./pages/Comments.jsx'));
 const AutoCreate = lazy(() => import('./pages/AutoCreate.jsx'));
 const Captcha = lazy(() => import('./pages/Captcha.jsx'));
 const Notifications = lazy(() => import('./pages/Notifications.jsx'));
+const Pengaturan = lazy(() => import('./pages/Pengaturan.jsx'));
 
 // Setiap halaman berdiri di boundary sendiri: crash satu halaman menampilkan
 // fallback di area konten, sidebar dan halaman lain tetap hidup. Suspense di
@@ -68,6 +69,7 @@ export default function App() {
           <Route path="create-tiktok" element={page(<AutoCreate platform="tiktok" />)} />
           <Route path="captcha" element={page(<Captcha />)} />
           <Route path="notifications" element={page(<Notifications />)} />
+          <Route path="pengaturan" element={page(<Pengaturan />)} />
         </Route>
       </Routes>
     </HashRouter>

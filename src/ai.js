@@ -185,8 +185,27 @@ async function generateContent(prompt, { maxTokens = 4000 } = {}) {
 // Daftar model dari provider aktif, dipakai datalist di Pengaturan AI.
 // Nilai dari formulir boleh dikirim sebelum disimpan supaya operator bisa
 // memeriksa base URL baru tanpa mengubah konfigurasi yang sedang dipakai.
+
+// Base URL divalidasi sebelum dipakai fetch: skema http(s) saja, dan host
+// link-local/metadata cloud diblokir (permintaan membawa API key tersimpan
+// sebagai header Authorization — jangan sampai dikirim ke host arbitrer).
+// localhost tetap boleh: operator bisa memakai LLM lokal (Ollama dll.).
+function baseUrlValid(url) {
+  if (!/^https?:\/\//i.test(url)) return false;
+  try {
+    const h = new URL(url).hostname.toLowerCase();
+    if (h.startsWith('169.254.')) return false; // metadata cloud (AWS/GCP/Azure)
+    if (h === 'metadata' || h === 'metadata.google.internal') return false;
+    return true;
+  } catch (e) { return false; }
+}
+function pastikanBaseUrlValid(base) {
+  if (!baseUrlValid(base)) throw new Error(`Base URL tidak valid atau tidak diizinkan: ${base}`);
+}
+
 async function listModels({ baseUrl: baseOverride, apiKey: keyOverride } = {}) {
   const base = String(baseOverride || baseUrl()).replace(/\/+$/, '');
+  pastikanBaseUrlValid(base);
   const key = keyOverride || apiKey();
   if (!key) throw new Error('API key belum diisi. Isi dulu sebelum memuat daftar model.');
   let res;
@@ -220,6 +239,7 @@ async function listModels({ baseUrl: baseOverride, apiKey: keyOverride } = {}) {
 async function testConnection({ baseUrl: baseOverride, model: modelOverride, apiKey: keyOverride, reasoningEffort: effortOverride } = {}) {
   const cfg = aiConfig.load();
   const base = String(baseOverride || baseUrl()).replace(/\/+$/, '');
+  pastikanBaseUrlValid(base);
   const name = String(modelOverride || model()).trim();
   const key = keyOverride || apiKey();
   const effort = String(effortOverride === undefined ? cfg.reasoningEffort : effortOverride).trim();

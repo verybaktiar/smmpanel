@@ -132,6 +132,9 @@ async function processSmmOrder(orderId, batchSize = 2) {
   }
 
   processingOrders.set(orderId, { started: Date.now() });
+  // Eksekusi yang sudah diklaim batch ini — dilepas kembali ke antrean bila
+  // proses berhenti di tengah (error tak terduga / kapasitas akun habis).
+  let claimed = [];
 
   try {
     // Get order details
@@ -163,10 +166,18 @@ async function processSmmOrder(orderId, batchSize = 2) {
 
       const successCount = allExecutions.find(e => e.status === 'completed')?.count || 0;
       const totalExecutions = allExecutions.reduce((sum, e) => sum + e.count, 0);
+      const pendingCount = allExecutions
+        .filter(e => e.status === 'pending' || e.status === 'running')
+        .reduce((sum, e) => sum + e.count, 0);
 
-      if (successCount >= order.target_likes || totalExecutions >= order.target_likes) {
+      if (successCount >= order.target_likes) {
         await db.rawAll(`UPDATE smm_like_orders SET status = 'completed', completed_at = datetime('now') WHERE id = ?`, [orderId]);
         console.log(`  [queue] Order ${orderId} selesai: ${successCount}/${order.target_likes} sukses`);
+      } else if (pendingCount === 0 && totalExecutions >= order.target_likes) {
+        // Semua eksekusi sudah final tapi sukses tidak mencapai target: order
+        // gagal, bukan completed dengan 0 like.
+        await db.rawAll(`UPDATE smm_like_orders SET status = 'failed', completed_at = datetime('now') WHERE id = ?`, [orderId]);
+        console.log(`  [queue] Order ${orderId} gagal: ${successCount}/${order.target_likes} sukses, tidak ada eksekusi tersisa`);
       }
 
       processingOrders.delete(orderId);
@@ -174,6 +185,19 @@ async function processSmmOrder(orderId, batchSize = 2) {
     }
 
     console.log(`  [queue] Processing ${executions.length} executions for order ${orderId}`);
+
+    // Klaim atomik per eksekusi: pending→running via UPDATE ... WHERE status='pending'.
+    // Eksekusi yang gagal diklaim berarti sedang diproses proses lain (server
+    // endpoint atau tick cron) — lewati, jangan like dua kali.
+    claimed = [];
+    for (const exec of executions) {
+      if (await db.markSmmLikeExecutionRunning(exec.id)) claimed.push(exec);
+      else console.log(`  [queue] Execution ${exec.id} sudah diklaim proses lain, dilewati`);
+    }
+    if (claimed.length === 0) {
+      processingOrders.delete(orderId);
+      return { skipped: true, reason: 'all_claimed' };
+    }
 
     // Rotasi runtime: akun yang sudah dipakai di order ini tidak boleh dipakai lagi
     const usedRows = await db.rawAll(`
@@ -187,16 +211,21 @@ async function processSmmOrder(orderId, batchSize = 2) {
     let failed = 0;
     let skipped = 0;
 
-    for (let i = 0; i < executions.length; i++) {
-      const exec = executions[i];
+    for (let i = 0; i < claimed.length; i++) {
+      const exec = claimed[i];
 
       const result = await processLikeExecution(exec, order.platform, excludeIds);
 
       if (result.success) {
         processed++;
       } else if (result.noAccount) {
-        // Tidak ada akun tersedia: hentikan batch, coba lagi di tick worker berikutnya
-        skipped += executions.length - i;
+        // Tidak ada akun tersedia: kembalikan eksekusi ini DAN sisa batch yang
+        // sudah diklaim ke antrean. Tanpa ini, eksekusi sisa tertinggal
+        // 'running' dan tidak pernah dipilih lagi sampai worker restart.
+        for (let j = i; j < claimed.length; j++) {
+          await db.resetRunningSmmLikeExecutions(orderId, claimed[j].id);
+        }
+        skipped += claimed.length - i;
         console.log(`  [queue] Order ${orderId} ditunda: kapasitas akun habis sementara`);
         break;
       } else if (result.skipped) {
@@ -206,7 +235,7 @@ async function processSmmOrder(orderId, batchSize = 2) {
       }
 
       // Add random delay antara executions (kecuali execution terakhir)
-      if (i < executions.length - 1) {
+      if (i < claimed.length - 1) {
         await randomDelay(30, 90); // 30-90 detik delay
       }
     }
@@ -218,6 +247,10 @@ async function processSmmOrder(orderId, batchSize = 2) {
 
   } catch (error) {
     console.error(`  [queue] Error processing order ${orderId}:`, error.message);
+    // Lepas klaim yang masih 'running' agar tidak macet sampai restart.
+    for (const e of claimed) {
+      try { await db.resetRunningSmmLikeExecutions(orderId, e.id); } catch (_) { /* abaikan */ }
+    }
     processingOrders.delete(orderId);
     throw error;
   }

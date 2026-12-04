@@ -29,12 +29,12 @@ if %PORT_BUSY%==1 (
     echo.
 )
 
-echo [1/4] Starting Main Server (Dashboard + API, port 3000)...
-start "SMM Panel - Server" cmd /k "node server.js"
+echo [1/4] Starting Main Server (Dashboard + API, port 3000, auto-restart saat file berubah)...
+start "SMM Panel - Server" cmd /k "node --watch server.js"
 timeout /t 3 >nul
 
-echo [2/4] Starting Background Worker (Queue Processing)...
-start "SMM Panel - Worker" cmd /k "node worker.js"
+echo [2/4] Starting Background Worker (Queue Processing, auto-restart saat file berubah)...
+start "SMM Panel - Worker" cmd /k "node --watch worker.js"
 timeout /t 2 >nul
 
 echo [3/4] Starting Scheduler (Auto Post)...

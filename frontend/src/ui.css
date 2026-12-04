@@ -131,3 +131,43 @@ label.f { font-size: 12px; color: #98a2ad; display: flex; flex-direction: column
 @keyframes pulse-b { 50% { background: rgba(73,79,223,.12); } }
 .bar { height: 6px; background: rgba(255,255,255,.09); border-radius: 9999px; overflow: hidden; margin: 10px 0; }
 .bar > div { height: 100%; background: linear-gradient(90deg, #494fdf, #e61e49); transition: width .4s; }
+
+/* Penanda allowlist tmailor (IpNotAllowed): alamat IP publik mesin + tombol salin.
+   Muncul hanya di job yang gagal karena allowlist, jadi warna aksen dipakai
+   sebagai penanda masalah, bukan hiasan kartu. */
+.ip-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: #b9c2cc; }
+.ip-copy code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #f5f6f8; background: rgba(14,16,21,.65); border: 1px solid rgba(255,255,255,.18); border-radius: 8px; padding: 3px 8px; }
+.ip-copy-btn { background: rgba(73,79,223,.16); border: 1px solid rgba(124,130,255,.5); color: #cdd1ff; border-radius: 8px; padding: 4px 12px; font-size: 12px; font-weight: 600; min-height: 30px; cursor: pointer; transition: background .16s ease, border-color .16s ease; }
+.ip-copy-btn:hover:not(:disabled) { background: rgba(73,79,223,.28); border-color: rgba(124,130,255,.72); }
+.ip-copy-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(124,130,255,.32); }
+.ip-copy-btn:disabled { opacity: .5; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) { .ip-copy-btn { transition: none; } }
+
+/* Peringatan dini allowlist tmailor: warna amber dipakai sebagai status masalah
+   (IP publik berganti), bukan hiasan; kartu job lain tetap netral. */
+.egress-warn { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; margin-bottom: 14px; padding: 14px 16px; border: 1px solid rgba(251,191,36,.44); border-radius: 14px; background: rgba(251,191,36,.08); color: #f4e3bd; font-size: 12.5px; line-height: 1.55; }
+.egress-warn-text { flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.egress-warn-text strong { color: #fbbf24; font-size: 13px; }
+.egress-warn-text code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #fff; background: rgba(14,16,21,.6); border: 1px solid rgba(255,255,255,.16); border-radius: 6px; padding: 1px 6px; }
+.egress-warn-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.egress-warn.is-error { border-color: rgba(255,255,255,.18); background: rgba(255,255,255,.03); color: #b9c2cc; }
+.egress-warn.is-error strong { color: #f5f6f8; }
+
+/* Halaman Pengaturan menumpuk kartu kredensial, jadi panel koneksi AI tidak lagi
+   sticky: kalau tetap sticky, kartu tmailor tertutup saat halaman digulir. */
+.pengaturan-page .ai-set { position: static; }
+
+/* Kartu pengaturan temp-mail tmailor. Warna chip hanya menandai status key
+   (siap atau belum), bukan dekorasi. */
+.tm-set-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.tm-set-head h3 { margin: 0; }
+.tm-chip { display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 600; border-radius: 9999px; padding: 4px 12px; min-height: 28px; border: 1px solid transparent; }
+.tm-chip.is-on { color: #4ade80; border-color: rgba(74,222,128,.38); background: rgba(74,222,128,.10); }
+.tm-chip.is-off { color: #fbbf24; border-color: rgba(251,191,36,.38); background: rgba(251,191,36,.10); }
+.tm-hint { margin: 0 0 14px; color: #98a2ad; font-size: 12.5px; line-height: 1.55; }
+.tm-note { margin: -4px 0 12px; color: #98a2ad; font-size: 12px; line-height: 1.5; }
+.tm-test { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid transparent; font-size: 12.5px; line-height: 1.5; }
+.tm-test.is-ok { color: #4ade80; border-color: rgba(74,222,128,.38); background: rgba(74,222,128,.08); }
+.tm-test.is-bad { color: #ff8590; border-color: rgba(226,59,74,.44); background: rgba(226,59,74,.08); }
+.tm-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.tm-file { margin: 0; }

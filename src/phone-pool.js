@@ -173,34 +173,39 @@ async function monitorOnce() {
   await db.load();
   const entries = await db.rawAll(`SELECT * FROM proxies WHERE source = ? ORDER BY id`, [SOURCE]);
   monitorJob.running = true;
-  const results = await mapLimit(entries, Math.max(1, Number(process.env.POOL_CHECK_CONCURRENCY || '3')), async (p) => {
-    const prev = await db.rawAll(`SELECT exit_ip, alive FROM phone_health_log WHERE proxy = ? ORDER BY id DESC LIMIT 1`, [p.value]);
-    const prevIp = prev[0] ? prev[0].exit_ip : null;
-    const prevAlive = prev[0] ? !!prev[0].alive : true;
-    const r = await pingLite(p.value);
-    const alive = !!r.ip;
-    const row = {
-      label: p.label, proxy: p.value, alive,
-      latency: alive ? r.latency : null,
-      ip: r.ip || null,
-      prevIp,
-      ipChanged: !!(alive && prevIp && r.ip !== prevIp),
-      wasDead: !prevAlive && alive,
-      error: alive ? null : r.error,
-    };
-    await db.addPhoneHealthLog({
-      proxy: p.value, label: p.label, alive,
-      latencyMs: row.latency, exitIp: row.ip, prevIp, ipChanged: row.ipChanged,
-      error: row.error,
+  try {
+    const results = await mapLimit(entries, Math.max(1, Number(process.env.POOL_CHECK_CONCURRENCY || '3')), async (p) => {
+      const prev = await db.rawAll(`SELECT exit_ip, alive FROM phone_health_log WHERE proxy = ? ORDER BY id DESC LIMIT 1`, [p.value]);
+      const prevIp = prev[0] ? prev[0].exit_ip : null;
+      const prevAlive = prev[0] ? !!prev[0].alive : true;
+      const r = await pingLite(p.value);
+      const alive = !!r.ip;
+      const row = {
+        label: p.label, proxy: p.value, alive,
+        latency: alive ? r.latency : null,
+        ip: r.ip || null,
+        prevIp,
+        ipChanged: !!(alive && prevIp && r.ip !== prevIp),
+        wasDead: !prevAlive && alive,
+        error: alive ? null : r.error,
+      };
+      await db.addPhoneHealthLog({
+        proxy: p.value, label: p.label, alive,
+        latencyMs: row.latency, exitIp: row.ip, prevIp, ipChanged: row.ipChanged,
+        error: row.error,
+      });
+      return row;
     });
-    return row;
-  });
-  monitorJob.running = false;
-  monitorJob.lastRun = new Date().toISOString();
-  monitorJob.lastResults = results;
-  await alertFleet(results).catch(() => {}); // notifikasi Telegram/WA — non-fatal
-  await alertRecovery(results).catch(() => {}); // konfirmasi HP hidup lagi
-  return { ok: true, at: monitorJob.lastRun, results };
+    monitorJob.lastRun = new Date().toISOString();
+    monitorJob.lastResults = results;
+    await alertFleet(results).catch(() => {}); // notifikasi Telegram/WA — non-fatal
+    await alertRecovery(results).catch(() => {}); // konfirmasi HP hidup lagi
+    return { ok: true, at: monitorJob.lastRun, results };
+  } finally {
+    // Flag harus ter-reset walau satu pengecekan gagal — dulu satu query error
+    // membuat 'running' true selamanya dan monitoring fleet mati permanen.
+    monitorJob.running = false;
+  }
 }
 
 // ---- Notifikasi fleet: HP mati & ganti IP → Telegram/Discord/WA (jika dikonfigurasi) ----

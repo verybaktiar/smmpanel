@@ -13,10 +13,26 @@ let io = null;
 function initWebSocket(httpServer) {
   io = new Server(httpServer, {
     cors: {
-      origin: '*',
+      // Jangan '*' — broadcast berisi alamat Gmail, progress order, dan data
+      // operasional lain yang tidak boleh dibaca halaman web arbitrer.
+      origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
       methods: ['GET', 'POST'],
     },
   });
+
+  // Autentikasi handshake: klien wajib mengirim kunci API sama seperti REST
+  // (socket.auth = { token } / header X-API-Key / query ?api_key=).
+  // Tanpa API_KEY (mode lokal tanpa kunci), koneksi diterima apa adanya.
+  const apiKey = process.env.API_KEY || '';
+  if (apiKey) {
+    io.use((socket, next) => {
+      const sent = socket.handshake.auth?.token
+        || socket.handshake.headers['x-api-key']
+        || socket.handshake.query?.api_key;
+      if (sent === apiKey) return next();
+      next(new Error('unauthorized'));
+    });
+  }
 
   io.on('connection', (socket) => {
     console.log(`  [websocket] Client connected: ${socket.id}`);

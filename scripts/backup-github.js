@@ -121,6 +121,17 @@ function siapkanRepo() {
 function jalankanBackup() {
   siapkanRepo();
 
+  // WAL: tulisan terbaru bisa masih di database.db-wal. Checkpoint dulu supaya
+  // snapshot yang dibaca lengkap (file utama + WAL bukan salinan terpisah).
+  try {
+    const Database = require('better-sqlite3');
+    const d = new Database(FILE_DB);
+    d.pragma('wal_checkpoint(TRUNCATE)');
+    d.close();
+  } catch (e) {
+    log(`checkpoint WAL gagal, lanjut dengan file utama: ${e.message}`);
+  }
+
   const { isi, jumlahJob } = bundel();
   const terenkripsi = enkripsi(Buffer.from(JSON.stringify(isi), 'utf8'));
   const nama = `backup-${new Date().toISOString().slice(0, 10)}.enc`;

@@ -6,17 +6,23 @@
   "scripts": {
     "start": "node server.js",
     "server": "node server.js",
+    "server:watch": "node --watch server.js",
     "scheduler": "node index.js",
     "worker": "node worker.js",
+    "worker:watch": "node --watch worker.js",
     "cli": "node cli.js",
-    "dev": "node server.js",
-    "dev:all": "concurrently \"npm run server\" \"npm run worker\""
+    "dev": "node --watch server.js",
+    "dev:all": "concurrently \"npm run server:watch\" \"npm run worker:watch\"",
+    "audit-stealth": "node audit-stealth-reguler.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "appium": "^2.19.0",
+    "appium-uiautomator2-driver": "^4.2.9",
+    "better-sqlite3": "^13.2.0",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
@@ -32,6 +38,7 @@
     "tmailor": "^0.1.0"
   },
   "devDependencies": {
-    "concurrently": "^10.0.5"
+    "concurrently": "^10.0.5",
+    "socket.io-client": "^4.8.4"
   }
 }

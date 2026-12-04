@@ -69,12 +69,21 @@ class BackupSystem {
       
       // Cleanup old backups
       await this.cleanupOldBackups();
-      
+
+      // Ukur sekali saat pembuatan, simpan di manifest: listBackups tidak boleh
+      // berjalan rekursif ke folder sessions (ribuan file Chromium) — itu
+      // memblokir event loop server hingga menit-an.
+      const ukuran = await this.getDirectorySize(backupPath);
+      manifest.size = ukuran;
+      try {
+        fs.writeFileSync(path.join(backupPath, 'manifest.json'), JSON.stringify(manifest, null, 2));
+      } catch (e) { /* manifest gagal diperbarui: list tetap jalan tanpa ukuran */ }
+
       return {
         success: true,
         backupName,
         path: backupPath,
-        size: await this.getDirectorySize(backupPath)
+        size: ukuran
       };
     } catch (error) {
       console.error(`[backup] Error creating backup:`, error);
@@ -87,15 +96,19 @@ class BackupSystem {
    */
   async backupDatabase(backupPath) {
     const dbPath = path.join(__dirname, '..', 'database.db');
-    
+
     if (!fs.existsSync(dbPath)) {
       console.log('[backup] No database file found');
       return;
     }
-    
+
+    // WAL: tulisan terbaru bisa masih ada di database.db-wal, belum masuk file
+    // utama. Checkpoint dulu supaya snapshot yang disalin lengkap.
+    try { db.run('PRAGMA wal_checkpoint(TRUNCATE)'); } catch (e) { /* DB belum siap: tetap coba salin */ }
+
     const destPath = path.join(backupPath, 'database.db');
     fs.copyFileSync(dbPath, destPath);
-    
+
     console.log('[backup] Database backed up');
   }
 
@@ -156,9 +169,23 @@ class BackupSystem {
   }
 
   /**
+   * Nama backup wajib satu segmen path tanpa '..' — menutup path traversal
+   * lewat restore/delete (mis. '../../.env' atau '..\\..\\x').
+   */
+  namaBackupValid(backupName) {
+    if (typeof backupName !== 'string' || !backupName.length || backupName.length > 255) return false;
+    if (backupName.includes('/') || backupName.includes('\\') || backupName.includes('..')) return false;
+    const resolved = path.resolve(this.backupDir, backupName);
+    return resolved.startsWith(path.resolve(this.backupDir) + path.sep);
+  }
+
+  /**
    * Restore from backup
    */
   async restoreBackup(backupName) {
+    if (!this.namaBackupValid(backupName)) {
+      throw new Error(`Invalid backup name: ${backupName}`);
+    }
     const backupPath = path.join(this.backupDir, backupName);
     
     if (!fs.existsSync(backupPath)) {
@@ -211,20 +238,49 @@ class BackupSystem {
 
   /**
    * Restore database
+   *
+   * Alur: validasi file backup → salin pengaman DB saat ini → tutup koneksi
+   * server → ganti file → buka ulang + migrasi (db.replaceDatabaseFile).
+   * Tanpa menutup koneksi, proses yang hidup memegang handle lama dan menimpa
+   * balik hasil restore; kalau file dikunci worker/scheduler, error menjelaskan
+   * cara mengatasinya.
    */
   async restoreDatabase(backupPath) {
     const sourcePath = path.join(backupPath, 'database.db');
     const destPath = path.join(__dirname, '..', 'database.db');
-    
-    // Create backup of current database
+
+    if (!fs.existsSync(sourcePath)) {
+      throw new Error('database.db tidak ada di folder backup');
+    }
+
+    // Backup lama bisa berupa torn copy (disalin saat DB sedang ditulis).
+    // Validasi dulu supaya restore tidak menukar DB sehat dengan file rusak.
+    try {
+      const Database = require('better-sqlite3');
+      const cek = new Database(sourcePath, { readonly: true });
+      const hasil = cek.prepare('PRAGMA quick_check').get();
+      cek.close();
+      const nilai = hasil && (hasil.quick_check || Object.values(hasil)[0]);
+      if (nilai !== 'ok') throw new Error('quick_check: ' + nilai);
+    } catch (e) {
+      throw new Error(`file database di backup tidak valid/rusak — restore dibatalkan: ${e.message}`);
+    }
+
+    // Salinan pengaman DB saat ini sebelum ditimpa.
     if (fs.existsSync(destPath)) {
       const backupTimestamp = new Date().toISOString().replace(/[:.]/g, '-');
       const currentBackupPath = path.join(__dirname, '..', `database.backup.${backupTimestamp}.db`);
+      // Checkpoint WAL dulu supaya salinan pengaman lengkap.
+      try { db.run('PRAGMA wal_checkpoint(TRUNCATE)'); } catch (e) { /* lanjut */ }
       fs.copyFileSync(destPath, currentBackupPath);
       console.log(`[backup] Current database backed up to: database.backup.${backupTimestamp}.db`);
     }
-    
-    fs.copyFileSync(sourcePath, destPath);
+
+    // Salin backup ke file sementara, lalu tukar lewat koneksi db yang dikelola
+    // (menutup handle server sendiri sebelum menimpa).
+    const tmpPath = destPath + '.restore-tmp';
+    fs.copyFileSync(sourcePath, tmpPath);
+    await db.replaceDatabaseFile(tmpPath);
     console.log('[backup] Database restored');
   }
 
@@ -285,7 +341,9 @@ class BackupSystem {
         backups.push({
           name: entry.name,
           path: backupPath,
-          size: await this.getDirectorySize(backupPath),
+          // Jangan hitung rekursif di sini: backup bisa memuat folder sessions
+          // berisi ribuan file. Pakai ukuran yang dicatat saat backup dibuat.
+          size: manifest && Number.isFinite(Number(manifest.size)) ? Number(manifest.size) : null,
           created: manifest ? manifest.timestamp : null,
           type: manifest ? manifest.type : 'unknown',
           items: manifest ? manifest.items : []
@@ -306,6 +364,9 @@ class BackupSystem {
    * Delete backup
    */
   async deleteBackup(backupName) {
+    if (!this.namaBackupValid(backupName)) {
+      throw new Error(`Invalid backup name: ${backupName}`);
+    }
     const backupPath = path.join(this.backupDir, backupName);
     
     if (!fs.existsSync(backupPath)) {

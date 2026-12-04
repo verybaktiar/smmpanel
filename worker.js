@@ -16,6 +16,12 @@ const backupSystem = require('./src/backup-system');
 
 console.log('[worker] SMM Panel Queue Worker starting...');
 
+// Jaring pengaman proses: rejection yang lolos catch dicatat, bukan mematikan
+// worker di tengah tick cron.
+process.on('unhandledRejection', (reason) => {
+  console.error('[worker] unhandledRejection:', reason && reason.stack ? reason.stack : reason);
+});
+
 // Process running orders setiap 2 menit
 cron.schedule('*/2 * * * *', async () => {
   const now = new Date().toLocaleString('id-ID');
@@ -56,9 +62,11 @@ cron.schedule('*/5 * * * *', async () => {
       
       for (const order of dueOrders) {
         console.log(`[worker] Starting scheduled order ${order.id}`);
-        
-        // Update status ke running
-        await db.rawAll(`UPDATE smm_like_orders SET status = 'running' WHERE id = ?`, [order.id]);
+
+        // Klaim atomik: UPDATE dengan guard status, jadi dua proses (atau dua
+        // tick yang tumpang tindih) tidak sama-sama menganggap order ini due.
+        const r = await db.run(`UPDATE smm_like_orders SET status = 'running' WHERE id = ? AND status = 'scheduled'`, [order.id]);
+        if (!r.changes) console.log(`[worker] Order ${order.id} sudah diklaim proses lain`);
       }
     } else {
       console.log('[worker] No scheduled orders ready to start');
@@ -269,7 +277,17 @@ cron.schedule('0 2 * * 0', async () => {
 });
 
 // Initialize database
-db.load().then(() => {
+db.load().then(async () => {
+  // Eksekusi 'running' yang tertinggal dari proses mati dikembalikan ke
+  // antrean, supaya order tidak macet selamanya setelah crash.
+  try {
+    for (const o of await db.listSmmLikeOrders('running')) {
+      await db.resetRunningSmmLikeExecutions(o.id);
+    }
+    console.log('[worker] Reset eksekusi running tertinggal selesai');
+  } catch (e) {
+    console.error('[worker] Gagal reset eksekusi running:', e.message);
+  }
   console.log('[worker] Database loaded');
   console.log('[worker] Queue worker is running. Press Ctrl+C to stop.');
   console.log('[worker] Schedules:');

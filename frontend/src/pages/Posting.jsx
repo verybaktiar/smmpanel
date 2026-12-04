@@ -97,7 +97,7 @@ function AiCfgLine({ cfg }) {
       <span className="post-ai-model" title={cfg ? cfg.model : undefined}>
         {cfg ? (ready ? `Teks: ${cfg.model}` : 'AI teks belum punya key') : 'Memuat model...'}
       </span>
-      <Link className="post-ai-link" to="/ai?tab=settings">Atur</Link>
+      <Link className="post-ai-link" to="/pengaturan">Atur</Link>
     </span>
   );
 }

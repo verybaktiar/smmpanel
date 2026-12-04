@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { confirmDlg } from '../dialog.js';
 import { toastOk, toastErr, toastInfo } from '../toast.js';
+import TmailorIp from '../components/TmailorIp.jsx';
+import EgressGuard from '../components/EgressGuard.jsx';
 import '../ui.css';
 import './AutoCreate.css';
 
@@ -186,6 +188,7 @@ export default function AutoCreate({ platform }) {
   const [igRooms, setIgRooms] = useState({}); // { deviceId: hasil probe room }
   const [igRoomBusy, setIgRoomBusy] = useState({}); // { deviceId: true saat probe }
   const [hpJobs, setHpJobs] = useState([]);
+  const [hpDenyut, setHpDenyut] = useState({}); // { deviceId: [{at, ms, jenis}] } riwayat denyut sopir per HP
   const [hpOtp, setHpOtp] = useState({}); // { jobId: kode } yang sedang diketik operator
   const [hpPhone, setHpPhone] = useState({}); // { jobId: nomor } diketik di panel, sistem mengetik ke HP
   const [hpGmail, setHpGmail] = useState({}); // { deviceId: gmailId } pilihan Gmail PER HP di kartu Via HP
@@ -254,6 +257,7 @@ export default function AutoCreate({ platform }) {
       if (stop) return;
       setPhones(ph.phones || []);
       setHpJobs(jb.jobs || []);
+      setHpDenyut(jb.denyut || {});
     };
     pull();
     const t = setInterval(pull, 4000);
@@ -1330,7 +1334,7 @@ export default function AutoCreate({ platform }) {
                         </label>
                       )}
                       {isIg && (igMailMode[p.id] || 'auto') === 'tmailor' && (
-                        <p className="muted hp-field-hint">Alamat tmailor dibuat saat job create mulai. Kodenya dibaca otomatis, dan panel tetap jadi cadangan kalau pembacaan gagal.</p>
+                        <p className="muted hp-field-hint">Alamat tmailor dibuat saat job create mulai. Kodenya dibaca otomatis, dan panel tetap jadi cadangan kalau pembacaan gagal. API key diatur sekali di <Link to="/pengaturan">Pengaturan</Link>.</p>
                       )}
                       {isTt && (hpMailMode[p.id] || 'manual') === 'manual' && (
                         <label className="hp-field-label">
@@ -1341,7 +1345,7 @@ export default function AutoCreate({ platform }) {
                         </label>
                       )}
                       {isTt && hpMailMode[p.id] === 'tmailor' && (
-                        <p className="muted hp-field-hint">Alamat tmailor dibuat saat job mulai. Kodenya dibaca otomatis, dan panel tetap jadi cadangan kalau pembacaan gagal.</p>
+                        <p className="muted hp-field-hint">Alamat tmailor dibuat saat job mulai. Kodenya dibaca otomatis, dan panel tetap jadi cadangan kalau pembacaan gagal. API key diatur sekali di <Link to="/pengaturan">Pengaturan</Link>.</p>
                       )}
                       {isIg && (igMailMode[p.id] || 'auto') !== 'tmailor' && (
                         <label className="hp-field-label">
@@ -1432,6 +1436,7 @@ export default function AutoCreate({ platform }) {
               ))}
             </div>
             <div className="hp-col">
+              <EgressGuard />
               <div className="hp-col-head">
                 <strong className="hp-col-title">Riwayat &amp; Job Live ({hpJobs.length})</strong>
                 {hpJobs.length > 0 && (
@@ -1459,6 +1464,27 @@ export default function AutoCreate({ platform }) {
                   const roomTag = j.payload && j.payload.deviceUser !== undefined
                     ? `Room ${j.payload.deviceUser}${j.payload.deviceUserName ? ' ' + j.payload.deviceUserName : ''}`
                     : null;
+                  // Status sopir: PID + umur denyut terakhir dari server. Operator
+                  // perlu bisa membedakan "macet" (proses hidup, denyut diam) dari
+                  // "mati" (proses sudah tidak ada) — dua hal ini butuh tindakan
+                  // berbeda. Ambang 45 dtk sama dengan penjaga job (3 denyut hilang).
+                  // IP kartu SIM yang dibaca sopir dari HP sebelum pendaftaran
+                  // dikirim: inilah IP yang menentukan reputasi akun baru.
+                  const ipHp = j.payload && j.payload.ipHp;
+                  const run = j.runner;
+                  const detikDenyut = run ? Math.round((run.denyut_ms || 0) / 1000) : 0;
+                  let runnerState = null;
+                  if (isWorking) {
+                    if (!run) runnerState = { cls: 'is-idle', txt: 'Belum ada sopir mengambil job ini' };
+                    else if (!run.hidup) runnerState = { cls: 'is-dead', txt: `Proses sopir mati (PID ${run.pid})` };
+                    else if (run.denyut_ms > 45000) runnerState = { cls: 'is-stale', txt: `Denyut diam ${detikDenyut} dtk (PID ${run.pid})` };
+                    else runnerState = { cls: 'is-live', txt: `Sopir hidup · PID ${run.pid} · denyut ${detikDenyut} dtk lalu` };
+                  }
+                  // Riwayat jarak denyut HP ini (lintas job): batang tinggi/merah =
+                  // sopir sempat diam atau mati, jadi HP yang berulang bermasalah
+                  // kelihatan tanpa membaca log lama satu per satu.
+                  const riwayatDenyut = (hpDenyut[j.deviceId] || []).slice(-14);
+                  const denyutMaks = Math.max(45000, ...riwayatDenyut.map((x) => x.ms || 0));
                   return (
                     <div className={`hp-row hp-job-card ${isWorking ? 'is-working' : j.status === 'done' ? 'is-done' : 'is-ended'}`} key={j.id}>
                       <div className="hp-meta">
@@ -1471,6 +1497,16 @@ export default function AutoCreate({ platform }) {
                             {` · ${j.payload && j.payload.mode === 'nav' ? 'Tes nav' : 'Create'}`}
                             {j.payload && j.payload.email ? ` · ${j.payload.email}` : ''}
                           </span>
+                          {ipHp && ipHp.ip && (
+                            <span className="hp-job-ip" title={`IP publik HP sebelum daftar${ipHp.at ? ' · ' + new Date(ipHp.at).toLocaleString('id-ID') : ''}`}>
+                              IP HP {ipHp.ip}{ipHp.isp ? ` · ${ipHp.isp}` : ''}{ipHp.kota ? ` · ${ipHp.kota}` : ''}
+                            </span>
+                          )}
+                          {runnerState && (
+                            <span className={`hp-job-runner ${runnerState.cls}`} title="Status proses sopir: PID dan umur denyut terakhir">
+                              <i aria-hidden="true" />{runnerState.txt}
+                            </span>
+                          )}
                         </div>
                         <div className="hp-job-head-right">
                           <span className={`run-pill ${statusCls(j.status)}`}>{statusLabel(j.status)}</span>
@@ -1489,6 +1525,17 @@ export default function AutoCreate({ platform }) {
                         </div>
                       </div>
                       {noteClean && <div className={`hp-job-note ${isWorking ? 'is-live' : 'muted'}`}>{noteClean}</div>}
+                      {riwayatDenyut.length > 0 && (
+                        <div className="hp-job-denyut" role="img" aria-label={`Riwayat denyut sopir di HP ini, ${riwayatDenyut.length} sampel terakhir`}>
+                          {riwayatDenyut.map((x, i) => (
+                            <i key={`${x.at}-${i}`}
+                              className={x.jenis === 'mati' ? 'is-mati' : x.ms > 45000 ? 'is-macet' : ''}
+                              style={{ height: `${Math.max(12, Math.round(((x.ms || 0) / denyutMaks) * 100))}%` }}
+                              title={`${new Date(x.at).toLocaleTimeString('id-ID')} · ${Math.round((x.ms || 0) / 1000)} dtk${x.jenis === 'denyut' ? '' : ' · ' + x.jenis}`} />
+                          ))}
+                        </div>
+                      )}
+                      <TmailorIp note={noteClean} />
                       {(isWorking || j.status === 'done') && (
                         <div className="hp-job-bar"><div style={{ width: `${j.status === 'done' ? 100 : stepPct}%` }} /></div>
                       )}

@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { stashAiText } from '../aiStash.js';
 import { api } from '../api.js';
-import AiSettings from '../components/AiSettings.jsx';
 import { toastErr, toastOk } from '../toast.js';
 import '../ui.css';
 import './AI.css';
@@ -83,9 +82,7 @@ async function copyText(text) {
 }
 
 export default function AI() {
-  const [params] = useSearchParams();
   const navigate = useNavigate();
-  const settingsTarget = params.get('tab') === 'settings';
   const [tab, setTab] = useState('caption');
   const [platform, setPlatform] = useState('ig');
   const [topic, setTopic] = useState('');
@@ -99,12 +96,6 @@ export default function AI() {
   const needText = tab === 'rewrite' || tab === 'comment';
   const canGo = needText ? !!text.trim() : !!topic.trim();
   const canPost = out && !err && (tab === 'caption' || tab === 'rewrite');
-
-  useEffect(() => {
-    if (!settingsTarget) return;
-    const el = document.getElementById('pengaturan-ai');
-    if (el) el.scrollIntoView({ block: 'center' });
-  }, [settingsTarget]);
 
   const run = async (e) => {
     e?.preventDefault();
@@ -176,7 +167,7 @@ export default function AI() {
             dengan halaman Posting.
           </p>
         </div>
-        <a className="btn-ghost" href="#/ai?tab=settings">Koneksi AI</a>
+        <a className="btn-ghost" href="#/pengaturan">Koneksi AI</a>
       </header>
 
       <div className="ai-layout">
@@ -259,7 +250,7 @@ export default function AI() {
             {err && (
               <div className="ai-error" role="alert">
                 <span>{err}</span>
-                <a className="ai-error-link" href="#/ai?tab=settings">Periksa koneksi AI</a>
+                <a className="ai-error-link" href="#/pengaturan">Periksa koneksi AI</a>
               </div>
             )}
           </section>
@@ -287,8 +278,6 @@ export default function AI() {
             </section>
           )}
         </div>
-
-        <AiSettings autoFocus={settingsTarget} />
       </div>
     </div>
   );

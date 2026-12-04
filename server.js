@@ -2,6 +2,12 @@
 
 require('dotenv').config();
 
+// Jaring pengaman proses: satu promise yang lolos catch tidak boleh mematikan
+// panel (Node default melempar unhandled rejection sejak v15).
+process.on('unhandledRejection', (reason) => {
+  console.error('[server] unhandledRejection:', reason && reason.stack ? reason.stack : reason);
+});
+
 const express = require('express');
 const http = require('http');
 const path = require('path');
@@ -45,16 +51,39 @@ const asyncH = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 // Setup security middleware
 const { strictLimiter } = setupSecurity(app);
 
-app.use(express.json());
-app.use(express.static(path.join(__dirname, 'public')));
-if (process.env.API_KEY) app.use('/api/', requireApiKey);
-app.get('/config.js', (req, res) => {
-  res.type('application/javascript').send(`window.__SMM_API_KEY = ${JSON.stringify(process.env.API_KEY || '')};`);
-});
-// Versi JSON untuk frontend React (dipakai api.js via ensureKey, tanpa script tag)
-app.get('/config.json', (req, res) => {
-  res.json({ api_key: process.env.API_KEY || '' });
-});
+  // Configure JSON parser after security middleware so rate limiting and
+  // security headers also cover the panel API.
+  app.use(express.json({
+    limit: process.env.JSON_BODY_LIMIT || '1mb',
+    verify(req, res, buffer) {
+      if (req.originalUrl === '/api/mail/webhook') req.rawBody = Buffer.from(buffer);
+    },
+  }));
+
+  // Keep the entire public tree behind API key auth so screenshots and other
+  // generated captures cannot be fetched without credentials.
+  app.use('/api/', (req, res, next) => {
+    if (req.path === '/mail/webhook') return next();
+    return requireApiKey(req, res, next);
+  });
+  app.use(express.static(path.join(__dirname, 'public'), {
+    dotfiles: 'deny',
+    index: false,
+    fallthrough: true,
+  }));
+  // Kunci API hanya diberikan ke browser operator yang membuka panel dari
+  // mesin yang sama. Klien dari jaringan dapat 403 — kalau tidak, siapa pun
+  // yang bisa membuka port panel mendapat kendali penuh lewat kunci ini.
+  const isLoopback = (req) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+  app.get('/config.js', (req, res) => {
+    if (!isLoopback(req)) return res.status(403).json({ error: 'kunci hanya untuk akses lokal' });
+    res.type('application/javascript').send(`window.__SMM_API_KEY = ${JSON.stringify(process.env.API_KEY || '')};`);
+  });
+  // Versi JSON untuk frontend React (dipakai api.js via ensureKey, tanpa script tag)
+  app.get('/config.json', (req, res) => {
+    if (!isLoopback(req)) return res.status(403).json({ error: 'kunci hanya untuk akses lokal' });
+    res.json({ api_key: process.env.API_KEY || '' });
+  });
 
 // Initialize WebSocket
 const io = initWebSocket(server);
@@ -63,6 +92,11 @@ const io = initWebSocket(server);
 // untuk email MASUK/OTP. myVesta tetap dipakai untuk SMTP kirim.
 // Copy di _extract TIDAK diubah; adaptor CJS ada di lib/mail-worker/.
 const { MailWorkerClient } = require('./lib/mail-worker');
+const { publicIp } = require('./lib/mail-worker/egress-ip');
+const egressGuard = require('./src/egress-guard');
+const tmailorConfig = require('./lib/mail-worker/tmailor-config');
+const { TmailorClient, isIpNotAllowed } = require('./lib/mail-worker/tmailor');
+const { createTmailorClient } = require('./lib/mail-worker/tmailor-client');
 const { createMailWebhookReceiver } = require('./lib/mail-worker/webhook');
 const mailWorker = new MailWorkerClient();
 app.get('/api/mail/health', asyncH(async (req, res) => {
@@ -83,10 +117,73 @@ app.get('/api/mail/messages/:id', asyncH(async (req, res) => {
   const message = await mailWorker.getMessage(req.params.id);
   res.json({ message });
 }));
-app.post('/api/mail/webhook', asyncH(async (req, res) => {
-  const handler = createMailWebhookReceiver({ client: mailWorker });
-  const r = await handler(req.body, req.headers);
-  res.status(r.status).json(r.body);
+  app.post('/api/mail/webhook', asyncH(async (req, res) => {
+    const handler = createMailWebhookReceiver({ client: mailWorker });
+    const r = await handler(req.body, req.headers, req.rawBody);
+    res.status(r.status).json(r.body);
+  }));
+
+// ---- tmailor (temp-mail Open API) ----
+// Key bisa diatur dari panel dan tersimpan di config/tmailor.json. Endpoint
+// publik hanya memberi petunjuk samaran; nilai key tidak pernah dikirim balik.
+app.get('/api/mail/tmailor/config', (req, res) => {
+  res.json(tmailorConfig.publicConfig());
+});
+app.put('/api/mail/tmailor/config', (req, res) => {
+  try {
+    res.json(tmailorConfig.save(req.body || {}));
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+// Uji jalur tmailor sekarang juga, tanpa menunggu job. Jalur web membuka
+// halaman tmailor.com dan membuat alamat uji; jalur API memanggil endpoint
+// mailbox. Nilai key yang belum disimpan boleh dikirim untuk dicoba dulu.
+app.post('/api/mail/tmailor/test', asyncH(async (req, res) => {
+  const body = req.body || {};
+  const key = typeof body.apiKey === 'string' ? body.apiKey.trim() : '';
+  const cfg = tmailorConfig.load();
+  const mode = String(body.mode || cfg.mode()).toLowerCase() === 'web' ? 'web' : 'api';
+  const t0 = Date.now();
+
+  if (mode === 'web') {
+    let web = null;
+    try {
+      web = createTmailorClient({ mode: 'web' });
+      const box = await web.createInbox();
+      return res.json({ ok: true, mode, ms: Date.now() - t0, email: box.email, ip: await publicIp().catch(() => '') });
+    } catch (e) {
+      return res.status(502).json({ error: 'Uji jalur web gagal: ' + String((e && e.message) || e).split('\n')[0].slice(0, 180) });
+    } finally {
+      if (web) await web.close().catch(() => {});
+    }
+  }
+
+  if (!key && !cfg.apiKey) return res.status(400).json({ error: 'API key tmailor belum diisi.' });
+  try {
+    const client = new TmailorClient(key ? { apiKey: key } : {});
+    const page = await client._client().mailboxes.listPage({ pageSize: 1 });
+    res.json({
+      ok: true,
+      mode,
+      ms: Date.now() - t0,
+      mailboxes: Array.isArray(page && page.items) ? page.items.length : 0,
+      keySource: key ? 'input' : cfg.keySource,
+      ip: await publicIp().catch(() => ''),
+    });
+  } catch (e) {
+    const msg = String((e && e.message) || e);
+    const ip = await publicIp().catch(() => '');
+    if (isIpNotAllowed(e)) {
+      return res.status(403).json({
+        error: `Key diterima, tapi tmailor menolak IP mesin ini (IpNotAllowed). Daftarkan ${ip || 'IP publik mesin'} di platform.tmailor.com lalu uji lagi.`,
+      });
+    }
+    if (/401|403|unauthor|invalid.*key|key.*invalid|api.?key/i.test(msg)) {
+      return res.status(400).json({ error: 'Key ditolak tmailor: ' + msg.split('\n')[0].slice(0, 160) });
+    }
+    res.status(502).json({ error: 'Uji koneksi gagal: ' + msg.split('\n')[0].slice(0, 160) });
+  }
 }));
 
 // Upload media (gambar/video) untuk konten posting.
@@ -108,6 +205,19 @@ const upload = multer({
 });
 
 const MAX_CONTENT_LEN = 5000; // batas karakter konten posting
+
+// mediaPath dari body dipakai Playwright untuk membaca file — tanpa batasan,
+// operator (atau penyerang yang sudah punya kunci) bisa mengekstrak file
+// lokal mana pun via unggahan ke platform. Hanya roots berikut yang boleh.
+const MEDIA_ROOTS = [
+  path.resolve(UPLOAD_DIR),
+  path.resolve(path.join(__dirname, 'public', 'farm')),
+];
+function mediaPathAman(p) {
+  if (typeof p !== 'string' || !p.trim()) return null;
+  const resolved = path.resolve(p);
+  return MEDIA_ROOTS.some((root) => resolved.startsWith(root + path.sep)) ? resolved : null;
+}
 
 // dipakai route /api/mail/* yang didefinisikan lebih atas — deklarasi const harus
 // sebelum pemakaian pertama (dulu let-nya di sini ATAS malah error saat start).
@@ -164,6 +274,9 @@ app.get('/api/keep-open', asyncH(async (req, res) => {
 // ---- Phone Farm (ADB) ----
 const FARM_SHOT_DIR = path.join(__dirname, 'public', 'farm');
 try { require('fs').mkdirSync(FARM_SHOT_DIR, { recursive: true }); } catch (e) { /* abaikan */ }
+// uploads/ di-gitignore jadi tidak ada di deploy bersih — tanpa mkdir, semua
+// route upload.single(...) pertama kali gagal ENOENT dari multer.
+try { require('fs').mkdirSync(UPLOAD_DIR, { recursive: true }); } catch (e) { /* abaikan */ }
 
 app.get('/api/farm/devices', asyncH(async (req, res) => {
   let devices;
@@ -296,6 +409,11 @@ app.get('/api/farm/overview', asyncH(async (req, res) => {
 
 let farmShotBusy = false;
 app.get('/api/farm/shot/:id', asyncH(async (req, res) => {
+  // id dipakai membangun path file — tanpa validasi, '..%2F..' menulis file
+  // di luar folder farm (path traversal).
+  if (!/^[A-Za-z0-9_.-]+$/.test(req.params.id) || req.params.id.includes('..')) {
+    return res.status(400).json({ error: 'id tidak valid' });
+  }
   // request yang datang saat capture jalan: langsung kasih file terakhir (jangan antre)
   if (farmShotBusy) {
     const lastJpg = path.join(FARM_SHOT_DIR, `${req.params.id}.jpg`);
@@ -1218,8 +1336,7 @@ app.post('/api/create/ig/phone-run', strictLimiter, asyncH(async (req, res) => {
     return res.status(400).json({ error: 'pilih tmailor atau email manual/Gmail, jangan campur' });
   }
   if (tempEmail) {
-    const { TmailorClient } = require('./lib/mail-worker/tmailor');
-    if (!new TmailorClient().configured) {
+    if (!createTmailorClient().configured) {
       return res.status(400).json({ error: 'tmailor belum dikonfigurasi (TMAILOR_API_KEY)' });
     }
   }
@@ -1321,10 +1438,22 @@ app.post('/api/create/ig/phone-otp', strictLimiter, asyncH(async (req, res) => {
   res.json({ ok: true });
 }));
 
+// Riwayat denyut sopir per HP dikirim bersama daftar job: grafik kecil di kartu
+// job memakai ini supaya pola macet berulang pada satu HP kelihatan, termasuk
+// dari job-job yang sudah lewat.
+function phoneJobsWithDenyut(jobs) {
+  const denyut = {};
+  for (const j of jobs) {
+    if (!j.deviceId || denyut[j.deviceId]) continue;
+    denyut[j.deviceId] = (orchestra.denyutDevice(j.deviceId).riwayat || []);
+  }
+  return { jobs, denyut };
+}
+
 // Riwayat job HP (papan kanan): 25 job terkini platform ig.
 app.get('/api/create/ig/phone-jobs', asyncH(async (req, res) => {
   const jobs = orchestra.listJobs('', 30).filter((j) => j.platform === 'ig').slice(0, 25);
-  res.json({ jobs });
+  res.json(phoneJobsWithDenyut(jobs));
 }));
 
 // ---- SIGNUP FB VIA HP (ADB) — kartu Via HP di FB Auto-Create ----
@@ -1391,6 +1520,19 @@ app.post('/api/create/fb/phone-run', strictLimiter, asyncH(async (req, res) => {
       }
     } catch (e) { /* fallback slotUser=0 */ }
   }
+  // Tidak ada slot non-0 sama sekali: dulu diam-diam jatuh ke Pemilik. Sekarang
+  // farm membuat room sendiri (janitor + mirror FB), pola yang sama dengan TikTok.
+  let roomBaruFb = null;
+  if (deviceUserKosong && !navOnly && slotUser === 0) {
+    const nama = 'tamu-fb-' + Math.random().toString(36).slice(2, 6);
+    try {
+      slotUser = await rooms.ensureRoom(deviceId, nama, farm.APPS.facebook);
+      roomBaruFb = { id: slotUser, name: nama };
+      console.log(`[fb-phone-run] room ${slotUser} (${nama}) dibuat otomatis`);
+    } catch (e) {
+      return res.status(409).json({ error: `Room non-0 habis dan room baru gagal dibuat: ${String(e.message || e).slice(0, 160)}` });
+    }
+  }
   // Pilihan eksplisit dari UI harus melewati jalur yang sama dengan auto:
   // pastikan room ada dan FB terpasang. Tanpa ini, room kosong yang dipilih
   // akan di-queue tetapi driver membuka aplikasi yang belum ada.
@@ -1415,6 +1557,8 @@ app.post('/api/create/fb/phone-run', strictLimiter, asyncH(async (req, res) => {
     firstname: idn.first, lastname: idn.last, bday, password,
     mode: navOnly ? 'nav' : 'create', via: 'hp', navOnly: !!navOnly,
     deviceUser: slotUser, // slot user Android tempat FB wizard dijalankan
+    // Room buatan panel (bukan milik operator) dihapus lagi oleh sopir.
+    roomSementara: !!roomBaruFb,
   };
   const queued = orchestra.queueJob(deviceId, 'fb', payload);
   if (queued.error) return res.status(409).json({ error: queued.error });
@@ -1436,7 +1580,7 @@ app.post('/api/create/fb/phone-run', strictLimiter, asyncH(async (req, res) => {
 // Riwayat job HP FB (papan kanan): 25 job terkini platform fb.
 app.get('/api/create/fb/phone-jobs', asyncH(async (req, res) => {
   const jobs = orchestra.listJobs('', 30).filter((j) => j.platform === 'fb').slice(0, 25);
-  res.json({ jobs });
+  res.json(phoneJobsWithDenyut(jobs));
 }));
 
 // ---- SIGNUP TIKTOK VIA HP (ADB): jalur email → layar kode ----
@@ -1463,15 +1607,17 @@ app.get('/api/create/tiktok/phones', asyncH(async (req, res) => {
   res.json({ phones: rows });
 }));
 app.post('/api/create/tiktok/phone-run', strictLimiter, asyncH(async (req, res) => {
-  const { deviceId, navOnly, manualEmail, tempEmail, deviceUser } = req.body || {};
+  const { deviceId, navOnly, manualEmail, tempEmail, deviceUser, daftarVia, googleEmail, googlePassword } = req.body || {};
   if (!deviceId) return res.status(400).json({ error: 'deviceId wajib' });
+  // Jalur daftar via akun Google: tidak butuh email TikTok sama sekali.
+  const viaGoogle = String(daftarVia || '') === 'google' || req.body.google === true;
   const devs = await farm.listDevices().catch(() => []);
   if (!devs.some((d) => d.id === deviceId)) return res.status(400).json({ error: 'HP tidak terbaca ADB' });
   // Spasi dibuang di sini juga: UI bisa mengirim tempelan yang membawa spasi,
   // dan email berspasi tidak akan pernah diterima TikTok.
   const manual = String(manualEmail || '').replace(/\s+/g, '').toLowerCase();
-  if (!manual && !tempEmail) {
-    return res.status(400).json({ error: 'pilih temp-mail tmailor atau isi email TikTok sendiri' });
+  if (!manual && !tempEmail && !viaGoogle) {
+    return res.status(400).json({ error: 'pilih daftar via Google, temp-mail tmailor, atau isi email TikTok sendiri' });
   }
   if (manual && !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(manual)) {
     return res.status(400).json({ error: 'email TikTok tidak valid: ' + manual });
@@ -1496,14 +1642,35 @@ app.post('/api/create/tiktok/phone-run', strictLimiter, asyncH(async (req, res) 
   if (slotUser !== null && slotUser > 0 && !userRows.some((u) => u.id === slotUser)) {
     return res.status(400).json({ error: `room ${slotUser} tidak ada di HP` });
   }
+  let roomBaru = null;
   if (slotUser === null) {
-    const kosong = userRows.find((u) => u.id !== 0 && u.empty);
+    let kosong = userRows.find((u) => u.id !== 0 && u.empty);
     if (!kosong) {
-      return res.status(409).json({ error: 'Tidak ada room kosong. Buat room baru dulu, atau pilih Pemilik secara eksplisit.' });
+      // Dulu di titik ini request berhenti dan operator disuruh membuat room
+      // manual. Sekarang farm membereskan sendiri: buang sisa room tamu farm,
+      // lalu buat room baru dengan TikTok ter-mirror. Pemilik tetap tidak
+      // dipakai diam-diam saat create.
+      const jn = await rooms.janitorSlots(deviceId).catch(() => ({ dibuang: [] }));
+      if (jn && jn.dibuang && jn.dibuang.length) console.log(`[tt-phone-run] janitor: room ${jn.dibuang.join(', ')} dibuang`);
+      userRows = await rooms.listRooms(deviceId, farm.APPS.tiktok).catch(() => []);
+      kosong = userRows.find((u) => u.id !== 0 && u.empty);
+      if (!kosong) {
+        const nama = 'tamu-tt-' + Math.random().toString(36).slice(2, 6);
+        let uidBaru = 0;
+        try {
+          uidBaru = await rooms.ensureRoom(deviceId, nama, farm.APPS.tiktok);
+        } catch (e) {
+          return res.status(409).json({ error: `Room kosong habis dan room baru gagal dibuat: ${String(e.message || e).slice(0, 160)}` });
+        }
+        roomBaru = { id: uidBaru, name: nama, empty: true };
+        userRows = await rooms.listRooms(deviceId, farm.APPS.tiktok).catch(() => []);
+        kosong = userRows.find((u) => u.id === uidBaru) || roomBaru;
+        console.log(`[tt-phone-run] room kosong habis: room ${uidBaru} (${nama}) dibuat otomatis`);
+      }
     }
     slotUser = kosong.id;
   }
-  const room = userRows.find((u) => u.id === slotUser);
+  const room = userRows.find((u) => u.id === slotUser) || roomBaru;
   // Alamat temp-mail belum ada di sini: sopir yang membuatnya saat job jalan lalu
   // menulis alamat itu ke payload supaya panel dan run ulang memakai alamat sama.
   const queued = orchestra.queueJob(deviceId, 'tiktok', {
@@ -1511,6 +1678,12 @@ app.post('/api/create/tiktok/phone-run', strictLimiter, asyncH(async (req, res) 
     mode: navOnly ? 'nav' : 'create', manualEmail: manual || null,
     deviceUser: slotUser,
     deviceUserName: room ? room.name : null,
+    // Room buatan panel (bukan milik operator) dipulangkan + dihapus oleh sopir.
+    roomSementara: !!roomBaru,
+    // "google" = buka layar Login Google, bukan form email TikTok.
+    daftarVia: viaGoogle ? 'google' : null,
+    // Diisi operator: sopir hanya mengetik email lalu berhenti di layar sandi.
+    googleEmail: String(googleEmail || '').trim() || null,
   });
   if (queued.error) return res.status(409).json({ error: queued.error });
   const logPath = path.join(__dirname, 'logs', `farm-driver-tiktok-${queued.id}.log`);
@@ -1518,9 +1691,12 @@ app.post('/api/create/tiktok/phone-run', strictLimiter, asyncH(async (req, res) 
   const fh = await fsp.open(logPath, 'a');
   const args = [TIKTOK_DRIVER, queued.id];
   if (!navOnly) args.push('--go');
+  // Sandi Google lewat environment: payload job terbaca panel & tersimpan di
+  // farm-jobs/*.json, jadi sandi tidak boleh masuk ke sana.
+  const env = String(googlePassword || '') ? { ...process.env, GOOGLE_PASSWORD: String(googlePassword) } : process.env;
   let child;
   try {
-    child = spawn(process.execPath, args, { cwd: __dirname, detached: true, windowsHide: true, stdio: ['ignore', fh.fd, fh.fd] });
+    child = spawn(process.execPath, args, { cwd: __dirname, detached: true, windowsHide: true, stdio: ['ignore', fh.fd, fh.fd], env });
     child.unref();
   } finally {
     await fh.close().catch(() => {});
@@ -1541,7 +1717,7 @@ app.post('/api/create/tiktok/phone-otp', strictLimiter, asyncH(async (req, res) 
 }));
 app.get('/api/create/tiktok/phone-jobs', asyncH(async (req, res) => {
   const jobs = orchestra.listJobs('', 30).filter((j) => j.platform === 'tiktok').slice(0, 25);
-  res.json({ jobs });
+  res.json(phoneJobsWithDenyut(jobs));
 }));
 
 // ---- Tes kelayakan IP signup (probe): cek IP di-flag sebelum buang email ----
@@ -1731,9 +1907,24 @@ app.get('/api/proxies/pool/history', asyncH(async (req, res) => {
 app.get('/api/proxies/pool/trend', asyncH(async (req, res) => {
   res.json(await db.phoneHealthTrend());
 }));
+// Pola macet sopir per HP (halaman Fleet): ringkasan riwayat denyut tiap HP dari
+// farm-jobs/denyut-<device>.json, supaya HP yang berulang kehilangan sopir
+// kelihatan tanpa membuka kartu job satu per satu.
+app.get('/api/farm/denyut', asyncH(async (req, res) => {
+  const phones = orchestra.denyutRingkas();
+  // IP terakhir dari job lama saja tidak cukup: HP bisa sudah diputar sejak itu.
+  // IP kini dibaca dari HP dengan cache 20 dtk di orchestra (denyutRingkas tetap
+  // sinkron), lalu ditempelkan per HP supaya panel bisa menandai yang berbeda.
+  const ipKini = await Promise.all(phones.map((p) => orchestra.ipKini(p.deviceId).catch(() => null)));
+  res.json({ phones: phones.map((p, i) => ({ ...p, ipKini: ipKini[i] })) });
+}));
 
 // Auto-monitor berkala (PHONE_MONITOR_INTERVAL_MIN=15 di .env; 0/nonaktif default).
 phonePool.startAutoMonitor();
+// Penjaga sopir mati: job yang prosesnya berhenti tanpa menulis status ditutup
+// sebagai gagal tiap menit, supaya device tidak terkunci "working" selamanya
+// walau sopirnya dibunuh (OOM, terminal ditutup, HP dicabut).
+setInterval(() => { try { orchestra.reapStale(); } catch (e) { /* sapuan berikutnya */ } }, 20000).unref();
 // Refresh sesi Gmail terjadwal: cek 6 jam, refresh sesi akun ok umur ≥10 hari
 // supaya badge "Sesi hidup" tidak pernah masuk zona kuning (14 hari).
 require('./src/gmail-session-refresh').startAuto();
@@ -1951,7 +2142,15 @@ app.post('/api/smm/like-orders/:id/run', asyncH(async (req, res) => {
   // Process setiap eksekusi dengan delay dan retry
   for (let i = 0; i < executions.length; i++) {
     const exec = executions[i];
-    
+
+    // Klaim atomik pending→running: eksekusi yang sudah diklaim worker (atau
+    // request paralel lain) dilewati, bukan diproses dua kali.
+    const claimed = await db.markSmmLikeExecutionRunning(exec.id);
+    if (!claimed) {
+      results.push({ execution_id: exec.id, account: exec.account_name, status: 'skipped', message: 'Sudah diproses proses lain' });
+      continue;
+    }
+
     const account = {
       id: exec.account_id,
       name: exec.account_name,
@@ -2655,6 +2854,10 @@ app.post('/api/batch/run', asyncH(async (req, res) => {
   if ((action === 'post' || action === 'post-ig') && !content) {
     return res.status(400).json({ error: 'content wajib untuk aksi post' });
   }
+  const mediaAman = mediaPathAman(mediaPath);
+  if (mediaPath && !mediaAman) {
+    return res.status(400).json({ error: 'mediaPath harus di dalam folder uploads atau public/farm' });
+  }
 
   const accounts = [];
   for (const id of accountIds) {
@@ -2663,7 +2866,7 @@ app.post('/api/batch/run', asyncH(async (req, res) => {
   }
   if (!accounts.length) return res.status(400).json({ error: 'Tidak ada akun valid ditemukan' });
 
-  const summary = await batchRunner.runBatch(accounts, action, { url, content, caption, mediaPath });
+  const summary = await batchRunner.runBatch(accounts, action, { url, content, caption, mediaPath: mediaAman });
   res.json(summary);
 }));
 
@@ -2678,6 +2881,10 @@ app.post('/api/batch/run-all', asyncH(async (req, res) => {
   if ((action === 'post' || action === 'post-ig') && !content) {
     return res.status(400).json({ error: 'content wajib untuk aksi post' });
   }
+  const mediaAman2 = mediaPathAman(mediaPath);
+  if (mediaPath && !mediaAman2) {
+    return res.status(400).json({ error: 'mediaPath harus di dalam folder uploads atau public/farm' });
+  }
 
   const all = await db.listAccounts();
   const filtered = all.filter(a => {
@@ -2687,7 +2894,7 @@ app.post('/api/batch/run-all', asyncH(async (req, res) => {
   });
   if (!filtered.length) return res.status(400).json({ error: 'Tidak ada akun yang cocok dengan filter' });
 
-  const summary = await batchRunner.runBatch(filtered, action, { url, content, caption, mediaPath });
+  const summary = await batchRunner.runBatch(filtered, action, { url, content, caption, mediaPath: mediaAman2 });
   res.json(summary);
 }));
 
@@ -3030,6 +3237,24 @@ app.get('/api/farm/jobs/:id', asyncH(async (req, res) => {
   const j = orchestra.getJob(req.params.id);
   if (!j) return res.status(404).json({ error: 'job tak ketemu.' });
   res.json(j);
+}));
+// IP publik IPv4 mesin ini, dipakai panel untuk tombol salin saat job gagal
+// IpNotAllowed tmailor (allowlist mereka hanya menerima satu alamat IPv4).
+app.get('/api/net/egress-ip', asyncH(async (req, res) => {
+  const ip = await publicIp({ force: req.query.force === '1' }).catch(() => '');
+  if (!ip) return res.status(503).json({ error: 'IP publik mesin tidak terbaca (cek jaringan, lalu coba lagi).' });
+  res.json({ ip });
+}));
+// Peringatan dini allowlist tmailor: apakah IP publik mesin masih sama dengan IP
+// yang dipakai job sukses terakhir. Dibandingkan tanpa menunggu job gagal.
+app.get('/api/net/egress-guard', asyncH(async (req, res) => {
+  res.json(await egressGuard.status({ force: req.query.force === '1' }));
+}));
+// Operator menandai allowlist sudah diperbarui: IP sekarang jadi acuan baru.
+app.post('/api/net/egress-guard/adopt', asyncH(async (req, res) => {
+  const s = await egressGuard.adopsi();
+  if (!s.sekarang) return res.status(503).json({ error: 'IP publik mesin tidak terbaca (cek jaringan, lalu coba lagi).' });
+  res.json(s);
 }));
 app.post('/api/farm/jobs/:id/step', asyncH(async (req, res) => {
   const { step, total, status, note } = req.body || {};
@@ -3606,6 +3831,8 @@ app.post('/api/sop/run/:accountId', asyncH(async (req, res) => {
 app.post('/api/story/post', asyncH(async (req, res) => {
   const { accountId, mediaPath, caption, link, mentions, platform } = req.body;
   if (!accountId || !mediaPath) return res.status(400).json({ error: 'accountId, mediaPath wajib' });
+  const mediaAman3 = mediaPathAman(mediaPath);
+  if (!mediaAman3) return res.status(400).json({ error: 'mediaPath harus di dalam folder uploads atau public/farm' });
   const account = await db.getAccountById(accountId);
   if (!account) return res.status(404).json({ error: 'Akun tidak ditemukan' });
   const g = await accountGate.check(accountId, 'post');
@@ -3613,8 +3840,8 @@ app.post('/api/story/post', asyncH(async (req, res) => {
 
   const options = { caption: caption || '', link: link || '', mentions: mentions || [] };
   const result = platform === 'fb'
-    ? await storyAutomation.postFacebookStory(account, mediaPath, options)
-    : await storyAutomation.postInstagramStory(account, mediaPath, options);
+    ? await storyAutomation.postFacebookStory(account, mediaAman3, options)
+    : await storyAutomation.postInstagramStory(account, mediaAman3, options);
   if (result.ok) accountGate.record(accountId, 'post');
   res.json(result);
 }));
@@ -3640,6 +3867,15 @@ app.get('/api/gates', asyncH(async (req, res) => {
   }));
   res.json({ action, gates: out });
 }));
+
+// Path API yang tidak dikenal harus gagal sebagai JSON. Tanpa ini, route yang
+// belum terdaftar di proses yang berjalan disajikan halaman "Pindah" dengan
+// status 200, dan panel hanya menampilkan error kabur seperti "HTTP 503".
+app.all('/api/*path', (req, res) => {
+  res.status(404).json({
+    error: `Endpoint API tidak dikenal: ${req.method} ${req.originalUrl.split('?')[0]}. Kalau route ini baru ditambahkan, restart server.js dulu.`,
+  });
+});
 
 app.get('*path', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
