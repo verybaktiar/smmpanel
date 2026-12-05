@@ -1,8 +1,8 @@
 # Sisa Temuan Audit — Acuan Perbaikan Berikutnya
 
-Tanggal audit: 2026-12-04. Audit total oleh 4 agen paralel + tiga gelombang
-perbaikan (migrasi better-sqlite3, keamanan API, restore & race bulk).
-21 dari 24 temuan sudah difiksi; 3 berikut tersisa. Urutan = prioritas.
+Tanggal audit: 2026-12-04. Audit total oleh 4 agen paralel + empat gelombang
+perbaikan (migrasi better-sqlite3, keamanan API, restore & race bulk, kunci API).
+23 dari 24 temuan sudah difiksi; 1 tersisa (E, PostgreSQL). Urutan = prioritas.
 
 Status perbaikan yang sudah selesai ada di bagian Riwayat di bawah; file ini
 mencatat yang BELUM dikerjakan supaya tidak lupa.
@@ -53,41 +53,17 @@ tabel kembali sama dengan baseline.
 
 ---
 
-## C. Kunci API masih diterima via query string — MEDIUM
+## C. Kunci API masih diterima via query string — SUDAH DIFIKSI (2026-12-05)
 
-**Lokasi:** `src/security.js:97` (`req.query.api_key`).
-
-**Masalah:** Kunci setara akses penuh tercatat di log akses, riwayat browser,
-dan header Referer.
-
-**Rencana perbaikan:** Audit dulu pemakai internal yang masih kirim kunci via
-query (grep `api_key=` di root, `scripts/`, `tools/`); pindahkan semua ke
-header `X-API-Key`; baru hapus jalur query dari `requireApiKey`.
-
-**Gerbang verifikasi:** request dengan kunci di query ditolak 401; semua
-fitur panel tetap jalan dengan header.
+`requireApiKey`/`optionalApiKey` hanya menerima header `X-API-Key` (teruji:
+query 401, header 200). WebSocket juga tidak lagi menerima kunci via query.
 
 ---
 
-## D. Mode lokal tanpa API_KEY membuka seluruh API — MEDIUM
+## D. Mode lokal tanpa API_KEY membuka seluruh API — SUDAH DIFIKSI (2026-12-05)
 
-**Lokasi:** `src/security.js:106-107` (skip validation bila `API_KEY` kosong
-dan HOST loopback).
-
-**Masalah:** Pola "skip validation" aman untuk dev, tapi berisiko bila
-deploy berubah (HOST bukan loopback) tanpa `API_KEY` terisi. Saat ini
-startup check sudah memaksa kunci bila HOST bukan loopback, jadi celahnya
-terbatas pada salah konfigurasi.
-
-**Rencana perbaikan:** Pilihan (pilih satu):
-1. Tolak start bila `API_KEY` kosong kecuali `NODE_ENV=development`
-   eksplisit; atau
-2. Auto-generate kunci saat kosong, tulis ke `.env`, dan paksa browser
-   operator mengambilnya via `/config.json` loopback (sudah aman setelah
-   fix loopback-only).
-
-**Gerbang verifikasi:** start tanpa API_KEY di NODE_ENV production → gagal
-jelas dengan pesan; start dev → perilaku lama.
+Panel tanpa `API_KEY` menolak jalan kecuali `NODE_ENV=development` eksplisit
+(teruji 3 mode env). Mode development + HOST loopback tetap boleh tanpa kunci.
 
 ---
 
@@ -136,6 +112,9 @@ heartbeat worker tercatat di tabel `workers`.
   monitor HP try/finally, checkpoint WAL backup, uploads mkdir, probe browser
   try/finally, cli handler.
 - 2026-12-04 gelombang 3: restore DB aman di proses hidup (validasi
-  quick_check backup + `db.replaceDatabaseFile`, tolak dengan pesan jelas bila
+  quick_check backup + `db.replaceDatabaseFile`, tolak dengan pesan jalan bila
   file terkunci); klaim atomik Gmail pool (`claimGmailForSignup` /
   `releaseGmailClaim`) + guard silang run tunggal vs bulk IG.
+- 2026-12-05 gelombang 4: kunci API hanya via header (REST + WebSocket),
+  `API_KEY` wajib kecuali `NODE_ENV=development`, test suite permanen
+  `npm test` (scripts/verify.js, 9/9).
