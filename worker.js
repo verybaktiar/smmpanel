@@ -188,7 +188,9 @@ cron.schedule('*/15 * * * *', async () => {
 });
 
 // STEP 4: heartbeat + watchdog PG (aditif — perilaku lama tak berubah).
-// Gagal PG = log saja, cron lama tetap jalan (produksi masih sql.js).
+// Gagal PG = log saja, cron lama tetap jalan (data bisnis di better-sqlite3).
+// Kredensial PG di .env (PGHOST/PGDATABASE/PGUSER/PGPASSWORD) — tanpa itu
+// heartbeat/watchdog mati dan tabel registry dibuat otomatis saat koneksi berhasil.
 const WORKER_ID = `worker-${process.pid}`;
 try {
   const pgw = require('./src/pg-worker');

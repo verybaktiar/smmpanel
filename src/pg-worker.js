@@ -44,6 +44,21 @@ CREATE INDEX IF NOT EXISTS idx_worker_events_created ON worker_events(created_at
 
 async function migrate() { await pg.query(DDL); }
 
+// Migrasi otomatis sekali per proses: dulu migrate() hanya dijalankan skrip tes,
+// sehingga tabel workers/worker_events/jobs tak pernah dibuat dan heartbeat/
+// watchdog gagal diam-diam. Gagal migrate (PG mati / kredensial salah) dicatat
+// dan dicoba lagi di panggilan berikutnya.
+let migratePromise = null;
+function ensureMigrate() {
+  if (!migratePromise) {
+    migratePromise = (async () => {
+      await migrate();
+      await queue.migrate();
+    })().catch((e) => { migratePromise = null; throw e; });
+  }
+  return migratePromise;
+}
+
 function mem() { return Math.round(process.memoryUsage().rss / 1048576); }
 async function cpu() {
   // CPU % kasar: delta cpu time per 100ms. null bila tak tersedia.
@@ -64,6 +79,7 @@ async function log(workerId, event, { jobId = null, severity = 'INFO', durationM
 
 // Heartbeat: upsert + hitung health dari kealpaan. Restart tercatat bila started_at baru.
 async function heartbeat(workerId, { jobId = null, restarted = false } = {}) {
+  await ensureMigrate();
   const mno = mem();
   const cpuv = await cpu();
   const r = await pg.query(
@@ -106,6 +122,7 @@ async function clearJob(workerId) {
 // Watchdog tick: stale -> WARNING/UNHEALTHY; orphan jobs -> recovery; STOPPED dibiarkan.
 // Mengembalikan ringkasan untuk log.
 async function watchdogTick() {
+  await ensureMigrate();
   const stale = await pg.query(
     `UPDATE workers SET status = CASE
         WHEN last_seen < now() - ($1 || ' seconds')::interval THEN 'UNHEALTHY'
@@ -146,6 +163,7 @@ async function shutdown(workerId, reason = 'shutdown') {
 
 // Startup recovery: pulihkan orphan, laporkan job aktif, kembalikan worker ke HEALTHY.
 async function startupRecovery(workerId) {
+  await ensureMigrate();
   const recovered = await queue.recoverOrphans();
   const active = await pg.query(
     `SELECT id, status, worker_id FROM jobs WHERE status IN ('ASSIGNED','RUNNING')`);
@@ -155,6 +173,7 @@ async function startupRecovery(workerId) {
 }
 
 async function status() {
+  await ensureMigrate();
   const w = (await pg.query('SELECT * FROM workers ORDER BY worker_id')).rows;
   const j = await queue.stats();
   return { workers: w, queue: j, at: new Date().toISOString() };

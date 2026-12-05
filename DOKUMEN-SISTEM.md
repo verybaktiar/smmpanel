@@ -13,7 +13,7 @@
 PANEL (React :5175)
   |  HTTP /api/* (header x-api-key)
 SERVER (Express :3000, server.js)
-  |-- DB sql.js (in-memory per proses! tulis via API/internal, restart hilangkan tulis luar)
+  |-- DB better-sqlite3 (database.db, WAL; aman dibuka beberapa proses)
   |-- sessions/*.json (cookie per akun, per platform, TIDAK boleh tertukar)
   |-- SOPIR CHROME (Playwright): fb-account-creator, ig-account-creator,
   |      tiktok-account-creator, ig-login-check, create-runner (1 job/platform)
@@ -28,7 +28,7 @@ WORKER (worker.js, cron node-cron, proses terpisah)
 
 | Modul | Kerja |
 |---|---|
-| `db.js` | sql.js in-memory. accounts (50 akun, 2 aktif), proxies, warming_accounts, dsb. PELAJARAN: tulis dari luar proses tak terlihat sampai restart. |
+| `db.js` | better-sqlite3 (WAL). accounts, proxies, warming_accounts, dsb. Tulisan langsung persist; multi-proses aman. |
 | `server.js` | ~1300+ baris endpoint: accounts, proxies, posting IG/FB, warming, backup, farm, create/:platform/run-status-stop, scheduler warming, captcha, notifikasi, AI. Rate-limit DIMATIKAN lokal (`DISABLE_RATE_LIMIT=1`, WAJIB hapus di VPS publik). |
 | `worker.js` | Cron di atas. Pernah gantung 2x (PID 2916/11440): gejala port LISTEN tapi `000`/timeout, obat `taskkill` + fresh. |
 | `account-warming.js` | Rencana 14 hari: Adaptasi 2 → Ringan 3 → Setengah Aktif 9 → Lulus. Pindah tahap WAJIB tombol Setujui (gerbang, tak maju sendiri). Kuota aksi per tahap, reset harian. |

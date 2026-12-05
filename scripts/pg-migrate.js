@@ -3,6 +3,12 @@
 // insert ulang dengan id asli (OVERRIDING SYSTEM VALUE), FK dimatikan sesaat.
 // JANGAN jalankan saat server/worker menulis (hentikan dulu) agar snapshot konsisten.
 // Pakai: node scripts/pg-migrate.js
+//
+// SKRIP HISTORIS: sumber data kini better-sqlite3 (bukan sql.js). Dependensi
+// `sql.js` sudah di-uninstall — pasang dulu bila perlu menjalankan ulang:
+//   npm i sql.js
+// Sekarang database.db berformat SQLite native; skrip ini tidak akan jalan
+// terhadapnya tanpa penyesuaian.
 require('dotenv').config();
 const fs = require('fs');
 const path = require('path');

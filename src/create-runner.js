@@ -441,6 +441,15 @@ async function startCreateInner(platform, proxy, opts = {}, onSettled = null, sl
             failReason: result.fbReason || result.error || null,
             challenge: result.fbChallenge || null,
           }).catch((e) => pushLog(job, '[PERINGATAN] gagal simpan riwayat signup: ' + e.message));
+          // Gmail yang masih berpenanda '<plt>:pending' saat run gagal = creator
+          // tidak pernah sampai menandainya terpakai (crash awal / gagal sebelum
+          // OTP). Lepaskan kembali ke stok — Gmail belum benar-benar terkonsumsi.
+          if (st === 'failed' && gmailClaimed) {
+            try {
+              await db.releaseGmailClaim(gmailClaimed, platform);
+              pushLog(job, `[GMAIL] #${gmailClaimed} dikembalikan ke stok (run gagal sebelum OTP diminta)`);
+            } catch (e) { /* biarkan terpakai bila release gagal */ }
+          }
           // IP alokasi otomatis: sukses = terikat permanen ke akun, gagal = bekas.
           if (autoAlloc) {
             if (st === 'failed') {

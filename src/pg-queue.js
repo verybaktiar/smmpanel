@@ -1,6 +1,6 @@
 'use strict';
 // STEP 3: antrean persistent PostgreSQL + job lease. Source of truth untuk job baru.
-// Queue lama (sql.js) TIDAK disentuh sampai queue ini terbukti.
+// Antrean lama (better-sqlite3 di db.js) TIDAK disentuh sampai queue ini terbukti.
 // Status: QUEUED ASSIGNED RUNNING PAUSED SUCCESS FAILED RETRY CANCELLED TIMEOUT
 const pg = require('./pg');
 
