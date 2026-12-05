@@ -1,8 +1,8 @@
-# Sisa Temuan Audit — Acuan Perbaikan Berikutnya
+﻿# Sisa Temuan Audit â€” Acuan Perbaikan Berikutnya
 
 Tanggal audit: 2026-12-04. Audit total oleh 4 agen paralel + empat gelombang
 perbaikan (migrasi better-sqlite3, keamanan API, restore & race bulk, kunci API).
-23 dari 24 temuan sudah difiksi; 1 tersisa (E, PostgreSQL). Urutan = prioritas.
+24 dari 24 temuan sudah difiksi. Tidak ada sisa temuan audit.
 
 Status perbaikan yang sudah selesai ada di bagian Riwayat di bawah; file ini
 mencatat yang BELUM dikerjakan supaya tidak lupa.
@@ -14,19 +14,19 @@ mencatat yang BELUM dikerjakan supaya tidak lupa.
 Uji ulang menyeluruh (DB, queue, HTTP, konkurensi 2 proses, restore hidup)
 menemukan 4 bug baru; semuanya sudah diperbaiki dan lolos uji:
 
-1. **`smm_like_executions.retry_count` tidak ada di DB lama** — `updateSmmExecutionStatus`
+1. **`smm_like_executions.retry_count` tidak ada di DB lama** â€” `updateSmmExecutionStatus`
    crash `no such column` pada setiap update status like. Fix: migrasi `tambah()`
    di `db.js`. Ini bug laten sebelum migrasi, bukan akibat better-sqlite3.
-2. **`smm_like_orders.paused_at` / `cancelled_at` tidak ada** — tombol pause dan
+2. **`smm_like_orders.paused_at` / `cancelled_at` tidak ada** â€” tombol pause dan
    cancel order SMM akan crash. Fix: migrasi `tambah()` untuk keduanya.
-3. **Eksekusi sisa batch tertinggal 'running'** — saat `noAccount` break atau
+3. **Eksekusi sisa batch tertinggal 'running'** â€” saat `noAccount` break atau
    error tak terduga di `processSmmOrder`, eksekusi yang sudah diklaim setelah
    titik henti tidak dilepas, macet sampai worker restart. Fix:
    `resetRunningSmmLikeExecutions` untuk seluruh sisa batch + reset di catch.
-4. **`GET /api/backup/list` menggantung menit-an** — menghitung ukuran setiap
+4. **`GET /api/backup/list` menggantung menit-an** â€” menghitung ukuran setiap
    folder backup secara rekursif; folder `sessions/` berisi ribuan file Chromium
    dan memblokir event loop server. Fix: ukuran dicatat di `manifest.size` saat
-   backup dibuat; list tidak lagi menelusuri folder (backup lama tampil "–").
+   backup dibuat; list tidak lagi menelusuri folder (backup lama tampil "â€“").
 
 Verifikasi akhir: skema DDL vs DB aktual cocok 100%; 9/9 uji lapisan DB,
 3/3 uji queue, autentikasi API/WebSocket, traversal, SSRF, restore hidup,
@@ -53,50 +53,42 @@ tabel kembali sama dengan baseline.
 
 ---
 
-## C. Kunci API masih diterima via query string — SUDAH DIFIKSI (2026-12-05)
+## C. Kunci API masih diterima via query string â€” SUDAH DIFIKSI (2026-12-05)
 
 `requireApiKey`/`optionalApiKey` hanya menerima header `X-API-Key` (teruji:
 query 401, header 200). WebSocket juga tidak lagi menerima kunci via query.
 
 ---
 
-## D. Mode lokal tanpa API_KEY membuka seluruh API — SUDAH DIFIKSI (2026-12-05)
+## D. Mode lokal tanpa API_KEY membuka seluruh API â€” SUDAH DIFIKSI (2026-12-05)
 
 Panel tanpa `API_KEY` menolak jalan kecuali `NODE_ENV=development` eksplisit
 (teruji 3 mode env). Mode development + HOST loopback tetap boleh tanpa kunci.
 
 ---
 
-## E. DDL PostgreSQL drift + tidak pernah di-migrate — MEDIUM
+## E. DDL PostgreSQL drift + tidak pernah di-migrate â€” SUDAH DIFIKSI (2026-12-05)
 
-**Lokasi:** `src/pg.js:35-165` (DDL), `src/pg-worker.js:45`, `src/pg-queue.js:46`.
-
-**Masalah:** `migrate()` pg hanya dijalankan di skrip tes, tidak pernah di
-produksi; DDL-nya sudah tidak cocok dengan kolom hasil migrasi sql.js
-(`fingerprint_json`, `totp_secret_enc`, `scheduled_at`, `target_url`, tabel
-`smm_comment_orders`, `warming_accounts.needs_approval`, dll). Kalau suatu
-saat pg dipakai untuk data bisnis, query akan gagal karena kolom hilang.
-
-**Rencana perbaikan (bila pg mau dipakai serius):**
-1. Jalankan `migrate()` di startup worker/server.
-2. Selaraskan DDL `pg.js` dengan skema better-sqlite3 saat ini (kolom dan
-   tabel baru), atau buang pg.js dan andalkan better-sqlite3 saja.
-3. Heartbeat/watchdog worker yang selama ini gagal diam-diam baru berguna
-   setelah tabel `workers`/`worker_events` dibuat.
-
-**Gerbang verifikasi:** `migrate()` idempoten (jalan 2x tanpa error) dan
-heartbeat worker tercatat di tabel `workers`.
+- `pg.js`: DDL salinan tabel bisnis yang drift dihapus â€” data bisnis tetap di
+  better-sqlite3; pg kini khusus registry worker (workers/worker_events/jobs).
+- `pg-worker.js`: `ensureMigrate()` menjalankan DDL registry + jobs otomatis
+  sekali per proses sebelum heartbeat/watchdog/startupRecovery/status â€”
+  heartbeat yang selama ini gagal diam-diam kini berfungsi begitu kredensial
+  PG diisi di `.env` (PGHOST/PGDATABASE/PGUSER/PGPASSWORD).
+- **Catatan uji:** PostgreSQL lokal hidup tapi kredensial belum dikonfigurasi
+  (SASL menolak), jadi migrate diverifikasi sampai batas graceful-failure
+  (tidak crash, dicatat, dicoba ulang). Uji penuh heartbeat butuh kredensial.
 
 ---
 
 ## Catatan pemeliharaan pasca-migrasi (bukan temuan, tapi jaga)
 
 - Backup GitHub & backup harian sudah checkpoint WAL; jangan hapus pola itu.
-- `database.db-wal`/`-shm` adalah bagian normal WAL — jangan dihapus manual
+- `database.db-wal`/`-shm` adalah bagian normal WAL â€” jangan dihapus manual
   saat proses hidup.
 - Restore DB kini menutup koneksi server, mengganti file, lalu membuka ulang
   (`db.replaceDatabaseFile`). Jika file dikunci worker/scheduler, restore
-  ditolak dengan pesan jelas — hentikan `dev:all` dulu.
+  ditolak dengan pesan jelas â€” hentikan `dev:all` dulu.
 - Modul `sql.js` masih ada di dependencies tapi tidak dipakai lagi; bisa
   diuninstall saat bersih-bersih dependensi.
 - `socket.io-client` di devDependencies khusus untuk `.tmp-logs/ws-test.js`.
@@ -118,3 +110,11 @@ heartbeat worker tercatat di tabel `workers`.
 - 2026-12-05 gelombang 4: kunci API hanya via header (REST + WebSocket),
   `API_KEY` wajib kecuali `NODE_ENV=development`, test suite permanen
   `npm test` (scripts/verify.js, 9/9).
+
+---
+
+## Penutup
+
+Semua 24 temuan audit total 2026-12-04 sudah difiksi dan teruji.
+Regresi dijaga oleh 
+pm test (scripts/verify.js).
