@@ -4,6 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "test": "node scripts/verify.js",
     "start": "node server.js",
     "server": "node server.js",
     "server:watch": "node --watch server.js",

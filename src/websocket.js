@@ -21,14 +21,14 @@ function initWebSocket(httpServer) {
   });
 
   // Autentikasi handshake: klien wajib mengirim kunci API sama seperti REST
-  // (socket.auth = { token } / header X-API-Key / query ?api_key=).
-  // Tanpa API_KEY (mode lokal tanpa kunci), koneksi diterima apa adanya.
+  // (socket.auth = { token } / header X-API-Key). Kunci via query string tidak
+  // diterima — sama alasannya dengan REST (URL tercatat di log/Referer).
+  // Tanpa API_KEY (mode development tanpa kunci), koneksi diterima apa adanya.
   const apiKey = process.env.API_KEY || '';
   if (apiKey) {
     io.use((socket, next) => {
       const sent = socket.handshake.auth?.token
-        || socket.handshake.headers['x-api-key']
-        || socket.handshake.query?.api_key;
+        || socket.handshake.headers['x-api-key'];
       if (sent === apiKey) return next();
       next(new Error('unauthorized'));
     });

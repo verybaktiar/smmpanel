@@ -21,6 +21,11 @@ function setupSecurity(app) {
   if ((production || networkBound) && !apiKey) {
     throw new Error('API_KEY is required when the panel is network-accessible');
   }
+  // Tanpa NODE_ENV=development, panel tanpa API_KEY menolak jalan: mode lokal
+  // tanpa kunci hanya boleh karena sengaja dipilih, bukan karena lupa isi .env.
+  if (!apiKey && process.env.NODE_ENV !== 'development') {
+    throw new Error('API_KEY is required. Set NODE_ENV=development untuk mode localhost tanpa autentikasi.');
+  }
   if ((production || networkBound) && apiKey.length < 32) {
     throw new Error('API_KEY must be at least 32 characters when network-accessible');
   }
@@ -94,17 +99,19 @@ function setupSecurity(app) {
  * @param {function} next - Next middleware
  */
 function requireApiKey(req, res, next) {
-  const apiKey = req.headers['x-api-key'] || req.query.api_key;
+  // Hanya header. Kunci via query string (lama) dihapus: URL tercatat di log
+  // akses, riwayat browser, dan header Referer.
+  const apiKey = req.headers['x-api-key'];
   const validApiKey = process.env.API_KEY;
 
-  // If production starts without a key due to non-production setup, never
-  // silently bypass authentication.
+  // Development eksplisit boleh tanpa kunci (localhost saja). NODE_ENV lain
+  // tanpa kunci = API tertutup total, bukan dibuka diam-diam.
   if (!validApiKey) {
-    if (process.env.NODE_ENV === 'production') {
-      return res.status(503).json({ error: 'API authentication is not configured' });
+    if (process.env.NODE_ENV === 'development') {
+      console.warn('  [security] API_KEY not set in .env, skipping validation (development only)');
+      return next();
     }
-    console.warn('  [security] API_KEY not set in .env, skipping validation');
-    return next();
+    return res.status(503).json({ error: 'API authentication is not configured' });
   }
 
   if (!apiKey || apiKey !== validApiKey) {
@@ -121,7 +128,7 @@ function requireApiKey(req, res, next) {
  * @param {function} next - Next middleware
  */
 function optionalApiKey(req, res, next) {
-  const apiKey = req.headers['x-api-key'] || req.query.api_key;
+  const apiKey = req.headers['x-api-key'];
   const validApiKey = process.env.API_KEY;
 
   if (validApiKey && apiKey !== validApiKey) {
