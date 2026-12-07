@@ -14,7 +14,7 @@
     "cli": "node cli.js",
     "dev": "node --watch server.js",
     "dev:all": "concurrently \"npm run server:watch\" \"npm run worker:watch\"",
-    "audit-stealth": "node audit-stealth-reguler.js"
+    "audit-stealth": "node scripts/audit-stealth-reguler.js"
   },
   "keywords": [],
   "author": "",

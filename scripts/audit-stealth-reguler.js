@@ -9,7 +9,7 @@ const path = require('path');
 const os = require('os');
 const fs = require('fs');
 
-const spoof = require('./src/fingerprint-spoof');
+const spoof = require('../src/fingerprint-spoof');
 
 // ---- Probe yang dievaluasi DI MAIN WORLD (sudut pandang situs) ----
 const PROBE = `

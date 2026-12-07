@@ -1,30 +1,30 @@
-# SMM Panel - Enhanced Edition
+﻿# SMM Panel - Enhanced Edition
 
 Panel manajemen Social Media Marketing dengan fitur automation untuk Facebook & Instagram.
 
-## 🚀 Fitur Utama
+## ðŸš€ Fitur Utama
 
 ### Core Features
-- ✅ Multi-account management (Facebook & Instagram)
-- ✅ Automated posting dengan scheduler
-- ✅ Like automation dengan rate limiting
-- ✅ Proxy support untuk setiap account
-- ✅ Browser session persistence
+- âœ… Multi-account management (Facebook & Instagram)
+- âœ… Automated posting dengan scheduler
+- âœ… Like automation dengan rate limiting
+- âœ… Proxy support untuk setiap account
+- âœ… Browser session persistence
 
 ### Enhanced Features (NEW)
-- 🔥 **Rate Limiting**: Random delay 30-90 detik antar action untuk menghindari ban
-- 🔥 **Error Recovery**: Auto-skip failed accounts dan lanjutkan processing
-- 🔥 **Health Check**: Monitor status semua accounts secara otomatis
-- 🔥 **Queue System**: Background worker untuk automated order processing
-- 🔥 **WebSocket**: Real-time monitoring dan progress tracking
-- 🔥 **Proxy Validator**: Auto-test dan rotate proxy
-- 🔥 **Security**: API authentication, rate limiting, CORS protection
-- 🔥 **Database Optimization**: Indexes untuk query performance
-- 🔥 **Scheduled Orders**: Schedule order untuk dijalankan di waktu tertentu
+- ðŸ”¥ **Rate Limiting**: Random delay 30-90 detik antar action untuk menghindari ban
+- ðŸ”¥ **Error Recovery**: Auto-skip failed accounts dan lanjutkan processing
+- ðŸ”¥ **Health Check**: Monitor status semua accounts secara otomatis
+- ðŸ”¥ **Queue System**: Background worker untuk automated order processing
+- ðŸ”¥ **WebSocket**: Real-time monitoring dan progress tracking
+- ðŸ”¥ **Proxy Validator**: Auto-test dan rotate proxy
+- ðŸ”¥ **Security**: API authentication, rate limiting, CORS protection
+- ðŸ”¥ **Database Optimization**: Indexes untuk query performance
+- ðŸ”¥ **Scheduled Orders**: Schedule order untuk dijalankan di waktu tertentu
 
 ---
 
-## 📦 Installation
+## ðŸ“¦ Installation
 
 ### 1. Clone & Install
 ```bash
@@ -77,7 +77,7 @@ Dashboard akan tersedia di: `http://localhost:3000`
 
 ---
 
-## 📚 API Documentation
+## ðŸ“š API Documentation
 
 ### Health Check
 ```bash
@@ -134,7 +134,7 @@ GET /api/system/status
 
 ---
 
-## 🔧 Configuration
+## ðŸ”§ Configuration
 
 ### Rate Limiting
 Default: 20 actions per hour per account
@@ -162,7 +162,7 @@ CORS_ORIGIN=https://yourdomain.com
 
 ---
 
-## 🤖 Background Worker
+## ðŸ¤– Background Worker
 
 Worker otomatis menjalankan tasks berikut:
 
@@ -176,7 +176,7 @@ Worker otomatis menjalankan tasks berikut:
 
 ---
 
-## 🔌 WebSocket Events
+## ðŸ”Œ WebSocket Events
 
 Connect ke WebSocket untuk real-time updates:
 
@@ -206,7 +206,7 @@ socket.on('notification', (data) => {
 
 ---
 
-## 📊 Performance Improvements
+## ðŸ“Š Performance Improvements
 
 | Feature | Before | After | Improvement |
 |---------|--------|-------|-------------|
@@ -218,7 +218,7 @@ socket.on('notification', (data) => {
 
 ---
 
-## 🛡️ Security Best Practices
+## ðŸ›¡ï¸ Security Best Practices
 
 1. **Set API Key** di production
 2. **Limit CORS** ke domain spesifik
@@ -229,7 +229,7 @@ socket.on('notification', (data) => {
 
 ---
 
-## 🐛 Troubleshooting
+## ðŸ› Troubleshooting
 
 ### Worker tidak berjalan
 ```bash
@@ -268,33 +268,31 @@ curl http://localhost:3000/api/websocket/status
 
 ---
 
-## 📁 Project Structure
+## Struktur Folder
 
-```
-smmpanel/
-├── src/
-│   ├── actions.js           # FB/IG automation actions
-│   ├── browser.js           # Playwright browser setup
-│   ├── db.js               # Database layer
-│   ├── scheduler.js        # Post scheduling
-│   ├── rate-limiter.js     # NEW: Rate limiting
-│   ├── queue-manager.js    # NEW: Queue system
-│   ├── health-checker.js   # NEW: Account health
-│   ├── proxy-validator.js  # NEW: Proxy validation
-│   ├── security.js         # NEW: Security middleware
-│   └── websocket.js        # NEW: WebSocket server
-├── public/                 # Frontend dashboard
-├── server.js              # Main API server
-├── worker.js              # NEW: Background worker
-├── index.js               # Old scheduler (deprecated)
-├── cli.js                 # CLI tools
-├── database.db            # SQLite database
-└── .env                   # Environment config
-```
+| Path | Isi |
+| --- | --- |
+| `server.js`, `worker.js`, `index.js`, `cli.js` | Entry point: API, antrean, scheduler, CLI |
+| `src/` | Modul aplikasi (db, otomasi browser, farm ADB, keamanan) |
+| `frontend/` | Dashboard React + Vite (port 5175) |
+| `scripts/` | Skrip operasional: `verify.js` (npm test), backup GitHub, migrasi, audit stealth |
+| `docs/` | Dokumen audit, flow perbaikan, SOP |
+| `arsip/` | Arsip lokal (screenshot debug, skrip sekali pakai, bat lama) - tidak masuk repo |
+| `logs/`, `backups/`, `sessions/`, `uploads/`, `farm-jobs/`, `farm-shots/` | Data runtime (tidak masuk repo) |
+| `tools/` | ADB platform-tools, Gmail tools, SDK |
+| `public/` | Aset statis + hasil screenshot farm |
+
+## Cara Menjalankan
+
+- **PC baru:** jalankan `install-all.bat` sekali (cek + install Node, dependensi, browser, `.env`).
+- **Sehari-hari:** `start-all.bat` menyalakan semua, `stop-all.bat` mematikan.
+- **Tes regresi:** `npm test`.
+- Detail: [DOKUMEN-SISTEM.md](DOKUMEN-SISTEM.md) - [PANDUAN.md](PANDUAN.md) - [docs/](docs/)
 
 ---
+---
 
-## 🔄 Migration from Old Version
+## ðŸ”„ Migration from Old Version
 
 Database akan auto-migrate saat pertama kali dijalankan. Backup database Anda:
 
@@ -306,15 +304,15 @@ Semua data lama tetap aman, kolom dan indexes baru akan ditambahkan otomatis.
 
 ---
 
-## 📖 Further Documentation
+## Dokumentasi
 
-- [Complete Implementation Guide](IMPLEMENTATION.md)
-- [API Reference](IMPLEMENTATION.md#-system-status-endpoint)
-- [WebSocket Events](IMPLEMENTATION.md#-websocket-real-time-monitoring)
+- [DOKUMEN-SISTEM.md](DOKUMEN-SISTEM.md)
+- [PANDUAN.md](PANDUAN.md)
+- Folder [docs/](docs/) berisi audit, flow perbaikan, dan SOP
 
 ---
 
-## 🎯 Quick Start Example
+## ðŸŽ¯ Quick Start Example
 
 ```bash
 # 1. Install
@@ -349,16 +347,14 @@ curl -X POST http://localhost:3000/api/smm/like-orders-scheduled \
 
 ---
 
-## 📝 License
+## ðŸ“ License
 
 ISC
 
 ---
 
-## 🙏 Support
+## Support
 
-Jika ada pertanyaan atau issue, silakan check:
-1. [Implementation Guide](IMPLEMENTATION.md)
-2. Server logs: `server.log`
-3. Worker output
-4. System status: `GET /api/system/status`
+1. Dokumen di folder [docs/](docs/)
+2. Log server/worker di folder `logs/` dan jendela masing-masing proses
+3. Status sistem: `GET /api/system/status` 
