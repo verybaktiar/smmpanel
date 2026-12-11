@@ -1179,6 +1179,7 @@ export default function Posting() {
               <button
                 className="btn-primary"
                 disabled={busy || picked.length === 0
+                  || (isIg && !varyMode && !file)
                   || (varyMode ? (!varyReady || varyOver) : (!body.trim() || over))}
               >
                 {busy && busyKind === 'post'
@@ -1188,13 +1189,15 @@ export default function Posting() {
               <span className="post-note">
                 {picked.length === 0
                   ? 'Centang akun untuk mengaktifkan tombol.'
-                  : varyMode
-                    ? varyReady
-                      ? `${picked.length} akun dikirim dengan caption${wantVaryImage ? ' dan gambar' : ''} masing-masing.`
-                      : 'Beberapa akun belum punya caption atau gambar siap.'
-                    : picked.length === 1
-                      ? `Dikirim sebagai ${picked[0].name}.`
-                      : `${picked.length} akun dikirim berurutan. Akun yang gagal tidak menghentikan sisanya.`}
+                  : isIg && !varyMode && !file
+                    ? 'Gambar atau video wajib untuk Instagram sebelum kirim.'
+                    : varyMode
+                      ? varyReady
+                        ? `${picked.length} akun dikirim dengan caption${wantVaryImage ? ' dan gambar' : ''} masing-masing.`
+                        : 'Beberapa akun belum punya caption atau gambar siap.'
+                      : picked.length === 1
+                        ? `Dikirim sebagai ${picked[0].name}.`
+                        : `${picked.length} akun dikirim berurutan. Akun yang gagal tidak menghentikan sisanya.`}
               </span>
             </div>
           </form>
