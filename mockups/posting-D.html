@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mockup D — Premium Smooth</title>
+<style>
+  :root{
+    --bg:#0c0d11; --s1:#14161c; --s2:#1a1d25; --s3:#20242e;
+    --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.13);
+    --text:#f4f5f7; --muted:#8f97a3; --faint:#5d646f;
+    --accent:#5b61f4; --accent-2:#8b5cf6; --accent-soft:rgba(91,97,244,.14);
+    --ok:#3ddc97; --warn:#f5c451; --bad:#ff7a85;
+    --r:18px; --ease:cubic-bezier(.22,.61,.36,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    color:var(--text); background:var(--bg); min-height:100vh; -webkit-font-smoothing:antialiased;
+    background-image:
+      radial-gradient(900px 460px at 78% -12%, rgba(91,97,244,.20), transparent 62%),
+      radial-gradient(700px 380px at 6% -4%, rgba(139,92,246,.10), transparent 60%);
+  }
+  .shell{display:flex;min-height:100vh}
+  .side{width:236px;flex-shrink:0;border-right:1px solid var(--line);padding:20px 12px;background:rgba(8,9,12,.5)}
+  .brand{display:flex;gap:11px;align-items:center;padding:2px 10px 20px}
+  .brand-mark{width:35px;height:35px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:15px;
+    background:linear-gradient(145deg,#7c3aed,#db2777 55%,#f59e0b);box-shadow:0 6px 18px rgba(139,92,246,.25)}
+  .brand b{font-size:14px;letter-spacing:.2px}
+  .nav{display:flex;flex-direction:column;gap:1px;font-size:13px}
+  .nav a{color:var(--muted);text-decoration:none;padding:9px 10px;border-radius:9px;transition:background .18s var(--ease),color .18s var(--ease)}
+  .nav a:hover{background:rgba(255,255,255,.045);color:var(--text)}
+  .nav .grp{margin:14px 10px 5px;font-size:10px;letter-spacing:.14em;color:var(--faint)}
+  .nav a.on{background:linear-gradient(90deg,rgba(91,97,244,.2),rgba(91,97,244,.06));color:#cfd2ff;box-shadow:inset 0 0 0 1px rgba(124,130,255,.18)}
+  .main{flex:1;min-width:0;padding:26px 30px 120px}
+  .topbar{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+  .pill{display:inline-flex;align-items:center;gap:7px;font-size:11px;color:var(--muted);border:1px solid var(--line2);
+    padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.03)}
+  .pill .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px rgba(61,220,151,.7)}
+  .hero{position:relative;border:1px solid var(--line);border-radius:24px;padding:26px 28px;overflow:hidden;
+    background:
+      linear-gradient(120deg,rgba(24,119,242,.13),transparent 52%),
+      radial-gradient(500px 180px at 92% 0%, rgba(139,92,246,.14), transparent 70%),
+      var(--s1);
+    display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;
+    box-shadow:0 1px 0 rgba(255,255,255,.05) inset, 0 24px 48px -28px rgba(0,0,0,.6)}
+  .hero::after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+  .hero h1{margin:0 0 7px;font-size:29px;letter-spacing:-.025em;line-height:1.1}
+  .hero p{margin:0;color:var(--muted);font-size:13px}
+  .hero p b{color:#cfd3da;font-weight:600}
+  .platform{position:relative;display:inline-flex;padding:4px;border-radius:12px;border:1px solid var(--line2);background:rgba(10,11,15,.6)}
+  .platform button{position:relative;z-index:1;font:inherit;font-size:12.5px;min-height:38px;padding:0 18px;border:0;border-radius:9px;background:transparent;color:var(--muted);cursor:pointer;transition:color .22s var(--ease)}
+  .platform button.on{color:#fff}
+  .platform .slide{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:9px;
+    background:linear-gradient(180deg,rgba(91,97,244,.9),rgba(91,97,244,.68));box-shadow:0 6px 16px -6px rgba(91,97,244,.7);
+    transition:transform .26s var(--ease)}
+  .platform[data-i="1"] .slide{transform:translateX(100%)}
+  .grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(320px,.85fr);gap:16px;margin-top:16px;align-items:start}
+  .col{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .card{background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,0)),var(--s1);
+    border:1px solid var(--line);border-radius:var(--r);padding:20px 20px 18px;
+    box-shadow:0 1px 0 rgba(255,255,255,.045) inset,0 18px 36px -30px rgba(0,0,0,.7);
+    animation:rise .5s var(--ease) both}
+  .card:nth-child(2){animation-delay:.05s}
+  .card:nth-child(3){animation-delay:.1s}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion: reduce){.card{animation:none}.platform .slide{transition:none}}
+  .card h3{margin:0;font-size:15px;letter-spacing:-.01em}
+  .head{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+  .head .n{width:26px;height:26px;border-radius:9px;display:grid;place-items:center;font-size:12px;font-weight:700;
+    color:#c9ccff;background:var(--accent-soft);border:1px solid rgba(124,130,255,.28)}
+  .head .meta{margin-left:auto;font-size:12px;color:var(--muted)}
+  .head .meta.ok{color:var(--ok)}
+  .label{display:block;font-size:12px;color:var(--muted);margin-bottom:8px}
+  .inp{width:100%;font:inherit;font-size:13.5px;color:var(--text);background:rgba(9,10,14,.65);
+    border:1px solid var(--line2);border-radius:12px;padding:12px 14px;min-height:46px;
+    transition:border-color .18s var(--ease),box-shadow .18s var(--ease),background .18s var(--ease)}
+  .inp:hover{border-color:rgba(255,255,255,.2)}
+  .inp:focus{outline:none;border-color:rgba(124,130,255,.8);box-shadow:0 0 0 4px rgba(91,97,244,.18);background:rgba(9,10,14,.9)}
+  textarea.inp{resize:vertical;line-height:1.65}
+  .composer{min-height:190px}
+  .meter{display:flex;justify-content:space-between;gap:12px;margin-top:9px;font-size:11.5px;color:var(--muted)}
+  .meter .ok{color:var(--ok)}
+  .ring{display:inline-flex;align-items:center;gap:6px}
+  .ring i{width:14px;height:14px;border-radius:50%;background:conic-gradient(var(--accent) 12%,rgba(255,255,255,.1) 0);display:inline-block}
+  .seg{position:relative;display:flex;padding:4px;border-radius:12px;border:1px solid var(--line2);background:rgba(9,10,14,.6)}
+  .seg button{position:relative;z-index:1;flex:1;font:inherit;font-size:12.5px;min-height:38px;border:0;border-radius:9px;background:transparent;
+    color:var(--muted);cursor:pointer;transition:color .2s var(--ease)}
+  .seg button.on{color:var(--text)}
+  .seg .slide{position:absolute;top:4px;bottom:4px;left:4px;width:calc(33.333% - 3px);border-radius:9px;background:var(--s3);
+    border:1px solid var(--line2);transition:transform .26s var(--ease)}
+  .seg[data-i="1"] .slide{transform:translateX(101%)}
+  .seg[data-i="2"] .slide{transform:translateX(202%)}
+  .media{display:flex;align-items:center;gap:14px;margin-top:12px;padding:12px;border:1px solid var(--line);
+    border-radius:14px;background:rgba(255,255,255,.02);transition:border-color .18s var(--ease),background .18s var(--ease)}
+  .media:hover{border-color:var(--line2);background:rgba(255,255,255,.035)}
+  .thumb{width:74px;height:56px;border-radius:10px;flex-shrink:0;display:grid;place-items:center;font-size:10.5px;color:#f3e8ff;
+    background:linear-gradient(140deg,#312e81,#701a75 58%,#9a3412);box-shadow:0 10px 22px -12px rgba(0,0,0,.8)}
+  .media-meta{flex:1;min-width:0}
+  .media-meta b{display:block;font-size:13.5px;margin-bottom:2px}
+  .media-meta span{font-size:11.5px;color:var(--muted)}
+  .btn{font:inherit;font-size:13px;min-height:42px;padding:0 16px;border-radius:11px;border:1px solid var(--line2);
+    background:transparent;color:var(--text);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    transition:transform .14s var(--ease),background .18s var(--ease),border-color .18s var(--ease),box-shadow .18s var(--ease)}
+  .btn:hover{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.24)}
+  .btn:active{transform:scale(.985)}
+  .btn.sm{min-height:36px;font-size:12px;padding:0 12px;border-radius:9px}
+  .btn.primary{background:linear-gradient(180deg,#666cf6,#4f55ea);border:1px solid rgba(255,255,255,.14);color:#fff;font-weight:600;
+    box-shadow:0 10px 24px -12px rgba(91,97,244,.75), inset 0 1px 0 rgba(255,255,255,.25)}
+  .btn.primary:hover{background:linear-gradient(180deg,#7379ff,#565df3)}
+  .accounts{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{display:inline-flex;align-items:center;gap:9px;font-size:12.5px;padding:7px 11px 7px 8px;border-radius:999px;
+    border:1px solid var(--line2);background:rgba(255,255,255,.03);color:var(--muted);transition:all .18s var(--ease);cursor:pointer}
+  .chip:hover{border-color:rgba(255,255,255,.22);color:var(--text)}
+  .chip.on{background:var(--accent-soft);border-color:rgba(124,130,255,.4);color:#dfe1ff}
+  .chip .av{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:700;
+    background:var(--s3);color:#c3c8d2}
+  .chip.on .av{background:rgba(124,130,255,.3);color:#fff}
+  .note{font-size:12px;color:var(--muted);line-height:1.6}
+  .disclosure{border:1px solid var(--line);border-radius:12px;margin-top:14px;overflow:hidden}
+  .disclosure summary{cursor:pointer;list-style:none;padding:12px 14px;font-size:12.5px;color:var(--muted);transition:color .18s var(--ease)}
+  .disclosure summary:hover{color:var(--text)}
+  .disclosure summary::-webkit-details-marker{display:none}
+  .disclosure[open] summary{border-bottom:1px solid var(--line);color:var(--text)}
+  .disclosure .body{padding:14px;display:flex;gap:10px}
+  .dock{position:sticky;bottom:16px;border:1px solid var(--line2);border-radius:16px;padding:12px 14px;
+    background:rgba(18,20,26,.82);backdrop-filter:blur(14px) saturate(1.2);
+    box-shadow:0 24px 48px -20px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.06);
+    display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+  .dock .state{flex:1;min-width:200px;font-size:12px;color:var(--muted)}
+  .dock .state b{color:var(--text)}
+  .rail{position:sticky;top:18px;display:flex;flex-direction:column;gap:16px}
+  .preview .who{display:flex;align-items:center;gap:11px;margin-bottom:11px}
+  .preview .who .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;
+    background:linear-gradient(140deg,rgba(91,97,244,.35),rgba(139,92,246,.25));color:#e8e9ff}
+  .preview .who b{font-size:13.5px}
+  .preview .who span{display:block;font-size:11px;color:var(--muted)}
+  .preview .body{font-size:13px;line-height:1.65}
+  .preview .img{margin-top:12px;border-radius:12px;aspect-ratio:16/10;
+    background:linear-gradient(145deg,#1e1b4b,#701a75 55%,#9a3412);box-shadow:0 14px 30px -18px rgba(0,0,0,.8)}
+  .queue{display:flex;flex-direction:column;gap:9px}
+  .q{display:flex;align-items:center;gap:11px;font-size:12.5px;padding:10px 11px;border:1px solid var(--line);border-radius:11px;
+    background:rgba(255,255,255,.02);transition:border-color .18s var(--ease)}
+  .q:hover{border-color:var(--line2)}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--warn);flex-shrink:0;box-shadow:0 0 8px rgba(245,196,81,.6)}
+  .dot.ok{background:var(--ok);box-shadow:0 0 8px rgba(61,220,151,.55)}
+  .q .when{margin-left:auto;font-size:11.5px;color:var(--muted)}
+  .menu-btn{display:none}
+  @media (max-width: 1020px){
+    .side{display:none}
+    .main{padding:18px 16px 140px}
+    .topbar .menu-btn{display:inline-flex}
+    .grid{grid-template-columns:1fr}
+    .rail{position:static}
+    .hero h1{font-size:23px}
+    .dock{position:sticky;bottom:10px;flex-wrap:wrap}
+    .dock .state{min-width:100%;order:3;text-align:center}
+    .dock .btn{flex:1}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><span class="brand-mark">⚡</span><b>SMM AutoPost</b></div>
+    <nav class="nav">
+      <a href="#">Dashboard</a>
+      <div class="grp">FACEBOOK</div>
+      <a href="#">Dashboard FB</a>
+      <a href="#">Akun Facebook</a>
+      <a href="#" class="on">Posting FB</a>
+      <a href="#">Auto Like FB</a>
+      <a href="#">Auto Komentar FB</a>
+      <a href="#">FB Auto-Create</a>
+      <div class="grp">INSTAGRAM</div>
+      <a href="#">Akun Instagram</a>
+      <a href="#">Posting IG</a>
+      <a href="#">Auto Like Instagram</a>
+      <div class="grp">TIKTOK</div>
+      <a href="#">Akun TikTok</a>
+      <a href="#">TikTok Hub</a>
+    </nav>
+  </aside>
+  <main class="main">
+    <div class="topbar"><button class="btn sm menu-btn">Menu</button><span class="pill"><span class="dot"></span>MOCKUP D · Premium smooth</span></div>
+
+    <header class="hero">
+      <div>
+        <h1>Posting Facebook</h1>
+        <p><b>3 akun</b> siap posting · antrean kosong · draf tersimpan otomatis</p>
+      </div>
+      <div class="platform" data-i="0" role="group" aria-label="Platform">
+        <span class="slide" aria-hidden="true"></span>
+        <button class="on">Facebook</button><button>Instagram</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="col">
+        <section class="card">
+          <div class="head"><span class="n">1</span><h3>Pilih akun pengirim</h3><span class="meta">1 dari 3 dipilih</span></div>
+          <div class="accounts">
+            <span class="chip on"><span class="av">P</span>pocotre76</span>
+            <span class="chip"><span class="av">E</span>eko.184</span>
+            <span class="chip"><span class="av">B</span>Baru14</span>
+          </div>
+          <p class="note" style="margin:12px 0 0">Mode <b style="color:var(--text)">beda per akun</b> aktif otomatis bila lebih dari satu akun dipilih.</p>
+        </section>
+
+        <section class="card">
+          <div class="head"><span class="n">2</span><h3>Tulis konten</h3><span class="meta ok">Siap dikirim</span></div>
+          <textarea class="inp composer" rows="6">Promo kopi susu akhir pekan: beli 1 gratis 1 setiap Sabtu jam 10.00 sampai 14.00. Tunjukkan unggahan ini di kasir.</textarea>
+          <div class="meter">
+            <span>Untuk akun terpilih, dikirim berurutan</span>
+            <span class="ring"><i aria-hidden="true"></i>112 / 5.000</span>
+          </div>
+
+          <details class="disclosure">
+            <summary>Bantu tulis dengan AI (opsional)</summary>
+            <div class="body">
+              <input class="inp" style="flex:1" value="promo kopi susu akhir pekan" />
+              <button class="btn">Tulis draf</button>
+            </div>
+          </details>
+
+          <div style="margin-top:16px">
+            <span class="label">Media</span>
+            <div class="seg" data-i="0" role="group" aria-label="Sumber media">
+              <span class="slide" aria-hidden="true"></span>
+              <button class="on">Upload</button><button>AI gambar</button><button>Bingkai berita</button>
+            </div>
+            <div class="media">
+              <div class="thumb">16:10</div>
+              <div class="media-meta"><b>promo-kopi.jpg</b><span>248 KB · siap dipakai di semua akun</span></div>
+              <button class="btn sm">Ganti</button>
+            </div>
+          </div>
+
+          <div style="margin-top:16px">
+            <label class="label" for="ac">Komentar otomatis (opsional)</label>
+            <textarea id="ac" class="inp" rows="2">Info lengkap ada di tautan bio.</textarea>
+          </div>
+        </section>
+
+        <div class="dock" style="position:static">
+          <span class="state">Dikirim sebagai <b>pocotre76</b>. Akun yang gagal tidak menghentikan sisanya.</span>
+          <button class="btn">Jadwalkan</button>
+          <button class="btn primary">Kirim sekarang</button>
+        </div>
+      </div>
+
+      <aside class="col">
+        <div class="rail">
+          <section class="card preview">
+            <div class="head" style="margin-bottom:12px"><h3>Pratinjau</h3><span class="meta">Facebook</span></div>
+            <div class="who"><span class="av">P</span><div><b>pocotre76</b><span>baru saja</span></div></div>
+            <div class="body">Promo kopi susu akhir pekan: beli 1 gratis 1 setiap Sabtu jam 10.00 sampai 14.00. Tunjukkan unggahan ini di kasir.</div>
+            <div class="img"></div>
+          </section>
+
+          <section class="card">
+            <div class="head" style="margin-bottom:12px"><h3>Antrean jadwal</h3><span class="meta">2 menunggu</span></div>
+            <div class="queue">
+              <div class="q"><span class="dot"></span>eko.184 · promo pagi<span class="when">2 mnt lagi</span></div>
+              <div class="q"><span class="dot"></span>Baru14 · menu baru<span class="when">47 mnt</span></div>
+              <div class="q"><span class="dot ok"></span>pocotre76 · kemarin<span class="when">selesai</span></div>
+            </div>
+          </section>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+</body>
+</html>

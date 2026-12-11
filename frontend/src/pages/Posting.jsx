@@ -103,7 +103,7 @@ function AiCfgLine({ cfg }) {
 }
 
 export default function Posting() {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const tab = params.get('platform') === 'ig' ? 'ig' : 'fb';
   const isIg = tab === 'ig';
 
@@ -722,6 +722,24 @@ export default function Posting() {
             Lihat jadwal ({schedules.length})
           </button>
         )}
+        <div className="post-plat" role="group" aria-label="Platform">
+          <button
+            type="button"
+            className={isIg ? '' : 'on'}
+            aria-pressed={!isIg}
+            onClick={() => setParams({ platform: 'fb' })}
+          >
+            Facebook
+          </button>
+          <button
+            type="button"
+            className={isIg ? 'on' : ''}
+            aria-pressed={isIg}
+            onClick={() => setParams({ platform: 'ig' })}
+          >
+            Instagram
+          </button>
+        </div>
       </header>
 
       {rows.length > 0 && (
@@ -801,7 +819,7 @@ export default function Posting() {
             </div>
 
             <div className="f">
-              <span className="post-label" id="post-acc-label">Akun pengirim</span>
+              <span className="post-label post-step-label" id="post-acc-label"><i className="post-step-no">01</i>Akun pengirim</span>
               <div className="post-pick">
                 <div className="post-pick-head">
                   <span className="post-pick-count" aria-live="polite">
@@ -1042,7 +1060,7 @@ export default function Posting() {
               </>
             ) : (
               <>
-                <label className="f">{isIg ? 'Caption' : 'Isi postingan'}
+                <label className="f"><span className="post-step-label"><i className="post-step-no">02</i>{isIg ? 'Caption' : 'Isi postingan'}</span>
                   <textarea
                     className="inp composer-box"
                     required
@@ -1154,6 +1172,7 @@ export default function Posting() {
               </div>
             </div>
 
+            <div className="post-step-label" style={{ marginTop: 18 }}><i className="post-step-no">03</i>Terbitkan</div>
             <div className="post-actions">
               <button
                 className="btn-primary"

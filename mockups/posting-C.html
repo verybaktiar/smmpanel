@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mockup C — Fokus Kanvas</title>
+<link rel="stylesheet" href="post.css" />
+<style>
+  /* Variant C: kanvas lebar, akun sebagai baris chips, aksi sticky bawah */
+  .canvas { max-width: 860px; }
+  .chipbar { display: flex; gap: 8px; align-items: center; overflow-x: auto; padding-bottom: 2px; }
+  .chip.off { opacity: .55; }
+  .peek { display: flex; gap: 12px; align-items: center; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 12px; }
+  .peek .body { font-size: 12px; color: var(--muted); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bottom-cta { position: sticky; bottom: 0; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><span class="brand-mark">⚡</span><b>SMM AutoPost</b></div>
+    <nav class="nav">
+      <a href="#">Dashboard</a>
+      <div class="grp">FACEBOOK</div>
+      <a href="#">Akun Facebook</a>
+      <a href="#" class="on">Posting FB</a>
+      <a href="#">Auto Like FB</a>
+      <div class="grp">INSTAGRAM</div>
+      <a href="#">Posting IG</a>
+      <div class="grp">TIKTOK</div>
+      <a href="#">Akun TikTok</a>
+    </nav>
+  </aside>
+  <main class="main">
+    <div class="topbar"><button class="btn menu-btn sm">Menu</button><span class="badge">MOCKUP C · Fokus kanvas</span></div>
+
+    <header class="hero canvas">
+      <div>
+        <h1>Posting Facebook</h1>
+        <p>3 akun siap posting · draf tersimpan otomatis</p>
+      </div>
+      <div class="switch"><button class="on">Facebook</button><button>Instagram</button></div>
+    </header>
+
+    <div class="canvas" style="margin-top:14px">
+      <section class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px">
+          <span class="label" style="margin:0">Kirim dari</span>
+          <button class="btn sm">3 akun aktif · ubah</button>
+        </div>
+        <div class="chipbar">
+          <span class="chip"><input type="checkbox" checked style="accent-color:var(--accent)" /> <span class="av" style="width:20px;height:20px;font-size:10px">P</span> pocotre76</span>
+          <span class="chip off"><input type="checkbox" style="accent-color:var(--accent)" /> <span class="av" style="width:20px;height:20px;font-size:10px">E</span> eko.184</span>
+          <span class="chip off"><input type="checkbox" style="accent-color:var(--accent)" /> <span class="av" style="width:20px;height:20px;font-size:10px">B</span> Baru14</span>
+        </div>
+        <p class="note" style="margin:10px 0 0">1 caption sama untuk semua akun terpilih. Mode beda per akun tersedia saat lebih dari satu akun dipilih.</p>
+      </section>
+
+      <section class="card" style="margin-top:14px">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px">
+          <h3>Konten</h3>
+          <span class="note">Tersimpan otomatis</span>
+        </div>
+        <textarea class="inp" rows="11" style="min-height:240px">Promo kopi susu akhir pekan: beli 1 gratis 1 setiap Sabtu jam 10.00 sampai 14.00. Tunjukkan unggahan ini di kasir.</textarea>
+        <div class="meter"><span class="ok">Siap dikirim</span><span>112 / 5.000</span></div>
+
+        <details class="disclosure">
+          <summary>Bantu tulis dengan AI</summary>
+          <div class="body">
+            <div class="row"><input class="inp grow" value="promo kopi susu akhir pekan" /><button class="btn">Tulis draf</button></div>
+          </div>
+        </details>
+
+        <div class="field">
+          <span class="label">Media</span>
+          <div class="seg"><button class="on">Upload</button><button>AI gambar</button><button>Bingkai berita</button></div>
+          <div class="media-drop" style="margin-top:10px">
+            <div class="thumb">16:10</div>
+            <div class="media-meta"><b>promo-kopi.jpg</b><span>248 KB · siap dipakai</span></div>
+            <button class="btn sm">Ganti</button>
+          </div>
+        </div>
+
+        <div class="peek">
+          <span class="av">P</span>
+          <div class="body">Pratinjau: Promo kopi susu akhir pekan: beli 1 gratis 1 setiap Sabtu...</div>
+          <button class="btn sm">Lihat</button>
+        </div>
+      </section>
+
+      <div class="bottom-cta" style="position:static">
+        <div class="inner">
+          <span class="state">112/5.000 karakter · 1 akun dipilih</span>
+          <button class="btn">Jadwalkan</button>
+          <button class="btn primary">Kirim sekarang</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

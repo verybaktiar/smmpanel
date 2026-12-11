@@ -319,3 +319,53 @@
   .post-work-dots i { opacity: 1; }
   .post-work-bar:not(.is-count) i { width: 42%; opacity: .7; }
 }
+
+/* ===== D visual pass (2026-12-11): permukaan berlapis, dock aksi, data mono.
+   Tidak menambah warna baru: semua memakai token aplikasi (#101014/#16181d/#494fdf). */
+.post-hero { border-radius: 24px; padding: 22px 26px; box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+.post-hero-fb { background: linear-gradient(120deg, rgba(24,119,242,.16), transparent 55%), radial-gradient(520px 200px at 92% 0%, rgba(139,92,246,.12), transparent 70%), rgba(255,255,255,.02); }
+.post-hero-ig { background: linear-gradient(120deg, rgba(221,42,123,.15), transparent 55%), radial-gradient(520px 200px at 92% 0%, rgba(139,92,246,.12), transparent 70%), rgba(255,255,255,.02); }
+.post-hero .page-title { font-size: 27px; letter-spacing: -.02em; }
+.post-hero-side { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.post-plat { display: inline-flex; padding: 4px; border: 1px solid rgba(255,255,255,.16); border-radius: 12px; background: rgba(10,11,15,.6); }
+.post-plat button { font-family: inherit; font-size: 12.5px; min-height: 38px; padding: 0 16px; border: 0; border-radius: 9px; background: transparent; color: #98a2ad; cursor: pointer; transition: background .22s cubic-bezier(.22,.61,.36,1), color .22s; }
+.post-plat button.on { background: linear-gradient(180deg, rgba(91,97,244,.9), rgba(91,97,244,.68)); color: #fff; box-shadow: 0 6px 16px -6px rgba(91,97,244,.7); }
+.post-plat button:focus-visible { outline: 2px solid #8f95ff; outline-offset: 2px; }
+
+.post-page .card { background: linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,0)), #16181d; box-shadow: inset 0 1px 0 rgba(255,255,255,.045), 0 18px 36px -30px rgba(0,0,0,.7); }
+.post-page .inp, .post-page textarea.inp { background: #0f1116; border-radius: 12px; transition: border-color .18s cubic-bezier(.22,.61,.36,1), box-shadow .18s, background .18s; }
+.post-page .inp:hover { border-color: rgba(255,255,255,.24); }
+.post-page .inp:focus { border-color: rgba(124,130,255,.85); box-shadow: 0 0 0 4px rgba(91,97,244,.18); background: #0d0f14; }
+.post-page .btn-primary { background: linear-gradient(180deg, #666cf6, #4f55ea); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 10px 24px -12px rgba(91,97,244,.75), inset 0 1px 0 rgba(255,255,255,.25); transition: background .18s, transform .14s cubic-bezier(.22,.61,.36,1), box-shadow .18s; }
+.post-page .btn-primary:hover { background: linear-gradient(180deg, #7379ff, #565df3); }
+.post-page .btn-primary:active { transform: scale(.985); }
+.post-page .btn-ghost { border-radius: 11px; transition: background .18s, border-color .18s, transform .14s; }
+.post-page .btn-ghost:active { transform: scale(.985); }
+
+.post-pick { border-radius: 14px; background: rgba(9,10,14,.5); }
+.post-pick-row { border-radius: 10px; min-height: 46px; }
+.post-pick-av { background: linear-gradient(140deg, rgba(73,79,223,.34), rgba(139,92,246,.24)); color: #e7e8ff; }
+.post-pick-row.on .post-pick-av { background: linear-gradient(140deg, rgba(124,130,255,.5), rgba(139,92,246,.35)); color: #fff; }
+.post-modes { border-radius: 12px; background: rgba(9,10,14,.55); }
+.post-mode.on { background: linear-gradient(180deg, rgba(91,97,244,.34), rgba(73,79,223,.24)); color: #fff; }
+
+.post-count, .post-count-single, .post-autoc-count, .post-work-time { font-family: Consolas, "Courier New", monospace; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+
+.post-actions { margin-top: 18px; padding: 12px 14px; border: 1px solid rgba(255,255,255,.13); border-radius: 16px; background: rgba(18,20,26,.82); backdrop-filter: blur(14px) saturate(1.2); box-shadow: 0 24px 48px -20px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.06); }
+.post-actions .btn-primary { min-width: 184px; }
+.post-step-label { display: inline-flex; align-items: center; gap: 8px; }
+.post-step-no { font-family: Consolas, "Courier New", monospace; font-size: 10.5px; font-style: normal; letter-spacing: .06em; color: #a5aaff; }
+
+.fb-post, .ig-post { box-shadow: 0 14px 30px -18px rgba(0,0,0,.8); }
+.post-queue .card { box-shadow: inset 0 1px 0 rgba(255,255,255,.045); }
+.post-when-cell, .post-rel { font-variant-numeric: tabular-nums; }
+
+@media (max-width: 720px) {
+  .post-hero { padding: 18px 18px 20px; border-radius: 20px; }
+  .post-hero-side { width: 100%; justify-content: space-between; }
+  .post-plat { flex: 1; }
+  .post-plat button { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .post-plat button, .post-page .inp, .post-page .btn-primary, .post-actions { transition: none; }
+}

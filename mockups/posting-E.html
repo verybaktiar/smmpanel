@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mockup E — Buku Kerja</title>
+<style>
+  :root{
+    --paper:#f3f1ec; --paper-2:#efece5; --card:#faf9f6;
+    --ink:#171610; --ink-2:#3d3a32; --muted:#7c776b; --faint:#a39d90;
+    --rule:#d9d4c8; --rule-2:#c4beaf;
+    --signal:#c8452b; --ok:#1f7a4c; --warn:#a36a12;
+    --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+    --sans:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    --mono:Consolas,"Courier New",monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  .page{max-width:1180px;margin:0 auto;padding:28px 32px 120px}
+  /* kepala halaman bergaya index, bukan hero card */
+  .masthead{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding-bottom:14px;border-bottom:2px solid var(--ink)}
+  .brand{font-family:var(--sans);font-weight:700;letter-spacing:.14em;font-size:12px}
+  .index{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.04em}
+  .title-row{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:26px 0 18px;border-bottom:1px solid var(--rule)}
+  h1{font-family:var(--serif);font-weight:700;font-size:44px;line-height:1.02;letter-spacing:-.01em;margin:0}
+  .meta{font-size:12.5px;color:var(--muted);margin-top:8px}
+  .meta b{color:var(--ink);font-weight:600}
+  .plat{display:flex;gap:18px;font-size:13px}
+  .plat a{color:var(--muted);text-decoration:none;padding-bottom:6px;border-bottom:2px solid transparent;transition:color .15s,border-color .15s}
+  .plat a:hover{color:var(--ink)}
+  .plat a.on{color:var(--ink);border-color:var(--signal)}
+  /* grid utama: konten dan margin catatan */
+  .sheet{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(300px,.78fr);gap:0}
+  .sheet>.col-main{padding:6px 44px 0 0;border-right:1px solid var(--rule)}
+  .sheet>.col-side{padding:6px 0 0 36px}
+  .sec{padding:26px 0 24px;border-bottom:1px solid var(--rule)}
+  .sec:last-child{border-bottom:0}
+  .sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:14px}
+  .sec-no{font-family:var(--mono);font-size:11.5px;color:var(--signal);letter-spacing:.06em}
+  .sec-head h2{font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;margin:0;color:var(--ink-2)}
+  .sec-head .rhs{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .rhs.ok{color:var(--ok)}
+  /* daftar akun: tabel bergaris, bukan kartu */
+  .acc{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--rule)}
+  .acc-row{display:flex;align-items:center;gap:11px;padding:11px 2px;border-bottom:1px solid var(--rule);font-size:14px;cursor:pointer}
+  .acc-row:nth-child(odd){border-right:1px solid var(--rule);padding-right:16px}
+  .acc-row:nth-child(even){padding-left:16px}
+  .acc-row .box{width:15px;height:15px;border:1.5px solid var(--rule-2);background:var(--card);display:grid;place-items:center;flex-shrink:0;transition:background .12s,border-color .12s}
+  .acc-row.on .box{background:var(--ink);border-color:var(--ink)}
+  .acc-row.on .box::after{content:'';width:7px;height:7px;background:var(--paper)}
+  .acc-row .u{font-weight:600}
+  .acc-row .tag{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+  .acc-row:hover .u{text-decoration:underline;text-underline-offset:3px}
+  .sub{font-size:12.5px;color:var(--muted);margin:10px 0 0}
+  .sub b{color:var(--ink-2);font-weight:600}
+  /* editor */
+  .label{display:block;font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+  textarea,.inp{width:100%;font-family:var(--sans);font-size:14.5px;line-height:1.6;color:var(--ink);background:var(--card);
+    border:1px solid var(--rule-2);border-radius:3px;padding:13px 14px;min-height:150px;resize:vertical;transition:border-color .15s,box-shadow .15s}
+  textarea:focus,.inp:focus{outline:0;border-color:var(--ink);box-shadow:0 0 0 3px rgba(23,22,16,.08)}
+  .count{display:flex;justify-content:space-between;gap:14px;margin-top:8px;font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .count .ok{color:var(--ok)}
+  /* baris alat: teks, bukan tombol pil */
+  .tools{display:flex;align-items:center;gap:16px;margin-top:14px;flex-wrap:wrap}
+  .link{font-size:13px;color:var(--ink-2);background:none;border:0;padding:0 0 2px;border-bottom:1px solid var(--rule-2);cursor:pointer;transition:border-color .15s,color .15s}
+  .link:hover{border-color:var(--ink);color:var(--ink)}
+  .link.danger{color:var(--signal);border-color:rgba(200,69,43,.4)}
+  .file{display:flex;align-items:center;gap:12px;border:1px solid var(--rule-2);border-radius:3px;padding:10px 12px;background:var(--card);margin-top:10px}
+  .thumb{width:58px;height:44px;border:1px solid var(--rule-2);background:
+    repeating-linear-gradient(135deg,var(--paper-2) 0 6px,#e6e2d8 6px 12px);display:grid;place-items:center;font-family:var(--mono);font-size:9px;color:var(--muted);flex-shrink:0}
+  .file b{font-size:13px}
+  .file span{display:block;font-size:11.5px;color:var(--muted)}
+  .file .rhs{margin-left:auto}
+  /* aksi akhir: rata kanan, tanpa dock */
+  .actions{display:flex;align-items:center;gap:18px;padding:22px 0 0}
+  .actions .state{flex:1;font-size:12.5px;color:var(--muted);max-width:340px}
+  .actions .state b{color:var(--ink)}
+  .btn{font:inherit;font-size:13.5px;font-weight:600;min-height:42px;padding:0 20px;border-radius:3px;cursor:pointer;transition:background .14s,color .14s,border-color .14s}
+  .btn-ghost{background:none;border:1px solid var(--rule-2);color:var(--ink-2)}
+  .btn-ghost:hover{border-color:var(--ink);color:var(--ink)}
+  .btn-ink{background:var(--ink);border:1px solid var(--ink);color:var(--paper)}
+  .btn-ink:hover{background:#000}
+  /* margin catatan: pratinjau seperti cetakan */
+  .side-block{padding-bottom:24px;border-bottom:1px solid var(--rule);margin-bottom:24px}
+  .side-block:last-child{border:0;margin:0;padding:0}
+  .side-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+  .side-head h3{font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;margin:0;color:var(--ink-2)}
+  .side-head span{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+  .print{background:#fff;border:1px solid var(--rule-2);padding:16px 16px 18px}
+  .who{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .avatar{width:30px;height:30px;border-radius:50%;border:1px solid var(--rule-2);display:grid;place-items:center;font-family:var(--mono);font-size:11px;color:var(--ink-2);background:var(--paper)}
+  .who b{font-size:13px}
+  .who span{display:block;font-family:var(--mono);font-size:10px;color:var(--faint)}
+  .print p{margin:0;font-size:13px;line-height:1.6}
+  .print .photo{margin-top:12px;height:120px;border:1px solid var(--rule-2);background:
+    repeating-linear-gradient(135deg,#efece5 0 7px,#e9e5db 7px 14px);display:grid;place-items:center;font-family:var(--mono);font-size:10px;color:var(--faint)}
+  .queue{display:flex;flex-direction:column}
+  .q{display:flex;align-items:baseline;gap:10px;padding:9px 0;border-bottom:1px solid var(--rule);font-size:13px}
+  .q:last-child{border-bottom:0}
+  .q .st{width:9px;height:9px;flex-shrink:0;border:1.5px solid var(--warn);transform:rotate(45deg);margin-top:4px}
+  .q .st.ok{border-color:var(--ok);background:var(--ok)}
+  .q .when{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .bar{display:none}`n  .foot{padding-top:14px;font-family:var(--mono);font-size:10.5px;color:var(--faint);border-top:1px solid var(--rule);margin-top:26px}
+  /* mobile */
+  @media (max-width: 900px){
+    .page{padding:18px 16px 96px}
+    h1{font-size:32px}
+    .title-row{flex-direction:column;align-items:flex-start;gap:10px}
+    .sheet{grid-template-columns:1fr}
+    .sheet>.col-main{padding-right:0;border-right:0}
+    .sheet>.col-side{padding-left:0;padding-top:22px;border-top:1px solid var(--rule)}
+    .acc{grid-template-columns:1fr}
+    .acc-row:nth-child(odd){border-right:0;padding-right:2px}
+    .acc-row:nth-child(even){padding-left:2px}
+    .bar{display:flex;position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:1px solid var(--rule-2);padding:10px 16px;display:flex;gap:10px;z-index:5}
+    .bar .btn{flex:1}
+    .actions{display:none}
+  }
+  @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="masthead">
+    <span class="brand">SMM AUTOPOST</span>
+    <span class="index">POSTING / FACEBOOK / 2026-12-11</span>
+  </div>
+
+  <div class="title-row">
+    <div>
+      <h1>Posting Facebook</h1>
+      <p class="meta"><b>3 akun aktif</b> · antrean kosong · draf tersimpan otomatis</p>
+    </div>
+    <nav class="plat"><a href="#" class="on">Facebook</a><a href="#">Instagram</a></nav>
+  </div>
+
+  <div class="sheet">
+    <div class="col-main">
+      <section class="sec">
+        <div class="sec-head"><span class="sec-no">01</span><h2>Akun pengirim</h2><span class="rhs">1 / 3 dipilih</span></div>
+        <div class="acc">
+          <label class="acc-row on"><span class="box"></span><span class="u">pocotre76</span><span class="tag">aktif</span></label>
+          <label class="acc-row"><span class="box"></span><span class="u">eko.184</span><span class="tag">aktif</span></label>
+          <label class="acc-row"><span class="box"></span><span class="u">Baru14</span><span class="tag">aktif</span></label>
+        </div>
+        <p class="sub">Satu caption untuk akun terpilih. Mode <b>beda per akun</b> muncul saat lebih dari satu dipilih.</p>
+      </section>
+
+      <section class="sec">
+        <div class="sec-head"><span class="sec-no">02</span><h2>Konten</h2><span class="rhs ok">siap dikirim</span></div>
+        <label class="label" for="body">Isi postingan</label>
+        <textarea id="body" rows="7">Promo kopi susu akhir pekan: beli 1 gratis 1 setiap Sabtu jam 10.00 sampai 14.00. Tunjukkan unggahan ini di kasir.</textarea>
+        <div class="count"><span>disimpan sebagai draf</span><span class="ok">0112 / 5000</span></div>
+        <div class="tools">
+          <button class="link">Tulis dengan AI</button>
+          <button class="link">Pilih gambar</button>
+          <button class="link">Buat gambar AI</button>
+          <button class="link">Bingkai berita</button>
+        </div>
+        <div class="file">
+          <span class="thumb">16:10</span>
+          <div><b>promo-kopi.jpg</b><span>248 KB · dipakai untuk semua akun</span></div>
+          <button class="link rhs">Ganti</button>
+        </div>
+        <div style="margin-top:18px">
+          <label class="label" for="cm">Komentar otomatis (opsional)</label>
+          <textarea id="cm" rows="2" style="min-height:64px">Info lengkap ada di tautan bio.</textarea>
+        </div>
+      </section>
+
+      <section class="sec">
+        <div class="sec-head"><span class="sec-no">03</span><h2>Terbitkan</h2><span class="rhs">sekarang</span></div>
+        <div class="actions">
+          <span class="state">Dikirim sebagai <b>pocotre76</b>. Akun yang gagal tidak menghentikan sisanya.</span>
+          <button class="btn btn-ghost">Jadwalkan…</button>
+          <button class="btn btn-ink">Kirim sekarang</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="col-side">
+      <div class="side-block">
+        <div class="side-head"><h3>Pratinjau</h3><span>FB</span></div>
+        <div class="print">
+          <div class="who"><span class="avatar">P</span><div><b>pocotre76</b><span>baru saja</span></div></div>
+          <p>Promo kopi susu akhir pekan: beli 1 gratis 1 setiap Sabtu jam 10.00 sampai 14.00. Tunjukkan unggahan ini di kasir.</p>
+          <div class="photo">gambar 1080 x 1350</div>
+        </div>
+      </div>
+      <div class="side-block">
+        <div class="side-head"><h3>Antrean jadwal</h3><span>2 menunggu</span></div>
+        <div class="queue">
+          <div class="q"><span class="st"></span>eko.184 · promo pagi<span class="when">2 mnt</span></div>
+          <div class="q"><span class="st"></span>Baru14 · menu baru<span class="when">47 mnt</span></div>
+          <div class="q"><span class="st ok"></span>pocotre76 · kemarin<span class="when">selesai</span></div>
+        </div>
+      </div>
+      <div class="foot">catatan: 5.000 karakter maksimum · gambar wajib untuk Instagram</div>
+    </div>
+  </div>
+
+  <div class="bar">
+    <button class="btn btn-ghost">Jadwalkan</button>
+    <button class="btn btn-ink">Kirim sekarang</button>
+  </div>
+</div>
+</body>
+</html>

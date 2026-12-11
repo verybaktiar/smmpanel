@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mockup A — Alur Terpandu</title>
+<link rel="stylesheet" href="post.css" />
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><span class="brand-mark">⚡</span><b>SMM AutoPost</b></div>
+    <nav class="nav">
+      <a href="#">Dashboard</a>
+      <div class="grp">FACEBOOK</div>
+      <a href="#">Dashboard FB</a>
+      <a href="#">Akun Facebook</a>
+      <a href="#" class="on">Posting FB</a>
+      <a href="#">Auto Like FB</a>
+      <a href="#">Auto Komentar FB</a>
+      <a href="#">FB Auto-Create</a>
+      <div class="grp">INSTAGRAM</div>
+      <a href="#">Akun Instagram</a>
+      <a href="#">Posting IG</a>
+      <a href="#">Auto Like Instagram</a>
+      <a href="#">IG Auto-Create</a>
+      <div class="grp">TIKTOK</div>
+      <a href="#">Akun TikTok</a>
+      <a href="#">TikTok Hub</a>
+    </nav>
+  </aside>
+  <main class="main">
+    <div class="topbar"><button class="btn menu-btn sm">Menu</button><span class="badge">MOCKUP A · Alur terpandu</span></div>
+
+    <header class="hero">
+      <div>
+        <h1>Posting Facebook</h1>
+        <p>3 akun siap posting · antrean kosong</p>
+      </div>
+      <div class="switch" role="group" aria-label="Platform">
+        <button class="on">Facebook</button><button>Instagram</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="col">
+        <section class="card">
+          <div class="step">
+            <span class="step-n">1</span>
+            <h3>Pilih akun pengirim</h3>
+            <span class="hint">1 dari 3 dipilih</span>
+          </div>
+          <div class="pick">
+            <div class="pick-head"><span><b>3 akun aktif</b></span><button class="btn sm">Pilih semua</button></div>
+            <label class="pick-row on"><input type="checkbox" checked /><span class="av">P</span>pocotre76</label>
+            <label class="pick-row"><input type="checkbox" /><span class="av">E</span>eko.184</label>
+            <label class="pick-row"><input type="checkbox" /><span class="av">B</span>Baru14</label>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="step">
+            <span class="step-n">2</span>
+            <h3>Tulis konten</h3>
+            <span class="hint">Tersimpan otomatis sebagai draf</span>
+          </div>
+          <textarea class="inp" rows="6">Promo kopi susu akhir pekan: beli 1 gratis 1 setiap Sabtu jam 10.00 sampai 14.00. Tunjukkan unggahan ini di kasir.</textarea>
+          <div class="meter"><span class="ok">Siap dikirim</span><span>112 / 5.000 karakter</span></div>
+
+          <details class="disclosure">
+            <summary>Bantu tulis dengan AI (opsional)</summary>
+            <div class="body">
+              <div class="row">
+                <input class="inp grow" value="promo kopi susu akhir pekan" />
+                <button class="btn">Tulis draf</button>
+              </div>
+              <p class="note">Hasil masuk ke editor. Bisa diedit sebelum dikirim.</p>
+            </div>
+          </details>
+
+          <div class="field">
+            <span class="label">Media</span>
+            <div class="seg" role="group" aria-label="Sumber media">
+              <button class="on">Upload</button><button>AI gambar</button><button>Bingkai berita</button>
+            </div>
+            <div class="media-drop" style="margin-top:10px">
+              <div class="thumb">16:10</div>
+              <div class="media-meta"><b>promo-kopi.jpg</b><span>248 KB · siap dipakai</span></div>
+              <button class="btn sm">Ganti</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="label" for="c">Komentar otomatis (opsional)</label>
+            <textarea id="c" class="inp" rows="2">Info lengkap ada di tautan bio.</textarea>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="step done">
+            <span class="step-n">3</span>
+            <h3>Terbitkan</h3>
+            <span class="hint">Pilih waktu kirim</span>
+          </div>
+          <div class="tabs2" role="tablist" aria-label="Waktu terbit">
+            <button class="on">Kirim sekarang</button><button>Jadwalkan</button>
+          </div>
+          <div class="sched-fields" hidden>
+            <label class="field"><span class="label">Jam kirim</span><input class="inp" type="time" value="20:30" /></label>
+            <label class="field"><span class="label">Ulangi</span><select class="inp"><option>Sekali saja</option><option>Harian</option></select></label>
+          </div>
+          <div class="actionbar">
+            <span class="state">Dikirim sebagai <b>pocotre76</b>.</span>
+            <button class="btn">Jadwalkan</button>
+            <button class="btn primary">Kirim sekarang</button>
+          </div>
+        </section>
+      </div>
+
+      <aside class="col">
+        <div class="rail-sticky">
+          <section class="card preview">
+            <h3>Pratinjau</h3>
+            <p class="sub">Perkiraan tampilan di beranda Facebook.</p>
+            <div class="who"><span class="av">P</span><div><b>pocotre76</b><span>baru saja</span></div></div>
+            <div class="body">Promo kopi susu akhir pekan: beli 1 gratis 1 setiap Sabtu jam 10.00 sampai 14.00. Tunjukkan unggahan ini di kasir.</div>
+            <div class="img"></div>
+          </section>
+          <section class="card">
+            <h3>Antrean jadwal</h3>
+            <p class="sub">Tidak ada yang menunggu.</p>
+            <div class="tiny-queue">
+              <div class="q"><span class="dot done"></span>eco.184 · promo pagi<span class="when">07:00</span></div>
+            </div>
+          </section>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+</body>
+</html>
