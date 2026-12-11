@@ -284,8 +284,9 @@ curl http://localhost:3000/api/websocket/status
 
 ## Cara Menjalankan
 
-- **PC baru:** jalankan `install-all.bat` sekali (cek + install Node, dependensi, browser, `.env`).
-- **Sehari-hari:** `start-all.bat` menyalakan semua, `stop-all.bat` mematikan.
+- **PC baru:** jalankan `install-all.bat` sekali (cek + install Node, dependensi, browser, `.env`, build dashboard).
+- **Sehari-hari:** `start-all.bat` menyalakan semua (mode dev, dashboard di :5175), `stop-all.bat` mematikan.
+- **Mode produksi (satu server):** `npm run build` di `frontend/` sekali, lalu cukup `node server.js` — dashboard React tampil di `http://localhost:3000` tanpa Vite.
 - **Tes regresi:** `npm test`.
 - Detail: [DOKUMEN-SISTEM.md](DOKUMEN-SISTEM.md) - [PANDUAN.md](PANDUAN.md) - [docs/](docs/)
 

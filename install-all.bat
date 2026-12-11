@@ -60,6 +60,12 @@ if errorlevel 1 (
   popd
   goto :gagal
 )
+echo   Membangun dashboard produksi ^(frontend/dist^)...
+call npm run build
+if errorlevel 1 (
+  popd
+  goto :gagal
+)
 popd
 
 REM ---------- 5. Browser otomasi ----------

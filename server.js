@@ -71,6 +71,14 @@ const { strictLimiter } = setupSecurity(app);
     index: false,
     fallthrough: true,
   }));
+  // Dashboard React hasil build produksi (frontend/dist). Disajikan dari
+  // Express sendiri supaya cukup satu server (port 3000) tanpa Vite dev.
+  // index:false → "/" ditangani catch-all di bawah, yang mengutamakan dist.
+  app.use(express.static(path.join(__dirname, 'frontend', 'dist'), {
+    dotfiles: 'deny',
+    index: false,
+    fallthrough: true,
+  }));
   // Kunci API hanya diberikan ke browser operator yang membuka panel dari
   // mesin yang sama. Klien dari jaringan dapat 403 — kalau tidak, siapa pun
   // yang bisa membuka port panel mendapat kendali penuh lewat kunci ini.
@@ -3877,7 +3885,11 @@ app.all('/api/*path', (req, res) => {
   });
 });
 
+// Halaman SPA: utamakan dashboard React hasil build (frontend/dist);
+// fallback ke public/index.html bila dist belum ada.
+const FE_INDEX_FILE = path.join(__dirname, 'frontend', 'dist', 'index.html');
 app.get('*path', (req, res) => {
+  if (fs.existsSync(FE_INDEX_FILE)) return res.sendFile(FE_INDEX_FILE);
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
