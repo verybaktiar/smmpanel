@@ -364,7 +364,7 @@
   .post-hero { padding: 18px 18px 20px; border-radius: 20px; }
   .post-hero-side { width: 100%; justify-content: space-between; }
   .post-plat { flex: 1; }
-  .post-plat button { flex: 1; }
+  .post-plat button { flex: 1; min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .post-plat button, .post-page .inp, .post-page .btn-primary, .post-actions { transition: none; }

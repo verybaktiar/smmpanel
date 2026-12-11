@@ -717,28 +717,30 @@ export default function Posting() {
           <h1 className="page-title">{isIg ? 'Posting Instagram' : 'Posting Facebook'}</h1>
           <p className="post-hero-sub">{heroSub}</p>
         </div>
-        {!isIg && schedules.length > 0 && (
-          <button type="button" className="btn-ghost" onClick={scrollToQueue}>
-            Lihat jadwal ({schedules.length})
-          </button>
-        )}
-        <div className="post-plat" role="group" aria-label="Platform">
-          <button
-            type="button"
-            className={isIg ? '' : 'on'}
-            aria-pressed={!isIg}
-            onClick={() => setParams({ platform: 'fb' })}
-          >
-            Facebook
-          </button>
-          <button
-            type="button"
-            className={isIg ? 'on' : ''}
-            aria-pressed={isIg}
-            onClick={() => setParams({ platform: 'ig' })}
-          >
-            Instagram
-          </button>
+        <div className="post-hero-side">
+          {!isIg && schedules.length > 0 && (
+            <button type="button" className="btn-ghost" onClick={scrollToQueue}>
+              Lihat jadwal ({schedules.length})
+            </button>
+          )}
+          <div className="post-plat" role="group" aria-label="Platform">
+            <button
+              type="button"
+              className={isIg ? '' : 'on'}
+              aria-pressed={!isIg}
+              onClick={() => setParams({ platform: 'fb' })}
+            >
+              Facebook
+            </button>
+            <button
+              type="button"
+              className={isIg ? 'on' : ''}
+              aria-pressed={isIg}
+              onClick={() => setParams({ platform: 'ig' })}
+            >
+              Instagram
+            </button>
+          </div>
         </div>
       </header>
 
