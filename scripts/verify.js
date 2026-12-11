@@ -35,11 +35,22 @@ function ujiSkema() {
   cek('skema DDL cocok dengan database', beda.length === 0, beda.join(' | '));
 }
 
-async function ujiDb() {
+async function seedAkun() {
+  const n = (await db.rawAll('SELECT COUNT(*) AS c FROM accounts'))[0].c;
+  if (n > 0) {
+    return { id: (await db.rawAll('SELECT id FROM accounts ORDER BY id LIMIT 1'))[0].id, created: false };
+  }
+  // DB kosong (mis. CI): buat akun sementara agar foreign key tes terpenuhi.
+  await db.run(`INSERT INTO accounts (name, email, password_enc) VALUES ('verify-temp', 'verify@example.test', 'x')`);
+  const id = (await db.rawAll(`SELECT id FROM accounts WHERE name = 'verify-temp'`))[0].id;
+  return { id, created: true };
+}
+
+async function ujiDb(accId) {
   // Transaksi rollback bersih
   const before = (await db.rawAll('SELECT COUNT(*) AS c FROM account_events'))[0].c;
   await db.transaction(async () => {
-    db.run(`INSERT INTO account_events (account_id, platform, event) VALUES (1, 'fb', 'verify-rollback')`);
+    db.run(`INSERT INTO account_events (account_id, platform, event) VALUES (?, 'fb', 'verify-rollback')`, [accId]);
     throw new Error('rollback');
   }).catch(() => {});
   const after = (await db.rawAll('SELECT COUNT(*) AS c FROM account_events'))[0].c;
@@ -51,7 +62,6 @@ async function ujiDb() {
   if (rows.length) db.run('DELETE FROM probe_history WHERE id = ?', [rows[0].id]);
   cek('tulisan persist & id terbaca', rows.length === 1);
 
-  const accId = (await db.rawAll('SELECT id FROM accounts ORDER BY id LIMIT 1'))[0].id;
   await db.run(`INSERT INTO smm_like_orders (name, post_url, target_likes, status) VALUES ('VERIFY-DB', 'https://contoh.test/v', 1, 'running')`);
   const orderId = (await db.rawAll('SELECT last_insert_rowid() AS id'))[0].id;
   await db.run(`INSERT INTO smm_like_executions (order_id, account_id) VALUES (?, ?)`, [orderId, accId]);
@@ -82,8 +92,7 @@ async function ujiDb() {
   await db.run('DELETE FROM gmail_pool WHERE id = ?', [gid]);
 }
 
-async function ujiQueue() {
-  const accId = (await db.rawAll('SELECT id FROM accounts ORDER BY id LIMIT 1'))[0].id;
+async function ujiQueue(accId) {
   await db.run(`INSERT INTO smm_like_orders (name, post_url, target_likes, status) VALUES ('VERIFY-QUEUE', 'https://contoh.test/q', 1, 'running')`);
   const orderId = (await db.rawAll('SELECT last_insert_rowid() AS id'))[0].id;
   await db.run(`INSERT INTO smm_like_executions (order_id, account_id, status, error_message, retry_count) VALUES (?, ?, 'failed', 'verify', 1)`, [orderId, accId]);
@@ -115,7 +124,7 @@ async function ujiRestore() {
   const dir = path.join(__dirname, '..', 'backups', nama);
   fs.mkdirSync(dir, { recursive: true });
   try { db.run('PRAGMA wal_checkpoint(TRUNCATE)'); } catch (e) {}
-  fs.copyFileSync(path.join(__dirname, '..', 'database.db'), path.join(dir, 'database.db'));
+  fs.copyFileSync(process.env.DB_PATH || path.join(__dirname, '..', 'database.db'), path.join(dir, 'database.db'));
   fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify({ items: ['database.db'] }));
   // Catat salinan pengaman yang sudah ada sebelumnya agar bisa dibedakan.
   const root = path.join(__dirname, '..');
@@ -135,10 +144,15 @@ async function ujiRestore() {
 
 async function main() {
   await db.load();
+  const seed = await seedAkun();
   ujiSkema();
-  await ujiDb();
-  await ujiQueue();
+  await ujiDb(seed.id);
+  await ujiQueue(seed.id);
   await ujiRestore();
+  if (seed.created) {
+    await db.run('DELETE FROM account_events WHERE account_id = ?', [seed.id]);
+    await db.run('DELETE FROM accounts WHERE id = ?', [seed.id]);
+  }
   try { db.run('PRAGMA wal_checkpoint(TRUNCATE)'); } catch (e) {}
   const gagal = hasil.filter((x) => !x).length;
   console.log(`\nRINGKASAN: ${hasil.length - gagal}/${hasil.length} lolos`);

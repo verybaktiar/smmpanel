@@ -1,4 +1,6 @@
-﻿# SMM Panel - Enhanced Edition
+﻿![tests](https://github.com/verybaktiar/smmpanel/actions/workflows/test.yml/badge.svg)
+
+# SMM Panel - Enhanced Edition
 
 Panel manajemen Social Media Marketing dengan fitur automation untuk Facebook & Instagram.
 

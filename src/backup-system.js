@@ -95,7 +95,7 @@ class BackupSystem {
    * Backup database
    */
   async backupDatabase(backupPath) {
-    const dbPath = path.join(__dirname, '..', 'database.db');
+    const dbPath = process.env.DB_PATH || path.join(__dirname, '..', 'database.db');
 
     if (!fs.existsSync(dbPath)) {
       console.log('[backup] No database file found');
@@ -247,7 +247,7 @@ class BackupSystem {
    */
   async restoreDatabase(backupPath) {
     const sourcePath = path.join(backupPath, 'database.db');
-    const destPath = path.join(__dirname, '..', 'database.db');
+    const destPath = process.env.DB_PATH || path.join(__dirname, '..', 'database.db');
 
     if (!fs.existsSync(sourcePath)) {
       throw new Error('database.db tidak ada di folder backup');
