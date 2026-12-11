@@ -21,8 +21,8 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "appium": "^2.19.0",
-    "appium-uiautomator2-driver": "^4.2.9",
+    "appium": "^4.1.0",
+    "appium-uiautomator2-driver": "^10.8.1",
     "better-sqlite3": "^13.2.0",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",

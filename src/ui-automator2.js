@@ -53,7 +53,11 @@ async function pastikanServer() {
   if (await hidup()) return true;
   if (!siap) {
     siap = (async () => {
-      const main = require.resolve('appium/build/lib/main.js');
+      // Appium 4 memakai bin/index.js sebagai entry CLI; v2 memakai
+      // build/lib/main.js. Pilih yang tersedia supaya upgrade tidak memutus farm.
+      let main;
+      try { main = require.resolve('appium/index.js'); }
+      catch (e) { main = require.resolve('appium/build/lib/main.js'); }
       // Appium menolak membuat sesi tanpa ANDROID_HOME. Proyek ini membawa
       // adb sendiri di tools/platform-tools, jadi itu yang ditunjuk.
       // Proyek membawa adb yang di-rename (adb-asli.exe.dat); Appium mencari
