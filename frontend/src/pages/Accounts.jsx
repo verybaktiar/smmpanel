@@ -464,7 +464,7 @@ export default function Accounts() {
           onChange={setStatusTab}
           options={[['active', `Aktif (${counts.active})`], ['all', `Semua (${counts.all})`], ['dead', `Mati (${counts.dead})`]]}
         />
-        <input className="inp" placeholder="Cari nama / email..." value={search} onChange={(e) => setSearch(e.target.value)} />
+        <input className="inp" placeholder="Cari nama / email..." aria-label="Cari akun" value={search} onChange={(e) => setSearch(e.target.value)} />
         <select className="inp" value={platform} onChange={(e) => setParams(e.target.value === 'all' ? {} : { platform: e.target.value })}>
           <option value="all">Semua Platform</option>
           <option value="fb">Facebook</option>
