@@ -47,6 +47,14 @@ export default function Likes({ platform }) {
     setLoading(false);
   };
   useEffect(() => { load(); }, [platform, attempt]);
+
+  // Modal bisa ditutup dengan Escape, sama seperti halaman lain.
+  useEffect(() => {
+    if (!show) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setShow(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [show]);
   const retry = () => setAttempt((n) => n + 1);
   useEffect(() => {
     if (!show) return;
@@ -142,7 +150,10 @@ export default function Likes({ platform }) {
       {show && (
         <div className="overlay" onClick={() => setShow(false)}>
           <form className="modal" role="dialog" aria-modal="true" aria-label="Tambah order like" onClick={(e) => e.stopPropagation()} onSubmit={add}>
-            <h3>Tambah {isIg ? 'Like IG' : 'Order Like'}</h3>
+            <div className="modal-head">
+              <h3>Tambah {isIg ? 'Like IG' : 'Order Like'}</h3>
+              <button type="button" className="act-close" aria-label="Tutup form" onClick={() => setShow(false)}>×</button>
+            </div>
             {isIg && (
               <label className="f">Akun IG
                 <select className="inp" required value={form.accountId} onChange={(e) => setForm({ ...form, accountId: e.target.value })}>

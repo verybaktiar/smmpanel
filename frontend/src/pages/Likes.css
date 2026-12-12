@@ -16,3 +16,7 @@
 @media (max-width: 900px) {
   .like-grid { grid-template-columns: 1fr; }
 }
+
+/* Kepala modal: judul dan tombol tutup sejajar. */
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.modal-head h3 { margin: 0; }

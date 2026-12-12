@@ -171,3 +171,6 @@ label.f { font-size: 12px; color: #98a2ad; display: flex; flex-direction: column
 .tm-test.is-bad { color: #ff8590; border-color: rgba(226,59,74,.44); background: rgba(226,59,74,.08); }
 .tm-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .tm-file { margin: 0; }
+
+/* Tap target minimum 44px pada layar sentuh (konsisten di semua halaman). */
+@media (max-width: 720px) { .btn-primary, .btn-ghost, .btn-danger-ghost { min-height: 44px; } }
