@@ -29,7 +29,15 @@ async function processDueSchedules() {
     }
     console.log(`  → Posting utk akun "${s.account_name}": "${(s.content_text || '').slice(0, 40)}..."`);
     try {
-      const result = await actions.postToTimeline(account, s.content_text, s.media_path);
+      // Cabang platform: IG butuh media dan caption; FB memakai postToTimeline.
+      let result;
+      if (account.platform === 'ig') {
+        result = s.media_path
+          ? await actions.postToInstagram(account, s.media_path, s.content_text || '', {})
+          : { ok: false, reason: 'Jadwal Instagram tanpa media (gambar/video) tidak bisa diposting' };
+      } else {
+        result = await actions.postToTimeline(account, s.content_text, s.media_path);
+      }
       // Jika jadwal berulang & sukses, jadwalkan ke occurrence berikutnya.
       if (result.ok && s.repeat && s.repeat !== 'none') {
         const next = nextRepeat(new Date(s.scheduled_at), s.repeat);

@@ -149,6 +149,10 @@ export default function Posting() {
   const [busy, setBusy] = useState(false);
   const [busyKind, setBusyKind] = useState(null); // 'post' | 'schedule'
   const [schedPast, setSchedPast] = useState(false);
+  const [mediaTab, setMediaTab] = useState('upload'); // upload | ai
+  const [pickOpen, setPickOpen] = useState(false);
+  const [lastRun, setLastRun] = useState(null); // ringkasan kiriman terakhir (localStorage)
+  const restoredRef = useRef(false);
   const fileRef = useRef(null);
   // Satu token per proses penyiapan variasi. Batalkan menutup AbortController
   // dan menandai token, sehingga permintaan caption dan jeda kuota berhenti
@@ -238,10 +242,76 @@ export default function Posting() {
     setRows([]);
     setMode('same');
     setAccQuery('');
+    restoredRef.current = false;
     setVariants((old) => {
       Object.values(old).forEach((v) => { if (v.previewUrl) URL.revokeObjectURL(v.previewUrl); });
       return {};
     });
+  }, [tab]);
+
+  // Pulihkan draf platform ini setelah akun siap (sekali per tab).
+  useEffect(() => {
+    if (loadState !== 'ready' || restoredRef.current) return;
+    restoredRef.current = true;
+    try {
+      const raw = localStorage.getItem(`post-draft-${tab}`);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (!d || !d.at || Date.now() - d.at > 72 * 3600 * 1000) return;
+      const ids = new Set(accounts.map((a) => a.id));
+      const keep = Array.isArray(d.accountIds) ? d.accountIds.filter((id) => ids.has(id)) : [];
+      setForm((f) => ({
+        ...f,
+        accountIds: keep,
+        content: d.content || '',
+        caption: d.caption || '',
+        time: d.time || '',
+        repeat: d.repeat || 'none',
+      }));
+      setAutoComment(d.autoComment || '');
+      if (d.content || d.caption || d.autoComment || keep.length) toastInfo('Draf sebelumnya dipulihkan.');
+    } catch (e) { /* localStorage diblokir: abaikan */ }
+  }, [loadState, accounts, tab]);
+
+  // Simpan draf (debounce) selama ada isi, per platform.
+  useEffect(() => {
+    if (loadState !== 'ready') return undefined;
+    const adaIsi = form.content || form.caption || autoComment || form.time;
+    if (!adaIsi) {
+      try { localStorage.removeItem(`post-draft-${tab}`); } catch (e) { /* abaikan */ }
+      return undefined;
+    }
+    const t = setTimeout(() => {
+      try {
+        localStorage.setItem(`post-draft-${tab}`, JSON.stringify({
+          at: Date.now(),
+          accountIds: form.accountIds,
+          content: form.content,
+          caption: form.caption,
+          time: form.time,
+          repeat: form.repeat,
+          autoComment,
+        }));
+      } catch (e) { /* kuota penuh / mode privat */ }
+    }, 500);
+    return () => clearTimeout(t);
+  }, [form, autoComment, loadState, tab]);
+
+  // Peringatkan sebelum tab ditutup bila masih ada teks yang belum terkirim.
+  useEffect(() => {
+    const dirty = (form.content || form.caption || autoComment) && !busy;
+    if (!dirty) return undefined;
+    const onBefore = (e) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', onBefore);
+    return () => window.removeEventListener('beforeunload', onBefore);
+  }, [form.content, form.caption, autoComment, busy]);
+
+  // Ringkasan hasil kiriman terakhir, bertahan setelah reload.
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(`post-last-${tab}`);
+      setLastRun(raw ? JSON.parse(raw) : null);
+    } catch (e) { setLastRun(null); }
   }, [tab]);
 
   // Hasil dari halaman AI: isi editor sekali, jangan menimpa teks yang sudah ada.
@@ -557,12 +627,17 @@ export default function Posting() {
     if (!targets.length) return;
     setBusy(true);
     setBusyKind(kind);
-    setRows(targets.map((a) => ({ id: a.id, name: a.name, st: 'wait', note: '' })));
+    const done = targets.map((a) => ({ id: a.id, name: a.name, st: 'wait', note: '' }));
+    const setRow = (i, patch) => {
+      done[i] = { ...done[i], ...patch };
+      setRows(done.map((r) => ({ ...r })));
+    };
+    setRows(done.map((r) => ({ ...r })));
 
     let ok = 0;
     let failed = 0;
     for (let i = 0; i < targets.length; i += 1) {
-      setRows((rs) => rs.map((r, j) => (j === i ? { ...r, st: 'on' } : r)));
+      setRow(i, { st: 'on' });
       try {
         const res = await send(targets[i]);
         // Kiriman hanya dihitung terkirim kalau server benar-benar bilang ok;
@@ -572,14 +647,14 @@ export default function Posting() {
           const cNote = res.comment && res.comment.ok === false
             ? `Terkirim, komentar otomatis gagal: ${commentNote(res.comment)}`
             : '';
-          setRows((rs) => rs.map((r, j) => (j === i ? { ...r, st: 'ok', note: cNote } : r)));
+          setRow(i, { st: 'ok', note: cNote });
         } else {
           failed += 1;
-          setRows((rs) => rs.map((r, j) => (j === i ? { ...r, st: 'bad', note: failNote(res) } : r)));
+          setRow(i, { st: 'bad', note: failNote(res) });
         }
       } catch (e) {
         failed += 1;
-        setRows((rs) => rs.map((r, j) => (j === i ? { ...r, st: 'bad', note: e.message } : r)));
+        setRow(i, { st: 'bad', note: e.message });
       }
     }
 
@@ -587,6 +662,17 @@ export default function Posting() {
     if (ok && !failed) toastOk(`${ok} ${okWord}`);
     else if (ok && failed) toastOk(`${ok} ${okWord}, ${failed} gagal`);
     else toastErr(`${failed} akun gagal, alasan tampil di daftar hasil`);
+
+    // Simpan ringkasan agar tetap terbaca setelah reload; kosongkan draf yang
+    // sudah benar-benar terkirim supaya tidak muncul lagi sebagai draf.
+    const summary = { at: Date.now(), ok, failed, kind, rows: done };
+    try { localStorage.setItem(`post-last-${tab}`, JSON.stringify(summary)); } catch (e) { /* abaikan */ }
+    setLastRun(summary);
+    if (ok > 0) {
+      try { localStorage.removeItem(`post-draft-${tab}`); } catch (e) { /* abaikan */ }
+      setForm((f) => ({ ...f, content: '', caption: '', time: '' }));
+      setAutoComment('');
+    }
     load();
   };
 
@@ -625,15 +711,31 @@ export default function Posting() {
     }, 'akun terkirim ke Facebook', 'post');
   };
 
+  // Salin caption variasi yang sudah ada ke semua akun terpilih (gambar tetap).
+  const copyCaptionAll = () => {
+    const src = picked.map((a) => variants[a.id]).find((v) => v && v.caption);
+    if (!src) return toastErr('Belum ada caption variasi untuk disalin');
+    setVariants((old) => {
+      const next = { ...old };
+      for (const a of picked) {
+        if (next[a.id]) next[a.id] = { ...next[a.id], caption: src.caption };
+      }
+      return next;
+    });
+    toastOk('Caption disamakan ke semua akun');
+  };
+
   const submitSchedule = (e) => {
     e.preventDefault();
     if (!picked.length) return toastErr('Centang akun di editor dulu');
-    if (!form.content.trim()) return toastErr('Isi postingan dulu di editor');
+    if (!body.trim()) return toastErr(isIg ? 'Caption masih kosong' : 'Isi postingan dulu di editor');
+    if (over) return toastErr(`Konten ${body.length} karakter, batasnya ${max}`);
+    if (isIg && !file) return toastErr('Instagram wajib pakai gambar atau video');
     if (!form.time) return toastErr('Isi jam kirim');
     runBatch(picked, (acc) => {
       const fd = new FormData();
       fd.append('accountId', acc.id);
-      fd.append('content', form.content);
+      fd.append('content', body);
       fd.append('repeat', form.repeat);
       fd.append('time', form.time);
       if (file) fd.append('media', file);
@@ -708,7 +810,7 @@ export default function Posting() {
       ? 'media wajib'
       : pendingCount ? `${pendingCount} jadwal menunggu` : 'antrean kosong'}`;
   const platformName = isIg ? 'Instagram' : 'Facebook';
-  const canSchedule = !busy && !varyMode && picked.length > 0 && !!form.content.trim() && !!form.time && !over;
+  const canSchedule = !busy && !varyMode && picked.length > 0 && !!body.trim() && !over && !!form.time && (!isIg || !!file);
 
   return (
     <div className="post-page">
@@ -718,7 +820,7 @@ export default function Posting() {
           <p className="post-hero-sub">{heroSub}</p>
         </div>
         <div className="post-hero-side">
-          {!isIg && schedules.length > 0 && (
+          {schedules.length > 0 && (
             <button type="button" className="btn-ghost" onClick={scrollToQueue}>
               Lihat jadwal ({schedules.length})
             </button>
@@ -780,6 +882,33 @@ export default function Posting() {
         </section>
       )}
 
+      {rows.length === 0 && lastRun && Array.isArray(lastRun.rows) && (
+        <section className="card post-last" aria-live="polite">
+          <div className="post-card-head">
+            <h3>Hasil terakhir</h3>
+            <span className="post-hint">
+              {new Date(lastRun.at).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+              {' · '}{lastRun.ok} berhasil{lastRun.failed ? `, ${lastRun.failed} gagal` : ''}
+            </span>
+          </div>
+          <details className="post-last-details">
+            <summary>Lihat rincian</summary>
+            <ol className="post-run">
+              {lastRun.rows.map((r) => (
+                <li key={r.id} className={`post-run-row is-${r.st}`}>
+                  <span className="post-run-mark" aria-hidden="true">{r.st === 'ok' ? '✓' : r.st === 'bad' ? '✗' : '○'}</span>
+                  <span className="post-run-name">{r.name}</span>
+                  <span className="post-run-state">
+                    {r.st === 'ok' ? (lastRun.kind === 'schedule' ? 'Terjadwal' : 'Terkirim') : r.st === 'bad' ? 'Gagal' : '-'}
+                  </span>
+                  {r.note && <span className="post-run-note">{r.note}</span>}
+                </li>
+              ))}
+            </ol>
+          </details>
+        </section>
+      )}
+
       {loadState === 'loading' && (
         <div className="card">
           <div className="loading">Memuat akun dan jadwal...</div>
@@ -822,6 +951,32 @@ export default function Posting() {
 
             <div className="f">
               <span className="post-label post-step-label" id="post-acc-label"><i className="post-step-no">01</i>Akun pengirim</span>
+              {picked.length > 3 && !pickOpen && (
+                <div className="post-chips" aria-live="polite">
+                  {picked.map((a) => (
+                    <span className="post-chip" key={a.id}>
+                      <span className="post-pick-av" aria-hidden="true">{(a.name || '?')[0].toUpperCase()}</span>
+                      <span className="post-chip-name">{a.name}</span>
+                      <button
+                        type="button"
+                        className="post-chip-x"
+                        aria-label={`Hapus ${a.name} dari pilihan`}
+                        onClick={() => {
+                          const ids = form.accountIds.filter((id) => id !== a.id);
+                          setForm((f) => ({ ...f, accountIds: ids }));
+                          if (ids.length < 2) setMode('same');
+                        }}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                  <button type="button" className="post-chips-edit" onClick={() => setPickOpen(true)}>
+                    Ubah pilihan
+                  </button>
+                </div>
+              )}
+              {!(picked.length > 3 && !pickOpen) && (
               <div className="post-pick">
                 <div className="post-pick-head">
                   <span className="post-pick-count" aria-live="polite">
@@ -831,24 +986,31 @@ export default function Posting() {
                         ? `${picked.length} dari ${active.length} akun dipilih`
                         : `${active.length} akun aktif`}
                   </span>
-                  <button
-                    type="button"
-                    className="post-pick-all"
-                    aria-pressed={allVisiblePicked}
-                    disabled={busy || visibleActive.length === 0}
-                    onClick={() => {
-                      const visibleIds = new Set(visibleActive.map((a) => a.id));
-                      const nextIds = allVisiblePicked
-                        ? form.accountIds.filter((id) => !visibleIds.has(id))
-                        : [...new Set([...form.accountIds, ...visibleIds])];
-                      setForm((f) => ({ ...f, accountIds: nextIds }));
-                      if (nextIds.length < 2) setMode('same');
-                    }}
-                  >
-                    {allVisiblePicked
-                      ? 'Kosongkan'
-                      : query ? `Pilih ${visibleActive.length}` : 'Pilih semua'}
-                  </button>
+                  <span className="post-pick-actions">
+                    {picked.length > 3 && (
+                      <button type="button" className="post-pick-all" onClick={() => setPickOpen(false)}>
+                        Ringkas
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="post-pick-all"
+                      aria-pressed={allVisiblePicked}
+                      disabled={busy || visibleActive.length === 0}
+                      onClick={() => {
+                        const visibleIds = new Set(visibleActive.map((a) => a.id));
+                        const nextIds = allVisiblePicked
+                          ? form.accountIds.filter((id) => !visibleIds.has(id))
+                          : [...new Set([...form.accountIds, ...visibleIds])];
+                        setForm((f) => ({ ...f, accountIds: nextIds }));
+                        if (nextIds.length < 2) setMode('same');
+                      }}
+                    >
+                      {allVisiblePicked
+                        ? 'Kosongkan'
+                        : query ? `Pilih ${visibleActive.length}` : 'Pilih semua'}
+                    </button>
+                  </span>
                 </div>
                 {active.length > 6 && (
                   <div className="post-pick-search">
@@ -887,6 +1049,7 @@ export default function Posting() {
                   ))}
                 </div>
               </div>
+              )}
             </div>
 
             {picked.length > 1 && (
@@ -1056,6 +1219,16 @@ export default function Posting() {
                     );
                   })}
                 </div>
+                <div className="post-vary-actions">
+                  <button
+                    type="button"
+                    className="btn-ghost post-vary-copy"
+                    disabled={busy || varyBusy || !picked.some((a) => variants[a.id] && variants[a.id].caption)}
+                    onClick={copyCaptionAll}
+                  >
+                    Samakan caption semua akun
+                  </button>
+                </div>
                 <p className="post-hint post-vary-hint">
                   Ganti topik lalu klik Buat variasi untuk mengulang semua caption dan gambar.
                 </p>
@@ -1116,44 +1289,75 @@ export default function Posting() {
 
                 <div className="f">
                   <span className="post-label">{isIg ? 'Gambar atau video (wajib)' : 'Gambar (opsional)'}</span>
-                  <div className="post-file">
-                    {previewUrl && <img className="post-thumb" src={previewUrl} alt="Gambar yang dipilih" />}
-                    <div className="post-file-main">
-                      <button type="button" className="btn-ghost" onClick={() => fileRef.current?.click()}>
-                        {file ? 'Ganti gambar' : 'Pilih gambar'}
-                      </button>
-                      <span className="post-file-meta">
-                        <span className="post-fname" title={file ? file.name : undefined}>
-                          {file ? file.name : 'Belum ada gambar'}
-                        </span>
-                        {imgEngine && <span className="post-engine">Dibuat dengan {imgEngine}</span>}
-                      </span>
-                    </div>
-                    <button type="button" className="btn-ghost" disabled={imgBusy || busy} onClick={makeImage}>
-                      {imgBusy && <span className="post-spin" aria-hidden="true" />}
-                      {imgBusy ? (imgStep ? `Tunggu ${imgStep} dtk` : 'Menyiapkan...') : 'Gambar AI'}
-                    </button>
-                    <select
-                      className="inp post-model"
-                      aria-label="Model gambar"
-                      value={imgModel}
-                      disabled={imgBusy || busy}
-                      onChange={(e) => gantiModel(e.target.value)}
-                    >
-                      <option value="nano-banana-pro">Nano Banana Pro</option>
-                      <option value="nano-banana-2.1">Nano Banana 2.1</option>
-                    </select>
+                  <div className="post-seg" role="group" aria-label="Sumber gambar">
                     <button
                       type="button"
-                      className={`btn-ghost post-news-toggle${newsOn ? ' is-on' : ''}`}
-                      aria-pressed={newsOn}
-                      disabled={imgBusy || busy}
-                      onClick={() => setNewsFrame(!newsOn)}
-                      title="Tempel label, judul, dan strip detail bergaya kartu berita di atas gambar AI"
+                      className={mediaTab === 'upload' ? 'on' : ''}
+                      aria-pressed={mediaTab === 'upload'}
+                      onClick={() => setMediaTab('upload')}
                     >
-                      <span className="post-news-dot" aria-hidden="true" />
-                      Bingkai berita
+                      Upload
                     </button>
+                    <button
+                      type="button"
+                      className={mediaTab === 'ai' ? 'on' : ''}
+                      aria-pressed={mediaTab === 'ai'}
+                      onClick={() => setMediaTab('ai')}
+                    >
+                      AI gambar
+                    </button>
+                  </div>
+                  <div className="post-file">
+                    {previewUrl && <img className="post-thumb" src={previewUrl} alt="Gambar yang dipilih" />}
+                    {mediaTab === 'upload' ? (
+                      <div className="post-file-main">
+                        <button type="button" className="btn-ghost" onClick={() => fileRef.current?.click()}>
+                          {file ? 'Ganti gambar' : 'Pilih gambar'}
+                        </button>
+                        <span className="post-file-meta">
+                          <span className="post-fname" title={file ? file.name : undefined}>
+                            {file ? file.name : 'Belum ada gambar'}
+                          </span>
+                          {imgEngine && <span className="post-engine">Dibuat dengan {imgEngine}</span>}
+                        </span>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="post-file-main">
+                          <button type="button" className="btn-ghost" disabled={imgBusy || busy} onClick={makeImage}>
+                            {imgBusy && <span className="post-spin" aria-hidden="true" />}
+                            {imgBusy ? (imgStep ? `Tunggu ${imgStep} dtk` : 'Menyiapkan...') : 'Gambar AI'}
+                          </button>
+                          <span className="post-file-meta">
+                            <span className="post-fname" title={file ? file.name : undefined}>
+                              {file ? file.name : 'Belum ada gambar'}
+                            </span>
+                            {imgEngine && <span className="post-engine">Dibuat dengan {imgEngine}</span>}
+                          </span>
+                        </div>
+                        <select
+                          className="inp post-model"
+                          aria-label="Model gambar"
+                          value={imgModel}
+                          disabled={imgBusy || busy}
+                          onChange={(e) => gantiModel(e.target.value)}
+                        >
+                          <option value="nano-banana-pro">Nano Banana Pro</option>
+                          <option value="nano-banana-2.1">Nano Banana 2.1</option>
+                        </select>
+                        <button
+                          type="button"
+                          className={`btn-ghost post-news-toggle${newsOn ? ' is-on' : ''}`}
+                          aria-pressed={newsOn}
+                          disabled={imgBusy || busy}
+                          onClick={() => setNewsFrame(!newsOn)}
+                          title="Tempel label, judul, dan strip detail bergaya kartu berita di atas gambar AI"
+                        >
+                          <span className="post-news-dot" aria-hidden="true" />
+                          Bingkai berita
+                        </button>
+                      </>
+                    )}
                     {file && (
                       <button type="button" className="btn-ghost" onClick={clearFile}>Hapus gambar</button>
                     )}
@@ -1165,6 +1369,11 @@ export default function Posting() {
                       onChange={(e) => pickFile(e.target.files[0] || null)}
                     />
                   </div>
+                  {mediaTab === 'ai' && (
+                    <p className="post-hint post-media-hint">
+                      Bingkai berita menambahkan label, judul, dan strip detail di atas gambar AI.
+                    </p>
+                  )}
                 </div>
               </>
             )}
@@ -1229,6 +1438,19 @@ export default function Posting() {
                         ? `Dikirim sebagai ${picked[0].name}.`
                         : `${picked.length} akun dikirim berurutan. Akun yang gagal tidak menghentikan sisanya.`}
               </span>
+            </div>
+            <div className="post-mobile-cta">
+              <button
+                type="submit"
+                className="btn-primary"
+                disabled={busy || picked.length === 0
+                  || (isIg && !varyMode && !file)
+                  || (varyMode ? (!varyReady || varyOver) : (!body.trim() || over))}
+              >
+                {busy && busyKind === 'post'
+                  ? 'Mengirim...'
+                  : picked.length > 1 ? `Kirim ke ${picked.length} akun` : 'Kirim sekarang'}
+              </button>
             </div>
           </form>
 
@@ -1295,9 +1517,8 @@ export default function Posting() {
               </div>
             )}
 
-            {!isIg && (
-              <form className="card post-sched" onSubmit={submitSchedule}>
-                <h3>Jadwalkan</h3>
+            <form className="card post-sched" onSubmit={submitSchedule}>
+              <h3>Jadwalkan</h3>
                 <p className="post-hint">
                   {varyMode
                     ? 'Jadwal memakai satu caption. Pilih Satu caption untuk menjadwalkan.'
@@ -1323,13 +1544,13 @@ export default function Posting() {
                 </button>
                 {picked.length === 0 && <p className="post-blocker">Centang akun di editor dulu.</p>}
                 {varyMode && <p className="post-blocker">Matikan mode Beda per akun untuk menjadwalkan.</p>}
+                {isIg && !file && <p className="post-blocker">Instagram butuh gambar/video. Pilih media di editor.</p>}
               </form>
-            )}
           </div>
         </div>
       )}
 
-      {!isIg && loadState === 'ready' && (
+      {loadState === 'ready' && (
         <div className="card post-queue" id="jadwal-list">
           <div className="post-queue-head">
             <h3>Jadwal posting</h3>

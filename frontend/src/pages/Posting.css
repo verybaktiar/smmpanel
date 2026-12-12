@@ -446,3 +446,35 @@
   .post-clear:active { background: rgba(255,255,255,.06); }
   .post-field:has(.post-clear) textarea.inp { padding-right: 46px; }
 }
+
+/* ===== Fitur baru (2026-12-12): segmen media, chips akun, hasil terakhir, CTA mobile ===== */
+.post-seg { display: inline-flex; gap: 3px; padding: 3px; margin-bottom: 10px; border: 1px solid rgba(255,255,255,.14); border-radius: 10px; background: rgba(9,10,14,.55); }
+.post-seg button { font: inherit; font-size: 12px; min-height: 34px; padding: 0 14px; border: 1px solid transparent; border-radius: 7px; background: none; color: var(--post-muted); cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.post-seg button:hover { color: #e6e9ee; background: rgba(255,255,255,.05); }
+.post-seg button.on { background: rgba(73,79,223,.24); border-color: rgba(124,130,255,.38); color: #fff; }
+.post-media-hint { margin: 8px 0 0; }
+
+.post-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.post-chip { display: inline-flex; align-items: center; gap: 8px; padding: 5px 8px 5px 6px; border: 1px solid rgba(255,255,255,.14); border-radius: 999px; background: rgba(73,79,223,.12); font-size: 12px; color: #e6e9ee; }
+.post-chip .post-pick-av { width: 20px; height: 20px; font-size: 9.5px; }
+.post-chip-name { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.post-chip-x { width: 20px; height: 20px; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); color: var(--post-muted); cursor: pointer; display: grid; place-items: center; font-size: 12px; line-height: 1; }
+.post-chip-x:hover { background: rgba(255,255,255,.16); color: #fff; }
+.post-chips-edit { font: inherit; font-size: 12px; color: #a5aaff; background: none; border: 1px dashed rgba(124,130,255,.4); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.post-chips-edit:hover { background: rgba(124,130,255,.1); }
+.post-pick-actions { display: flex; gap: 4px; align-items: center; }
+
+.post-vary-actions { display: flex; justify-content: flex-end; margin: 8px 0 2px; }
+.post-vary-copy { min-height: 34px; font-size: 12px; }
+.post-last .post-last-details summary { cursor: pointer; font-size: 12px; color: #a5aaff; margin-top: 4px; }
+.post-last .post-run { margin-top: 8px; }
+.ig-media.ig-empty { aspect-ratio: auto; min-height: 170px; }
+
+.post-mobile-cta { display: none; }
+@media (max-width: 720px) {
+  .post-page { padding-bottom: 96px; }
+  .post-mobile-cta { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; padding: 10px 14px; background: rgba(18,20,26,.92); backdrop-filter: blur(12px); border-top: 1px solid rgba(255,255,255,.12); }
+  .post-mobile-cta .btn-primary { width: 100%; }
+  .post-actions .btn-primary { display: none; }
+  .post-chips-edit { width: 100%; justify-content: center; }
+}
