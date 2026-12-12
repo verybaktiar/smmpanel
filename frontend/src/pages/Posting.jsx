@@ -1062,18 +1062,35 @@ export default function Posting() {
               </>
             ) : (
               <>
-                <label className="f"><span className="post-step-label"><i className="post-step-no">02</i>{isIg ? 'Caption' : 'Isi postingan'}</span>
-                  <textarea
-                    className="inp composer-box"
-                    required
-                    value={body}
-                    onChange={(e) => setBody(e.target.value)}
-                    placeholder={isIg ? 'Tulis caption dan hashtag...' : 'Tulis postingan untuk beranda akun ini...'}
-                  />
-                </label>
-                <div className={`post-count${over ? ' is-over' : ''}`}>
-                  <span>{body.trim() ? 'Siap dikirim' : 'Belum ada teks'}</span>
-                  <span>{body.length.toLocaleString('id-ID')} / {max.toLocaleString('id-ID')} karakter{over ? ' · lewat batas' : ''}</span>
+                <div className="f">
+                  <label className="post-step-label" htmlFor="post-body"><i className="post-step-no">02</i>{isIg ? 'Caption' : 'Isi postingan'}</label>
+                  <div className="post-field">
+                    <textarea
+                      id="post-body"
+                      className="inp composer-box"
+                      required
+                      value={body}
+                      onChange={(e) => setBody(e.target.value)}
+                      placeholder={isIg ? 'Tulis caption dan hashtag...' : 'Tulis postingan untuk beranda akun ini...'}
+                    />
+                    {body && (
+                      <button
+                        type="button"
+                        className="post-clear"
+                        aria-label="Hapus teks"
+                        title="Hapus teks"
+                        onClick={() => setBody('')}
+                      >
+                        ×
+                      </button>
+                    )}
+                    <span className={`post-counter${over ? ' is-over' : body.length >= max * 0.9 ? ' is-near' : ''}`}>
+                      {body.length.toLocaleString('id-ID')} / {max.toLocaleString('id-ID')}
+                    </span>
+                  </div>
+                  <div className={`post-count${over ? ' is-over' : ''}`}>
+                    <span>{over ? 'Lewat batas karakter' : body.trim() ? 'Siap dikirim' : 'Belum ada teks'}</span>
+                  </div>
                 </div>
 
                 <div className="f post-ai">
@@ -1156,21 +1173,34 @@ export default function Posting() {
               <label className="post-label" htmlFor="post-autoc">
                 Komentar otomatis <span className="post-autoc-opt">opsional</span>
               </label>
-              <textarea
-                id="post-autoc"
-                className="inp post-autoc-box"
-                rows={2}
-                maxLength={1000}
-                value={autoComment}
-                disabled={busy}
-                onChange={(e) => setAutoComment(e.target.value)}
-                placeholder="Contoh: Info lengkap ada di tautan bio."
-              />
+              <div className="post-field">
+                <textarea
+                  id="post-autoc"
+                  className="inp post-autoc-box"
+                  rows={2}
+                  maxLength={1000}
+                  value={autoComment}
+                  disabled={busy}
+                  onChange={(e) => setAutoComment(e.target.value)}
+                  placeholder="Contoh: Info lengkap ada di tautan bio."
+                />
+                {autoComment && !busy && (
+                  <button
+                    type="button"
+                    className="post-clear"
+                    aria-label="Hapus komentar otomatis"
+                    title="Hapus komentar otomatis"
+                    onClick={() => setAutoComment('')}
+                  >
+                    ×
+                  </button>
+                )}
+                <span className="post-counter">{autoComment.trim().length}/1000</span>
+              </div>
               <div className="post-autoc-foot">
                 <span className="post-hint post-autoc-hint">
                   Dikirim dari akun yang sama setelah kiriman terbit. Kosongkan bila tidak perlu.
                 </span>
-                <span className="post-autoc-count">{autoComment.trim().length}/1000</span>
               </div>
             </div>
 

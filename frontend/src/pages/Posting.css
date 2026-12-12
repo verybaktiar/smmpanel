@@ -410,3 +410,31 @@
 .post-page select.inp { cursor: pointer; }
 .post-page .post-count,
 .post-page .post-autoc-count { color: #8b95a1; }
+
+/* ===== Counter di dalam kotak + tombol hapus (2026-12-12) ===== */
+.post-field { position: relative; display: block; }
+.post-field textarea.inp { padding-bottom: 32px; }
+.post-field:has(.post-clear) textarea.inp { padding-right: 48px; }
+.post-counter {
+  position: absolute; right: 10px; bottom: 8px;
+  font-family: Consolas, "Courier New", monospace; font-size: 10.5px; letter-spacing: .02em;
+  font-variant-numeric: tabular-nums; color: #8b95a1;
+  padding: 2px 2px 2px 14px; border-radius: 4px; pointer-events: none;
+  background: linear-gradient(90deg, rgba(14,16,21,0), rgba(14,16,21,.92) 32%);
+}
+.post-counter.is-near { color: #fbbf24; }
+.post-counter.is-over { color: #ff8590; font-weight: 600; }
+.post-clear {
+  position: absolute; top: 8px; right: 8px; width: 26px; height: 26px;
+  display: grid; place-items: center; font-size: 15px; line-height: 1;
+  background: rgba(14,16,21,.78); border: 1px solid rgba(255,255,255,.12);
+  border-radius: 7px; color: #98a2ad; cursor: pointer; opacity: 0;
+  transition: opacity .15s, color .15s, border-color .15s, background .15s;
+}
+.post-field:hover .post-clear, .post-clear:focus-visible { opacity: 1; }
+.post-clear:hover { color: #f5f6f8; border-color: rgba(255,255,255,.26); background: rgba(20,23,30,.95); }
+@media (hover: none) { .post-clear { opacity: 1; } }
+
+/* Border ikut merah saat konten melewati batas, sinkron dengan counter. */
+.post-field:has(.post-counter.is-over) textarea.inp { border-color: rgba(248,113,113,.62); }
+.post-field:has(.post-counter.is-over) textarea.inp:focus { border-color: rgba(248,113,113,.8); box-shadow: 0 0 0 4px rgba(248,113,113,.14); }
