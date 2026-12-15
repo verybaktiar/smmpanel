@@ -5,7 +5,7 @@
 /* Gaya dasar .acc-hero dan tint platform ada di ui.css: halaman Like, Komentar,
    dan Auto Create memakai kelas yang sama tanpa mengimpor file ini. */
 .seg { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.seg button { background: rgba(244,244,244,.06); border: 1px solid rgba(255,255,255,.09); color: #c9c9cd; border-radius: 9999px; padding: 8px 18px; font-size: 12.5px; font-weight: 600; cursor: pointer; min-height: 44px; }
+.seg button { background: rgba(244,244,244,.06); border: 1px solid rgba(255,255,255,.14); color: #c9c9cd; border-radius: 6px; padding: 8px 18px; font-size: 12.5px; font-weight: 600; cursor: pointer; min-height: 36px; }
 .seg button.on { background: rgba(203,60,255,.22); border-color: #cb3cff; color: #fff; }
 .inp { background: rgba(11,23,57,.65); border: 1px solid rgba(255,255,255,.18); color: #f5f6f8; border-radius: 10px; padding: 10px 14px; font-size: 13px; }
 select.inp option { background: #0b1739; }
@@ -15,9 +15,9 @@ select.inp option { background: #0b1739; }
    Label panjang "Aktivasi via login" dulu dialihkan ke tombol biru besar berbentuk pill merah; kini jadi pertengkaran tumpukan. */
 .act-col { display: flex; gap: 8px; align-items: center; }
 .act-col > div { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
-.act-col button { min-height: 42px; }
+.act-col button { min-height: 36px; }
 /* R-03: tombol aksi tabel min 42px untuk tap target nyaman (dulu 30px padat). */
-.act-open, .act-login { background: rgba(244,244,244,.07); border: 1px solid rgba(255,255,255,.09); color: #f4f4f4; border-radius: 10px; padding: 6px 16px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: background .18s, border-color .18s, transform .18s cubic-bezier(0.34, 1.56, 0.64, 1); min-width: 96px; min-height: 42px; }
+.act-open, .act-login { background: rgba(244,244,244,.07); border: 1px solid rgba(255,255,255,.09); color: #f4f4f4; border-radius: 6px; padding: 6px 16px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: background .18s, border-color .18s, transform .18s cubic-bezier(0.34, 1.56, 0.64, 1); min-width: 96px; min-height: 36px; }
 .act-login { background: transparent; }
 .act-activate { background: #cb3cff; border: none; color: #fff; border-radius: 10px; padding: 6px 16px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: background .18s, transform .18s cubic-bezier(0.34, 1.56, 0.64, 1); min-width: 96px; min-height: 42px; }
 .act-activate:hover:not(:disabled) { background: #5b61e8; }
@@ -32,7 +32,7 @@ select.inp option { background: #0b1739; }
   .act-activate, .act-open, .act-login, .act-del { transition: none; }
   .act-activate:active, .act-open:active, .act-login:active { transform: none; }
 }
-.card { background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.012)); border: 1px solid rgba(255,255,255,.09); border-radius: 20px; padding: 8px; }
+.card { background: #0b1739; border: 1px solid #343b4f; border-radius: 12px; padding: 8px; }
 .table-wrap { overflow-x: auto; }
 .tbl { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 640px; }
 .tbl thead th { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: #aeb9e1; text-align: left; padding: 12px 14px; background: rgba(255,255,255,.03); }
@@ -84,7 +84,7 @@ tr.row-dead { opacity: .55; } tr.row-dead:hover { opacity: .9; }
 .acc-avatar { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; color: #fff; flex-shrink: 0; }
 .acc-name { font-weight: 600; } .acc-email { font-size: 11.5px; color: #aeb9e1; margin-top: 1px; }
 .muted { color: #aeb9e1; }
-.badge { padding: 3px 11px; border-radius: 9999px; font-size: 11px; font-weight: 600; display: inline-block; }
+.badge { padding: 3px 9px; border-radius: 3px; font-size: 11px; font-weight: 600; display: inline-block; }
 .b-active { background: rgba(0,168,126,.18); color: #2dd4a7; }
 .b-failed { background: rgba(226,59,74,.14); color: #ff7a86; }
 .b-done { background: rgba(0,168,126,.18); color: #2dd4a7; }
@@ -197,9 +197,27 @@ button.pill:hover { filter: brightness(1.3); }
 .iph-row.iph-bad { color: #ff7a86; }
 .iph-loc { color: #b9bfc7; }
 /* R-25: #a2abb5 di atas #0b1739 = 7.10:1 (menggantikan #7b8590 yang 4.41:1). */
-.iph-src { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: #a2abb5; border: 1px solid rgba(255,255,255,.14); border-radius: 9999px; padding: 1px 8px; }
+.iph-src { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: #a2abb5; border: 1px solid rgba(255,255,255,.14); border-radius: 3px; padding: 1px 8px; }
 .iph-time { color: #a2abb5; font-variant-numeric: tabular-nums; }
 
 /* Penanda browser aktivasi yang masih dipegang proses keep-open. */
 .pill.p-live { color: #6ee7b7; border-color: rgba(87,217,154,.38); background: rgba(87,217,154,.10); }
 .pill.p-live::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+/* IPv6 panjang tidak boleh mendorong kolom lain */
+.tbl td.acc-ip-cell { max-width: 170px; }
+.acc-ip-cell .ip-cell { max-width: 100%; }
+.acc-ip-cell .ip-mono {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Tabel harus muat di wadah: kolom teks elastis dipersempit */
+.tbl td.acc-account-cell { max-width: 210px; }
+.tbl td.acc-account-cell .acc-name, .tbl td.acc-account-cell .acc-email { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tbl td.acc-proxy-cell { max-width: 120px; }
+.tbl td.acc-proxy-cell .pill { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.tbl th:last-child, .tbl td.acc-actions-cell { width: 140px; }
+.act-col .act-open, .act-col .act-login, .act-col .act-activate { min-width: 64px; padding: 6px 10px; }

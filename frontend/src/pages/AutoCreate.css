@@ -22,7 +22,7 @@
 .run-once { margin-top: 8px; }
 /* Kartu progress langkah run: 4 fasa nyata dari log (browser, form, OTP, daftar). */
 .job-progress { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0 0; }
-.jp-step { display: inline-flex; gap: 7px; align-items: center; font-size: 12px; color: #aeb9e1; border: 1px solid rgba(255,255,255,.08); border-radius: 9999px; padding: 5px 12px; transition: color .3s, border-color .3s; }
+.jp-step { display: inline-flex; gap: 7px; align-items: center; font-size: 12px; color: #aeb9e1; border: 1px solid rgba(255,255,255,.12); border-radius: 3px; padding: 5px 10px; transition: color .3s, border-color .3s; }
 .jp-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.18); flex-shrink: 0; }
 .jp-step.done { color: #4ade80; border-color: rgba(74,222,128,.3); }
 .jp-step.done .jp-dot { background: #00a87e; }
@@ -45,7 +45,7 @@
 }
 .run-done { font-size: 13px; margin: 10px 0 0; }
 .run-done a { color: #8ab4ff; }
-.run-pill { font-size: 11.5px; font-weight: 600; border-radius: 9999px; padding: 4px 12px; border: 1px solid transparent; white-space: nowrap; }
+.run-pill { font-size: 11.5px; font-weight: 600; border-radius: 4px; padding: 4px 10px; border: 1px solid transparent; white-space: nowrap; }
 .rc-run { color: #fbbf24; border-color: rgba(251,191,36,.35); background: rgba(251,191,36,.08); }
 .rc-done { color: #4ade80; border-color: rgba(74,222,128,.35); background: rgba(74,222,128,.08); }
 .rc-bad { color: #ff7a86; border-color: rgba(226,59,74,.4); background: rgba(226,59,74,.08); }
@@ -118,7 +118,7 @@
 .email-gmail-head strong { font-size: 12.5px; }
 .email-gmail-count { font-size: 11.5px; color: #9aa0aa; }
 .email-gmail-picker .inp { max-width: 100%; }
-.email-gmail-search { margin: 0 0 8px; min-height: 42px; }
+.email-gmail-search { margin: 0 0 8px; min-height: 36px; }
 .email-gmail-list { display: flex; flex-direction: column; gap: 4px; max-height: 240px; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.18) transparent; }
 .email-gmail-row { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 8px 10px; border: 1px solid transparent; border-radius: 8px; cursor: pointer; }
 .email-gmail-row:hover { background: rgba(255,255,255,.05); }
@@ -235,7 +235,7 @@
 .ip-auto-test .muted { font-size: 12px; }
 .ip-auto-test .ip-chip { white-space: normal; text-align: left; }
 .ip-chip-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
-.ip-chip { display: inline-flex; gap: 6px; align-items: center; font-size: 12.5px; border-radius: 9999px; padding: 5px 12px; border: 1px solid transparent; max-width: 100%; }
+.ip-chip { display: inline-flex; gap: 6px; align-items: center; font-size: 12.5px; border-radius: 4px; padding: 5px 10px; border: 1px solid transparent; max-width: 100%; }
 .ip-chip code { font-family: monospace; font-size: 12px; overflow-wrap: anywhere; word-break: break-all; }
 .ip-chip .muted, .ip-chip span { overflow-wrap: anywhere; }
 .ip-chip-ok { color: #4ade80; border-color: rgba(74,222,128,.3); background: rgba(74,222,128,.07); }
@@ -288,7 +288,7 @@
 .bulk-count-btns { display: flex; gap: 4px; flex-wrap: wrap; max-width: 100%; }
 .bulk-line { font-size: 12.5px; color: #a7adb8; line-height: 1.55; margin: 10px 0 0; max-width: 92ch; }
 /* R-03: keypad angka 40x38 (dulu 34x27) agar tap target nyaman di HP. */
-.bulk-count-btn { min-width: 40px; min-height: 42px; padding: 5px 0; border-radius: 8px; border: 1px solid rgba(255,255,255,.14);
+.bulk-count-btn { min-width: 40px; min-height: 36px; padding: 5px 0; border-radius: 6px; border: 1px solid rgba(255,255,255,.14);
   background: transparent; color: #c9cdd4; font-size: 13px; font-weight: 600; cursor: pointer; }
 .bulk-count-btn:hover { border-color: rgba(255,255,255,.3); }
 .bulk-count-btn.on { background: rgba(124,92,255,.18); border-color: rgba(124,92,255,.5); color: #cdc4ff; }

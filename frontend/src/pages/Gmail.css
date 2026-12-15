@@ -6,7 +6,7 @@
 .gmail-run { padding: 16px 18px; margin-bottom: 14px; }
 .gmail-run-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
 
-.gmail-badge { font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 9999px;
+.gmail-badge { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 3px;
   background: rgba(255,255,255,.08); color: #a8b0b8; white-space: nowrap; }
 .gmail-badge.ok { background: rgba(46,196,120,.15); color: #57d99a; border: 1px solid rgba(46,196,120,.35); }
 .gmail-badge.used { background: rgba(240,180,41,.12); color: #f0b429; border: 1px solid rgba(240,180,41,.3); }
@@ -93,7 +93,7 @@
 
 /* Kolom 2FA: tombol TOTP membuka kode live; 2FA seller merah; kosong redup.
    Warna ikut token yang sudah ada (hijau/merah/redup) supaya satu palet. */
-.g2fa-btn { font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 9999px; cursor: pointer;
+.g2fa-btn { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 3px; cursor: pointer;
   background: rgba(46,196,120,.15); color: #57d99a; border: 1px solid rgba(46,196,120,.35); white-space: nowrap; }
 .g2fa-btn:hover { background: rgba(46,196,120,.28); }
 .gmail-badge.seller { background: rgba(226,59,74,.14); color: #ff7a86; border: 1px solid rgba(226,59,74,.4); }

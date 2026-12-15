@@ -11,7 +11,7 @@
 /* Aksi cepat */
 /* R-31: hero band gradien menandai kepala halaman sekaligus wadah sapaan, ringkasan, dan aksi. */
 .hero-top { background: linear-gradient(120deg, rgba(203,60,255,.16), rgba(221,42,123,.07) 55%, transparent), rgba(255,255,255,.02);
-  border: 1px solid rgba(255,255,255,.09); border-radius: 20px; padding: 22px 24px; margin-bottom: 16px;
+  border: 1px solid #343b4f; border-radius: 12px; padding: 22px 24px; margin-bottom: 16px;
   display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 /* Satu kalimat status: hijau = normal, kuning = perlu tindakan, merah = API mati,
    abu = masih menyambung. Menggantikan tiga angka yang mengulang kartu di bawahnya. */
@@ -26,7 +26,7 @@
 .quick a.q-fb svg { color: #5ea1ff; } .quick a.q-ig svg { color: #f06292; }
 .live-pill { background: rgba(0,168,126,.12); border: 1px solid rgba(0,168,126,.35); border-radius: 9999px; padding: 7px 14px; flex-shrink: 0; }
 .live-age { color: #aeb9e1; font-weight: 500; letter-spacing: 0; font-size: 11px; }
-.quick a { background: rgba(244,244,244,.07); border: 1px solid rgba(255,255,255,.09); color: #f4f4f4; border-radius: 9999px; padding: 9px 18px; font-size: 13px; font-weight: 600; text-decoration: none; transition: .18s; }
+.quick a { background: rgba(244,244,244,.07); border: 1px solid rgba(255,255,255,.14); color: #f4f4f4; border-radius: 6px; padding: 9px 18px; font-size: 13px; font-weight: 600; text-decoration: none; transition: .18s; }
 .quick a:hover { background: #cb3cff; border-color: #cb3cff; transform: translateY(-1px); }
 .quick a.q-fb:hover { background: rgba(24,119,242,.25); border-color: #1877F2; }
 .quick a.q-ig:hover { background: rgba(221,42,123,.22); border-color: #DD2A7B; }
@@ -36,12 +36,12 @@
 .dash-error { background: rgba(226,59,74,.12); border: 1px solid #e23b4a; border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; }
 /* .loading pindah ke ui.css (R-27, global). */
 .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
-.stat { background: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.015)); border: 1px solid rgba(255,255,255,.09); border-radius: 20px; padding: 18px; }
+.stat { background: #0b1739; border: 1px solid #343b4f; border-radius: 12px; padding: 18px; }
 .stat .num { font-size: 30px; font-weight: 600; }
 .stat .num.ok { color: #2dd4a7; } .stat .num.bad { color: #ff7a86; } .stat .num.warn { color: #fbbf24; }
 .stat .lbl { color: #aeb9e1; font-size: 12px; margin-top: 3px; }
 .plat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
-.card { background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.012)); border: 1px solid rgba(255,255,255,.09); border-radius: 20px; padding: 20px; }
+.card { background: #0b1739; border: 1px solid #343b4f; border-radius: 12px; padding: 20px; }
 .plat-fb { border-top: 3px solid #1877F2; background: linear-gradient(165deg, rgba(24,119,242,.20), rgba(24,119,242,.03) 55%, rgba(255,255,255,.012)); }
 .plat-ig { border-top: 3px solid #DD2A7B; background: linear-gradient(165deg, rgba(221,42,123,.20), rgba(129,52,175,.07) 55%, rgba(255,255,255,.012)); box-shadow: 0 -8px 24px -12px rgba(221,42,123,.45); }
 .plat-tt { border-top: 3px solid #25F4EE; background: linear-gradient(165deg, rgba(37,244,238,.11), rgba(37,244,238,.02) 55%, rgba(255,255,255,.012)); }
@@ -101,7 +101,7 @@
 .queue-empty b { display: block; font-size: 14px; margin-bottom: 4px; }
 .queue-empty p { color: #aeb9e1; font-size: 12.5px; margin: 0 0 14px; }
 /* R-03: min-height 44px agar memenuhi tap target; inline-flex menjaga teks tetap di tengah. */
-.btn-go { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; background: #cb3cff; color: #fff; text-decoration: none; border-radius: 9999px; padding: 10px 24px; font-size: 13px; font-weight: 600; }
+.btn-go { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; background: #cb3cff; color: #fff; text-decoration: none; border-radius: 6px; padding: 10px 24px; font-size: 13px; font-weight: 600; }
 .btn-go:hover { opacity: .88; }
 .queue-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; }
 .queue-list li { display: flex; align-items: center; gap: 12px; padding: 11px 4px; border-bottom: 1px solid rgba(255,255,255,.05); font-size: 13px; }
