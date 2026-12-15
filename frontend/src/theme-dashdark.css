@@ -1,0 +1,311 @@
+/* Tema Dashdark X untuk React.
+   Sumber: src/css/style.css dari dashdark-x-v1.0.0 (MIT, Hummingbird UI).
+   Yang diubah hanya urutan import: React memuat CSS ini lewat Vite, bukan lewat
+   <link> di HTML, jadi Tailwind dan Hummingbird diimpor di sini sekali.
+
+   Cara kerja: Hummingbird punya palet dan aturan komponennya sendiri, dibaca dari
+   variabel CSS. File ini menimpa variabel itu dengan angka dari desain Dashdark,
+   sehingga .btn, .card, .form-control, .table, .badge ikut berubah tanpa
+   menyentuh komponennya. Semua nilai di bawah diambil apa adanya dari tema asli. */
+@import 'tailwindcss';
+@import '@hummingbirdui/hummingbird';
+
+/* Halaman React selalu gelap: palet terang Hummingbird tidak pernah aktif. */
+@custom-variant dark (&:where(.dark, .dark *));
+:root {
+  color-scheme: dark;
+}
+
+/* Kelas yang dibangun dari data (mis. badge status) harus tetap ikut dipindai. */
+@source inline('{bg-,text-}{primary,secondary,info,success,warning,danger}');
+@source inline('badge-subtle-{primary,secondary,info,success,warning,danger}');
+
+/* Token baru: font, bayangan kartu, lebar sidebar, tinggi kontrol. */
+@theme {
+  --font-sans: 'Mona Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
+  --shadow-card: 1px 1px 1px 0 rgb(16 25 52 / 0.4);
+  --sidebar-width: 18.75rem;
+  --shell-width: 96rem;
+  --control-height: 1.875rem;
+}
+
+:root {
+  /* Warna merek. Setiap shade "lighter" adalah warna pada 15%. */
+  --color-primary: #cb3cff;
+  --color-primary-lighter: color-mix(in oklab, var(--color-primary) 15%, transparent);
+  --color-primary-light: #db7bff;
+  --color-primary-dark: #b52ee8;
+  --color-primary-darker: #7f25fb;
+
+  --color-secondary: #0038ff;
+  --color-secondary-lighter: color-mix(in oklab, var(--color-secondary) 15%, transparent);
+  --color-secondary-light: #5c80ff;
+  --color-secondary-dark: #002fd6;
+  --color-secondary-darker: #001f8f;
+
+  --color-info: #00c2ff;
+  --color-info-lighter: color-mix(in oklab, var(--color-info) 15%, transparent);
+  --color-info-light: #5cd8ff;
+  --color-info-dark: #00a6d9;
+  --color-info-darker: #006a8c;
+
+  --color-success: #14ca74;
+  --color-success-lighter: color-mix(in oklab, var(--color-success) 15%, transparent);
+  --color-success-light: #5bdc9e;
+  --color-success-dark: #10ab62;
+  --color-success-darker: #0a6e3f;
+
+  --color-warning: #fdb52a;
+  --color-warning-lighter: color-mix(in oklab, var(--color-warning) 15%, transparent);
+  --color-warning-light: #fecb69;
+  --color-warning-dark: #e09a10;
+  --color-warning-darker: #8f620a;
+
+  --color-danger: #ff5a65;
+  --color-danger-lighter: color-mix(in oklab, var(--color-danger) 15%, transparent);
+  --color-danger-light: #ff8c94;
+  --color-danger-dark: #e6444f;
+  --color-danger-darker: #8f2a31;
+
+  --color-inverse: #ffffff;
+  --color-neutral: #0a1330;
+
+  /* Permukaan */
+  --background-color-default: #081028;
+  --background-color-subtle: #0b1739;
+  --background-color-muted: #0a1330;
+  --background-color-highlight: #16203f;
+  --background-color-emphasis: #343b4f;
+
+  /* Teks */
+  --text-color-default: #ffffff;
+  --text-color-highlight: #ffffff;
+  --text-color-emphasis: #ffffff;
+  --text-color-muted: #d9e1fa;
+  --text-color-subtle: #aeb9e1;
+
+  /* Garis */
+  --border-color-subtle: #212c4d;
+  --border-color-muted: #343b4f;
+  --border-color-default: #343b4f;
+  --border-color-highlight: #4a5370;
+  --border-color-emphasis: #7e89ac;
+
+  /* Badan halaman */
+  --body-bg: var(--background-color-default);
+  --body-color: var(--text-color-default);
+  --body-font-size: var(--text-sm);
+  --body-line-height: 1.5;
+
+  /* Kontrol: tombol dan input berbagi skala 30px */
+  --input-btn-font-size: var(--text-sm);
+  --input-btn-font-size-sm: var(--text-xs);
+  --input-btn-font-size-lg: var(--text-base);
+  --input-btn-border-radius: 0.25rem;
+  --input-btn-border-radius-sm: 0.25rem;
+  --input-btn-border-radius-lg: 0.25rem;
+  --input-btn-padding-x: --spacing(3);
+  --input-btn-padding-y: --spacing(1);
+  --input-btn-line-height: 1.25;
+  --input-btn-padding-x-lg: --spacing(6);
+  --input-btn-padding-y-lg: --spacing(3);
+
+  --input-bg: var(--background-color-subtle);
+  --input-border-color: var(--border-color-default);
+  --input-hover-bg: var(--background-color-subtle);
+  --input-hover-border-color: var(--border-color-emphasis);
+  --input-focus-bg: var(--background-color-subtle);
+  --input-focus-border-color: var(--color-primary);
+}
+
+/* ---------- Tombol ---------- */
+.btn {
+  --btn-font-weight: var(--font-weight-medium);
+  gap: --spacing(1.5);
+}
+.btn:not(.btn-icon, .btn-sm, .btn-lg) {
+  --btn-height: var(--control-height);
+  --btn-padding-y: 0;
+}
+.btn-square:not(.btn-sm, .btn-lg) {
+  --btn-width: var(--control-height);
+  --btn-padding-x: 0;
+}
+.btn-subtle-neutral {
+  --btn-bg: var(--background-color-muted);
+  --btn-color: var(--text-color-default);
+  --btn-border-color: transparent;
+  --btn-hover-bg: var(--background-color-highlight);
+}
+.btn-primary {
+  --btn-hover-bg: var(--color-primary-dark);
+}
+.btn-gradient {
+  --btn-color: #fff;
+  --btn-hover-color: #fff;
+  --btn-active-color: #fff;
+  background-image: linear-gradient(128deg, var(--color-primary) 19%, var(--color-primary-darker) 78%);
+  &:hover {
+    filter: brightness(1.08);
+  }
+}
+
+/* ---------- Input ---------- */
+.form-control {
+  min-height: var(--control-height);
+  &::placeholder {
+    color: var(--text-color-subtle);
+  }
+}
+.input-group-icon {
+  --input-icon-color: var(--text-color-subtle);
+  --input-icon-padding: calc(var(--input-btn-padding-x) + 1rem + --spacing(2));
+}
+.form-check-input {
+  --form-check-input-border-color: var(--border-color-highlight);
+  --form-check-input-border-radius: 0.1875rem;
+  --form-check-input-with: 0.875rem;
+  --form-check-input-height: 0.875rem;
+  &:checked,
+  &[type='checkbox']:indeterminate {
+    --form-check-input-bg: var(--form-check-input-checked-bg);
+    --form-check-input-border-color: var(--form-check-input-checked-bg);
+  }
+  &:checked[type='checkbox'] {
+    --form-check-bg-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='m9.55 15.15l8.475-8.475q.3-.3.7-.3t.7.3t.3.713t-.3.712l-9.175 9.2q-.3.3-.7.3t-.7-.3L4.55 13q-.3-.3-.288-.712t.313-.713t.713-.3t.712.3z'/%3E%3C/svg%3E");
+  }
+}
+
+/* ---------- Kartu ---------- */
+.card {
+  --card-bg: var(--background-color-subtle);
+  --card-color: var(--text-color-subtle);
+  --card-font-size: var(--body-font-size);
+  --card-border-color: var(--border-color-default);
+  --card-border-radius: 0.75rem;
+  --card-padding-x: --spacing(6);
+  --card-padding-y: --spacing(6);
+  --card-title-font-weight: var(--font-weight-medium);
+  box-shadow: var(--shadow-card);
+}
+
+/* ---------- Badge ---------- */
+.badge {
+  --badge-font-size: 0.625rem;
+  --badge-font-weight: var(--font-weight-medium);
+  --badge-padding-x: --spacing(1);
+  --badge-padding-y: 0.1875rem;
+  --badge-border-radius: 0.125rem;
+  gap: 0.1875rem;
+}
+.badge-subtle-success,
+.badge-subtle-warning,
+.badge-subtle-danger {
+  --badge-border-color: color-mix(in oklab, currentColor 30%, transparent);
+}
+.badge-subtle-success {
+  --badge-bg: color-mix(in oklab, var(--color-success) 20%, transparent);
+}
+.badge-subtle-warning {
+  --badge-bg: color-mix(in oklab, var(--color-warning) 20%, transparent);
+}
+.badge-subtle-danger {
+  --badge-bg: color-mix(in oklab, var(--color-danger) 20%, transparent);
+}
+
+/* ---------- Navigasi sidebar ---------- */
+.list-group {
+  --list-group-bg: transparent;
+  --list-group-color: var(--text-color-subtle);
+  --list-group-action-color: var(--text-color-subtle);
+  --list-group-border-radius: 0;
+  --list-group-item-padding-x: 0;
+  --list-group-item-padding-y: 0;
+  --list-group-item-font-size: var(--text-sm);
+  --list-group-hover-bg: transparent;
+  --list-group-hover-color: var(--text-color-default);
+  --list-group-active-bg: var(--background-color-muted);
+  --list-group-active-color: var(--text-color-default);
+  --list-group-disabled-bg: transparent;
+  --list-group-disabled-color: color-mix(in oklab, var(--text-color-subtle) 45%, transparent);
+}
+
+/* ---------- Tabel ---------- */
+.table {
+  --table-color: var(--text-color-subtle);
+  --table-font-size: var(--text-xs);
+  --table-cell-padding-x: --spacing(2);
+  --table-cell-padding-y: 0;
+  --table-head-bg: transparent;
+  --table-head-color: var(--text-color-default);
+  --table-border-width: 0;
+  --table-striped-bg: var(--background-color-muted);
+  --table-striped-color: var(--text-color-default);
+}
+
+/* ---------- Progres ---------- */
+.progress {
+  --progress-height: 0.25rem;
+  --progress-bg: transparent;
+  --progress-border-radius: 1px;
+}
+
+/* ---------- Dropdown ---------- */
+.dropdown-menu {
+  --dropdown-bg: var(--background-color-subtle);
+  --dropdown-border-color: var(--border-color-default);
+  --dropdown-font-size: var(--text-sm);
+}
+
+.offcanvas-backdrop {
+  z-index: 40;
+}
+
+/* ---------- Pin peta (dipakai halaman Monitoring nanti) ---------- */
+@keyframes pin-pulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+.map-pin {
+  --pin: var(--color-primary);
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 2.125rem;
+  height: 2.125rem;
+  translate: -50% -50%;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--pin) 22%, transparent);
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: color-mix(in oklab, var(--pin) 30%, transparent);
+    animation: pin-pulse 2.4s ease-out infinite;
+  }
+  &::after {
+    content: '';
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: inherit;
+    background: color-mix(in oklab, var(--pin) 70%, white);
+    box-shadow: 0 0 0 0.3125rem color-mix(in oklab, var(--pin) 45%, transparent);
+  }
+}
+@variant max-sm {
+  .map-pin {
+    scale: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-pin::before {
+    animation: none;
+  }
+}
