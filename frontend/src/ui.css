@@ -1,5 +1,5 @@
 /* Gaya bersama halaman React */
-.card { background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.014)); border: 1px solid rgba(255,255,255,.07); border-radius: 18px; padding: 20px 22px; margin-bottom: 16px; }
+.card { background: #0b1739; border: 1px solid #343b4f; border-radius: 12px; padding: 24px; margin-bottom: 16px; box-shadow: 1px 1px 1px 0 rgb(16 25 52 / .4); }
 /* Hero halaman (R-31): dipakai banyak halaman yang tidak mengimpor Accounts.css.
    Tanpa aturan ini judul, subjudul, dan tombol aksi menumpuk rata kiri alih-alih
    berada dalam satu baris dengan aksi di kanan. */
@@ -14,12 +14,12 @@
    (tabel/URL panjang tidak lagi memaksa kartu melebar). */
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 @media (max-width: 720px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
-.inp { background: rgba(11,23,57,.65); border: 1px solid rgba(255,255,255,.1); color: #f5f6f8; border-radius: 10px; padding: 10px 14px; font-size: 13px; width: 100%; transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease; }
+.inp { background: rgba(11,23,57,.65); border: 1px solid rgba(255,255,255,.1); color: #f5f6f8; border-radius: 6px; padding: 8px 12px; font-size: 13px; width: 100%; transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease; }
 .inp:hover:not(:disabled) { border-color: rgba(255,255,255,.16); }
 .inp:focus-visible { outline: none; border-color: #db7bff; box-shadow: 0 0 0 3px rgba(203,60,255,.22); background: rgba(18,21,28,.85); }
 .inp::placeholder { color: #7e89ac; }
 /* R-03: input/select min 42px agar tap target nyaman di desktop dan layar sentuh. */
-input.inp, select.inp { min-height: 42px; }
+input.inp, select.inp { min-height: 36px; }
 select.inp option { background: #0b1739; color: #f5f6f8; }
 textarea.inp { min-height: 80px; resize: vertical; }
 label.f { font-size: 12px; color: #aeb9e1; display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
@@ -27,15 +27,15 @@ label.f { font-size: 12px; color: #aeb9e1; display: flex; flex-direction: column
    badge/pill memakai 9999px kapsul, kartu memakai 18px agar fungsi visual terbedakan.
    Primary = aksi utama solid ungu (#cb3cff); ghost = aksi sekunder;
    danger-ghost = merusak/stop; press spring dari kinetics. */
-.btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: #cb3cff; color: #fff; border: 1px solid rgba(255,255,255,.12); border-radius: 10px; padding: 9px 20px; font-size: 13px; font-weight: 600; cursor: pointer; min-height: 42px; transition: background .18s, transform .18s cubic-bezier(0.34, 1.56, 0.64, 1), opacity .18s, box-shadow .18s; }
+.btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: #cb3cff; color: #fff; border: 1px solid rgba(255,255,255,.12); border-radius: 6px; padding: 8px 18px; font-size: 13px; font-weight: 600; cursor: pointer; min-height: 36px; transition: background .18s, transform .18s cubic-bezier(0.34, 1.56, 0.64, 1), opacity .18s, box-shadow .18s; }
 .btn-primary:hover:not(:disabled) { background: #b52ee8; box-shadow: 0 4px 14px rgba(203,60,255,.32); }
 .btn-primary:active:not(:disabled) { transform: scale(.96); }
 .btn-primary:disabled { opacity: .48; cursor: not-allowed; }
-.btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: rgba(244,244,244,.07); border: 1px solid rgba(255,255,255,.16); color: #f4f4f4; border-radius: 10px; padding: 8px 16px; font-size: 13px; font-weight: 500; cursor: pointer; min-height: 42px; transition: background .18s, border-color .18s, transform .18s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: rgba(244,244,244,.07); border: 1px solid rgba(255,255,255,.16); color: #f4f4f4; border-radius: 6px; padding: 7px 15px; font-size: 13px; font-weight: 500; cursor: pointer; min-height: 36px; transition: background .18s, border-color .18s, transform .18s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .btn-ghost:hover:not(:disabled) { background: rgba(244,244,244,.13); border-color: rgba(255,255,255,.26); }
 .btn-ghost:active:not(:disabled) { transform: scale(.96); }
 .btn-ghost:disabled { opacity: .42; cursor: not-allowed; }
-.btn-danger-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: rgba(226,59,74,.08); border: 1px solid rgba(255,122,134,.42); color: #ff8590; border-radius: 10px; padding: 8px 15px; font-size: 12.5px; font-weight: 600; cursor: pointer; min-height: 42px; transition: background .18s, border-color .18s, color .18s, transform .18s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.btn-danger-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: rgba(226,59,74,.08); border: 1px solid rgba(255,122,134,.42); color: #ff8590; border-radius: 6px; padding: 7px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer; min-height: 36px; transition: background .18s, border-color .18s, color .18s, transform .18s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .btn-danger-ghost:hover:not(:disabled) { background: rgba(226,59,74,.16); border-color: rgba(255,122,134,.68); color: #ffa1aa; }
 .btn-danger-ghost:active:not(:disabled) { transform: scale(.96); }
 .btn-danger-ghost:disabled { opacity: .42; cursor: not-allowed; }
@@ -44,7 +44,7 @@ label.f { font-size: 12px; color: #aeb9e1; display: flex; flex-direction: column
   .btn-primary:active, .btn-ghost:active, .btn-danger-ghost:active { transform: none; }
 }
 .muted { color: #aeb9e1; }
-.badge { padding: 3px 11px; border-radius: 9999px; font-size: 11px; font-weight: 600; display: inline-block; }
+.badge { padding: 3px 9px; border-radius: 3px; font-size: 11px; font-weight: 600; display: inline-block; }
 .b-active { background: rgba(0,168,126,.18); color: #34d9ae; }
 .b-warn { background: rgba(240,164,40,.16); color: #f6b23b; }
 .b-failed { background: rgba(226,59,74,.16); color: #ff8590; }
@@ -56,7 +56,7 @@ label.f { font-size: 12px; color: #aeb9e1; display: flex; flex-direction: column
 .b-tiktok { background: rgba(37,244,238,.14); color: #5eead4; }
 /* R-31: pill status global agar konsisten di semua halaman. */
 /* R-03: min-height 30px agar pill cukup terbaca/tappable utk elemen interaktif. */
-.pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; border-radius: 9999px; padding: 4px 12px; border: 1px solid transparent; white-space: nowrap; min-height: 30px; line-height: 20px; box-sizing: border-box; }
+.pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; border-radius: 4px; padding: 4px 12px; border: 1px solid transparent; white-space: nowrap; min-height: 30px; line-height: 20px; box-sizing: border-box; }
 .p-done { color: #4ade80; border-color: rgba(74,222,128,.38); background: rgba(74,222,128,.10); }
 .p-run, .p-warn { color: #fbbf24; border-color: rgba(251,191,36,.38); background: rgba(251,191,36,.10); }
 .p-wait { color: #a6b0bb; border-color: rgba(166,176,187,.35); background: rgba(166,176,187,.09); }
@@ -174,3 +174,55 @@ label.f { font-size: 12px; color: #aeb9e1; display: flex; flex-direction: column
 
 /* Tap target minimum 44px pada layar sentuh (konsisten di semua halaman). */
 @media (max-width: 720px) { .btn-primary, .btn-ghost, .btn-danger-ghost { min-height: 44px; } }
+
+/* Tema Dashdark: kontrol lebih rapat di desktop.
+   Tinggi 36px nyaman dengan tetikus; layar sentuh tetap 44px lewat aturan
+   max-width 720px yang sudah ada di tiap halaman. */
+@media (min-width: 721px) {
+  .tbl td { padding: 12px 14px; }
+}
+/* Preflight Tailwind menghapus border semua input dan reset itu menang atas
+   selektor kita. Kotak centang digambar sendiri: appearance:none, garis lewat
+   box-shadow inset, lalu centang putih sebagai background saat checked. */
+input[type="checkbox"], input[type="radio"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 3px;
+  background-color: #081028;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+  box-shadow: inset 0 0 0 1px #4a5370;
+  cursor: pointer;
+  transition: background-color .15s, box-shadow .15s;
+}
+input[type="checkbox"]:hover, input[type="radio"]:hover {
+  box-shadow: inset 0 0 0 1px #cb3cff;
+}
+input[type="checkbox"]:checked, input[type="radio"]:checked {
+  background-color: #cb3cff;
+  box-shadow: inset 0 0 0 1px #cb3cff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='m9.55 15.15l8.475-8.475q.3-.3.7-.3t.7.3t.3.713t-.3.712l-9.175 9.2q-.3.3-.7.3t-.7-.3L4.55 13q-.3-.3-.288-.712t.313-.713t.713-.3t.712.3z'/%3E%3C/svg%3E");
+}
+input[type="radio"]:checked {
+  background-image: none;
+  border-radius: 50%;
+}
+input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1px #cb3cff, 0 0 0 3px rgba(203, 60, 255, .28);
+}
+input[type="checkbox"]:disabled, input[type="radio"]:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+/* Tema asli memakai padding kartu 24px. Di ponsel itu menyisakan ruang terlalu
+   sempit untuk baris akun dan tabel, jadi 16px di bawah 720px. */
+@media (max-width: 720px) {
+  .card { padding: 16px; }
+}
