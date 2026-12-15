@@ -2,7 +2,7 @@
    Kelas disendirikan (.post-*) supaya tampilan halaman ini tidak bergantung pada
    CSS halaman lain: sebelumnya .acc-hero/.card hanya bergaya setelah halaman Akun
    pernah dibuka, jadi padding kartu berubah dari 22px ke 8px menurut riwayat navigasi. */
-.post-page { --post-muted: #a3adb8; }
+.post-page { --post-muted: #aeb9e1; }
 .post-page .card { border-radius: 18px; padding: 20px 22px; }
 
 /* Hero: tint biru FB menandai platform yang sedang dibuka, sejalan dengan kartu
@@ -26,7 +26,7 @@
 }
 .post-quiet-btn svg { width: 14px; height: 14px; flex-shrink: 0; color: var(--post-muted); }
 .post-quiet-btn:hover { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.24); color: #fff; }
-.post-quiet-btn:focus-visible { outline: none; border-color: #7c82ff; box-shadow: 0 0 0 3px rgba(124,130,255,.24); }
+.post-quiet-btn:focus-visible { outline: none; border-color: #db7bff; box-shadow: 0 0 0 3px rgba(203,60,255,.24); }
 
 /* Baris KPI: empat angka yang benar-benar ditanyakan operator sebelum kirim.
    Satu baris di desktop, dua kolom di ponsel. Bukan dekorasi: tiap angka bisa
@@ -35,13 +35,13 @@
 .post-kpi-card {
   display: flex; align-items: center; gap: 11px; padding: 12px 14px; min-width: 0;
   border: 1px solid rgba(255,255,255,.1); border-radius: 14px;
-  background: linear-gradient(180deg, rgba(255,255,255,.028), rgba(255,255,255,.006)), #15171c;
+  background: linear-gradient(180deg, rgba(255,255,255,.028), rgba(255,255,255,.006)), #0a1330;
 }
 .post-kpi-ic { width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px; display: grid; place-items: center; }
 .post-kpi-ic svg { width: 17px; height: 17px; }
 .post-kpi-ic.is-ok { background: rgba(45,212,167,.13); color: #2dd4a7; }
 .post-kpi-ic.is-wait { background: rgba(251,191,36,.13); color: #fbbf24; }
-.post-kpi-ic.is-done { background: rgba(124,130,255,.15); color: #a5aaff; }
+.post-kpi-ic.is-done { background: rgba(203,60,255,.15); color: #db7bff; }
 .post-kpi-ic.is-bad { background: rgba(226,59,74,.13); color: #ff8590; }
 .post-kpi-body { min-width: 0; }
 .post-kpi-label { margin: 0; font-size: 11.5px; color: var(--post-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -67,26 +67,26 @@
 /* Pemilih akun: daftar centang menggantikan dropdown karena satu kiriman bisa
    ditujukan ke banyak akun. Tinggi daftar dibatasi supaya 40 akun tidak mendorong
    tombol kirim jauh ke bawah; daftarnya sendiri tetap bisa digulir. */
-.post-pick { border: 1px solid rgba(255,255,255,.14); border-radius: 12px; background: rgba(14,16,21,.55); overflow: hidden; }
+.post-pick { border: 1px solid rgba(255,255,255,.14); border-radius: 12px; background: rgba(11,23,57,.55); overflow: hidden; }
 .post-pick-head { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; padding: 2px 6px 2px 14px; border-bottom: 1px solid rgba(255,255,255,.08); }
 .post-pick-count { font-size: 12px; color: var(--post-muted); }
-.post-pick-all { font-family: inherit; background: none; border: 1px solid transparent; color: #a5aaff; font-size: 12.5px; font-weight: 600; border-radius: 8px; padding: 0 12px; min-height: 44px; cursor: pointer; transition: background .15s, border-color .15s; }
-.post-pick-all:hover:not(:disabled) { background: rgba(124,130,255,.12); border-color: rgba(124,130,255,.3); }
+.post-pick-all { font-family: inherit; background: none; border: 1px solid transparent; color: #db7bff; font-size: 12.5px; font-weight: 600; border-radius: 8px; padding: 0 12px; min-height: 44px; cursor: pointer; transition: background .15s, border-color .15s; }
+.post-pick-all:hover:not(:disabled) { background: rgba(203,60,255,.12); border-color: rgba(203,60,255,.3); }
 .post-pick-all:disabled { opacity: .42; cursor: not-allowed; }
-.post-pick-all:focus-visible { outline: none; border-color: #7c82ff; box-shadow: 0 0 0 3px rgba(124,130,255,.25); }
+.post-pick-all:focus-visible { outline: none; border-color: #db7bff; box-shadow: 0 0 0 3px rgba(203,60,255,.25); }
 .post-pick-search { padding: 8px 8px 0; }
 .post-pick-search .inp { min-height: 40px; font-size: 12.5px; }
 .post-pick-empty { margin: 0; padding: 14px 12px; font-size: 12.5px; line-height: 1.5; color: var(--post-muted); }
 .post-pick-list { max-height: 236px; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.2) transparent; }
 .post-pick-row { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 10px; border: 1px solid transparent; border-radius: 9px; font-size: 13px; color: #e6e9ee; cursor: pointer; transition: background .15s, border-color .15s; }
 .post-pick-row:hover { background: rgba(255,255,255,.05); }
-.post-pick-row.on { background: rgba(73,79,223,.16); border-color: rgba(124,130,255,.34); }
-.post-pick-row:focus-within { border-color: #7c82ff; box-shadow: 0 0 0 3px rgba(124,130,255,.22); }
-.post-pick-row input { width: 17px; height: 17px; accent-color: #494fdf; cursor: pointer; flex-shrink: 0; }
+.post-pick-row.on { background: rgba(203,60,255,.16); border-color: rgba(203,60,255,.34); }
+.post-pick-row:focus-within { border-color: #db7bff; box-shadow: 0 0 0 3px rgba(203,60,255,.22); }
+.post-pick-row input { width: 17px; height: 17px; accent-color: #cb3cff; cursor: pointer; flex-shrink: 0; }
 .post-pick-row input:disabled, .post-pick-row:has(input:disabled) { cursor: not-allowed; }
 .post-pick-row:has(input:disabled) { opacity: .6; }
 .post-pick-av { width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 700; color: #cfd6df; background: rgba(255,255,255,.09); }
-.post-pick-row.on .post-pick-av { color: #fff; background: rgba(124,130,255,.32); }
+.post-pick-row.on .post-pick-av { color: #fff; background: rgba(203,60,255,.32); }
 .post-pick-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .composer-box { min-height: 168px; resize: vertical; line-height: 1.6; }
@@ -101,7 +101,7 @@
 .post-ai-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: #fbbf24; }
 .post-ai-dot.is-on { background: #2dd4a7; }
 .post-ai-model { min-width: 0; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.post-ai-link { color: #a5aaff; font-weight: 600; text-decoration: none; padding: 4px 2px; }
+.post-ai-link { color: #db7bff; font-weight: 600; text-decoration: none; padding: 4px 2px; }
 .post-ai-link:hover { text-decoration: underline; }
 .post-ai-row { display: flex; gap: 8px; }
 .post-ai-row .inp { flex: 1; min-width: 0; }
@@ -109,15 +109,15 @@
 
 /* Mode isi: segmented kecil, hanya muncul saat ada lebih dari satu akun. */
 .post-mode-wrap { margin-bottom: 14px; }
-.post-modes { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid rgba(255,255,255,.14); border-radius: 11px; background: rgba(14,16,21,.55); }
+.post-modes { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid rgba(255,255,255,.14); border-radius: 11px; background: rgba(11,23,57,.55); }
 .post-mode { font-family: inherit; border: 1px solid transparent; background: none; color: var(--post-muted); font-size: 12.5px; font-weight: 600; border-radius: 8px; padding: 0 14px; min-height: 38px; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
 .post-mode:hover:not(:disabled) { color: #e6e9ee; background: rgba(255,255,255,.05); }
-.post-mode.on { background: rgba(73,79,223,.24); border-color: rgba(124,130,255,.38); color: #fff; }
-.post-mode:focus-visible { outline: none; border-color: #7c82ff; box-shadow: 0 0 0 3px rgba(124,130,255,.22); }
+.post-mode.on { background: rgba(203,60,255,.24); border-color: rgba(203,60,255,.38); color: #fff; }
+.post-mode:focus-visible { outline: none; border-color: #db7bff; box-shadow: 0 0 0 3px rgba(203,60,255,.22); }
 .post-mode:disabled { opacity: .5; cursor: not-allowed; }
 .post-mode-hint { margin: 8px 0 0; }
 .post-check { display: flex; align-items: center; gap: 9px; margin-top: 10px; min-height: 44px; font-size: 12.5px; color: #d0d5dd; cursor: pointer; }
-.post-check input { width: 16px; height: 16px; accent-color: #494fdf; cursor: pointer; flex-shrink: 0; }
+.post-check input { width: 16px; height: 16px; accent-color: #cb3cff; cursor: pointer; flex-shrink: 0; }
 .post-check input:disabled { cursor: not-allowed; }
 
 /* Variasi per akun: satu kartu per akun, caption bisa diedit, gambar tampil
@@ -127,7 +127,7 @@
 .post-vary-top { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; }
 .post-vary-name { font-size: 13px; font-weight: 600; color: #f5f6f8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .post-vary-state { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: var(--post-muted); }
-.post-vary-state.is-text, .post-vary-state.is-image { color: #a5aaff; }
+.post-vary-state.is-text, .post-vary-state.is-image { color: #db7bff; }
 .post-vary-state.is-ready { color: #2dd4a7; }
 .post-vary-state.is-bad { color: #ff8590; }
 .post-vary-state.is-stop { color: #fbbf24; }
@@ -135,7 +135,7 @@
 .post-vary-foot { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
 .post-vary-thumb { width: 56px; height: 56px; border-radius: 9px; object-fit: cover; border: 1px solid rgba(255,255,255,.14); flex-shrink: 0; }
 .post-vary-thumb.is-empty { display: flex; align-items: center; justify-content: center; font-size: 10.5px; color: var(--post-muted); background: rgba(255,255,255,.04); border-style: dashed; }
-.post-vary-thumb.is-loading { position: relative; overflow: hidden; border-style: solid; border-color: rgba(124,130,255,.42); }
+.post-vary-thumb.is-loading { position: relative; overflow: hidden; border-style: solid; border-color: rgba(203,60,255,.42); }
 .post-vary-thumb.is-loading::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, rgba(143,149,255,.24) 50%, transparent 80%); background-size: 220% 100%; animation: post-shimmer 1.4s linear infinite; }
 .post-vary-meta { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; min-width: 0; }
 .post-vary-note { font-size: 11.5px; line-height: 1.45; color: #ff8590; overflow-wrap: anywhere; }
@@ -154,10 +154,10 @@
   border: 2px solid rgba(255,255,255,.28); border-top-color: #fff;
   animation: post-turn .7s linear infinite;
 }
-.post-vary-thumb .post-spin { width: 18px; height: 18px; border-color: rgba(165,170,255,.35); border-top-color: #a5aaff; }
+.post-vary-thumb .post-spin { width: 18px; height: 18px; border-color: rgba(165,170,255,.35); border-top-color: #db7bff; }
 @keyframes post-turn { to { transform: rotate(1turn); } }
 
-.post-work { margin: 12px 0; padding: 11px 14px 10px; border: 1px solid rgba(124,130,255,.34); border-radius: 12px; background: rgba(73,79,223,.08); }
+.post-work { margin: 12px 0; padding: 11px 14px 10px; border: 1px solid rgba(203,60,255,.34); border-radius: 12px; background: rgba(203,60,255,.08); }
 .post-work.is-wait { border-color: rgba(251,191,36,.34); background: rgba(251,191,36,.06); }
 .post-work-top { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; font-size: 12.5px; color: #e6e9ee; }
 .post-work-label { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
@@ -169,7 +169,7 @@
    dengan aksi sekunder lain, dikecilkan hanya di desktop agar strip tetap satu baris. */
 .post-work-stop { min-height: 34px; padding: 3px 12px; font-size: 12px; }
 .post-work-bar { height: 4px; border-radius: 9999px; overflow: hidden; background: rgba(255,255,255,.12); margin: 10px 0 7px; }
-.post-work-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #494fdf, #8f95ff); }
+.post-work-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #cb3cff, #db7bff); }
 /* Fase caption cuma satu permintaan: sapuan berulang, bukan persentase palsu. */
 .post-work-bar:not(.is-count) i { width: 38%; animation: post-sweep 1.6s cubic-bezier(.4,0,.6,1) infinite; }
 /* Fase gambar punya jumlah akun pasti: lebar naik mengikuti yang sudah selesai. */
@@ -183,8 +183,8 @@
 .post-work-dots i:nth-child(3) { animation-delay: .3s; }
 @keyframes post-dot { 0%, 60%, 100% { opacity: .3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-2px); } }
 
-.post-vary-row.is-busy { border-color: rgba(124,130,255,.38); background: rgba(73,79,223,.06); }
-.post-vary-skel { display: flex; flex-direction: column; gap: 8px; min-height: 70px; padding: 12px; border: 1px dashed rgba(124,130,255,.34); border-radius: 10px; }
+.post-vary-row.is-busy { border-color: rgba(203,60,255,.38); background: rgba(203,60,255,.06); }
+.post-vary-skel { display: flex; flex-direction: column; gap: 8px; min-height: 70px; padding: 12px; border: 1px dashed rgba(203,60,255,.34); border-radius: 10px; }
 .post-vary-skel span { display: block; height: 9px; border-radius: 9999px; background: linear-gradient(90deg, rgba(255,255,255,.07) 20%, rgba(143,149,255,.28) 50%, rgba(255,255,255,.07) 80%); background-size: 240% 100%; animation: post-shimmer 1.4s linear infinite; }
 .post-vary-skel span:nth-child(1) { width: 92%; }
 .post-vary-skel span:nth-child(2) { width: 76%; }
@@ -263,16 +263,16 @@
    Warna hanya menandai status (tunggu, jalan, terkirim, gagal), bukan dekorasi. */
 .post-run { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .post-run-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; padding: 9px 12px; border: 1px solid rgba(255,255,255,.11); border-radius: 11px; font-size: 13px; color: #cbd2da; }
-.post-run-row.is-on { border-color: #494fdf; background: rgba(73,79,223,.1); color: #fff; }
+.post-run-row.is-on { border-color: #cb3cff; background: rgba(203,60,255,.1); color: #fff; }
 .post-run-row.is-ok { border-color: rgba(45,212,167,.4); }
 .post-run-row.is-bad { border-color: rgba(226,59,74,.45); }
 .post-run-mark { text-align: center; font-weight: 700; }
-.is-on .post-run-mark { color: #a5aaff; }
+.is-on .post-run-mark { color: #db7bff; }
 .is-ok .post-run-mark { color: #2dd4a7; }
 .is-bad .post-run-mark { color: #ff8590; }
 .post-run-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .post-run-state { font-size: 11.5px; font-weight: 600; color: var(--post-muted); }
-.is-on .post-run-state { color: #a5aaff; }
+.is-on .post-run-state { color: #db7bff; }
 .is-ok .post-run-state { color: #2dd4a7; }
 .is-bad .post-run-state { color: #ff8590; }
 .post-run-note { grid-column: 2 / -1; font-size: 11.5px; line-height: 1.45; color: #ff9aa4; overflow-wrap: anywhere; }
@@ -358,35 +358,35 @@
 }
 
 /* ===== D visual pass (2026-12-11): permukaan berlapis, dock aksi, data mono.
-   Tidak menambah warna baru: semua memakai token aplikasi (#101014/#16181d/#494fdf). */
-.post-plat { position: relative; display: inline-flex; padding: 4px; border: 1px solid rgba(255,255,255,.16); border-radius: 12px; background: rgba(10,11,15,.6); }
+   Tidak menambah warna baru: semua memakai token aplikasi (#081028/#0b1739/#cb3cff). */
+.post-plat { position: relative; display: inline-flex; padding: 4px; border: 1px solid rgba(255,255,255,.16); border-radius: 12px; background: rgba(8,16,40,.6); }
 .post-plat-slide {
   position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 9px;
-  background: linear-gradient(180deg, rgba(91,97,244,.9), rgba(91,97,244,.68));
-  box-shadow: 0 6px 16px -6px rgba(91,97,244,.7);
+  background: linear-gradient(180deg, rgba(203,60,255,.9), rgba(203,60,255,.68));
+  box-shadow: 0 6px 16px -6px rgba(203,60,255,.7);
   transition: transform .26s cubic-bezier(.22,.61,.36,1);
 }
 .post-plat[data-i="1"] .post-plat-slide { transform: translateX(100%); }
-.post-plat button { position: relative; z-index: 1; font-family: inherit; font-size: 12.5px; min-height: 38px; padding: 0 16px; border: 0; border-radius: 9px; background: transparent; color: #98a2ad; cursor: pointer; transition: color .22s ease; }
+.post-plat button { position: relative; z-index: 1; font-family: inherit; font-size: 12.5px; min-height: 38px; padding: 0 16px; border: 0; border-radius: 9px; background: transparent; color: #aeb9e1; cursor: pointer; transition: color .22s ease; }
 .post-plat button.on { background: transparent; color: #fff; box-shadow: none; }
-.post-plat button:focus-visible { outline: 2px solid #8f95ff; outline-offset: 2px; }
+.post-plat button:focus-visible { outline: 2px solid #db7bff; outline-offset: 2px; }
 
-.post-page .card { background: linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,0)), #16181d; box-shadow: inset 0 1px 0 rgba(255,255,255,.045), 0 18px 36px -30px rgba(0,0,0,.7); }
+.post-page .card { background: linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,0)), #0b1739; box-shadow: inset 0 1px 0 rgba(255,255,255,.045), 0 18px 36px -30px rgba(0,0,0,.7); }
 .post-page .inp, .post-page textarea.inp { background: #0f1116; border-radius: 12px; transition: border-color .18s cubic-bezier(.22,.61,.36,1), box-shadow .18s, background .18s; }
 .post-page .inp:hover { border-color: rgba(255,255,255,.24); }
-.post-page .inp:focus { border-color: rgba(124,130,255,.85); box-shadow: 0 0 0 4px rgba(91,97,244,.18); background: #0d0f14; }
-.post-page .btn-primary { background: linear-gradient(180deg, #666cf6, #4f55ea); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 10px 24px -12px rgba(91,97,244,.75), inset 0 1px 0 rgba(255,255,255,.25); transition: background .18s, transform .14s cubic-bezier(.22,.61,.36,1), box-shadow .18s; }
+.post-page .inp:focus { border-color: rgba(203,60,255,.85); box-shadow: 0 0 0 4px rgba(203,60,255,.18); background: #0d0f14; }
+.post-page .btn-primary { background: linear-gradient(180deg, #666cf6, #4f55ea); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 10px 24px -12px rgba(203,60,255,.75), inset 0 1px 0 rgba(255,255,255,.25); transition: background .18s, transform .14s cubic-bezier(.22,.61,.36,1), box-shadow .18s; }
 .post-page .btn-primary:hover { background: linear-gradient(180deg, #7379ff, #565df3); }
 .post-page .btn-primary:active { transform: scale(.985); }
 .post-page .btn-ghost { border-radius: 11px; transition: background .18s, border-color .18s, transform .14s; }
 .post-page .btn-ghost:active { transform: scale(.985); }
 
-.post-pick { border-radius: 14px; background: rgba(9,10,14,.5); }
+.post-pick { border-radius: 14px; background: rgba(8,16,40,.5); }
 .post-pick-row { border-radius: 10px; min-height: 46px; }
-.post-pick-av { background: linear-gradient(140deg, rgba(73,79,223,.34), rgba(139,92,246,.24)); color: #e7e8ff; }
-.post-pick-row.on .post-pick-av { background: linear-gradient(140deg, rgba(124,130,255,.5), rgba(139,92,246,.35)); color: #fff; }
-.post-modes { border-radius: 12px; background: rgba(9,10,14,.55); }
-.post-mode.on { background: linear-gradient(180deg, rgba(91,97,244,.34), rgba(73,79,223,.24)); color: #fff; }
+.post-pick-av { background: linear-gradient(140deg, rgba(203,60,255,.34), rgba(203,60,255,.24)); color: #e7e8ff; }
+.post-pick-row.on .post-pick-av { background: linear-gradient(140deg, rgba(203,60,255,.5), rgba(203,60,255,.35)); color: #fff; }
+.post-modes { border-radius: 12px; background: rgba(8,16,40,.55); }
+.post-mode.on { background: linear-gradient(180deg, rgba(203,60,255,.34), rgba(203,60,255,.24)); color: #fff; }
 
 .post-count, .post-count-single, .post-autoc-count, .post-work-time { font-family: Consolas, "Courier New", monospace; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
 
@@ -398,7 +398,7 @@
   display: inline-grid; place-items: center;
   font-family: Consolas, "Courier New", monospace; font-size: 10px; font-style: normal;
   letter-spacing: .02em; font-variant-numeric: tabular-nums;
-  color: #c9ccff; background: rgba(73,79,223,.18); border: 1px solid rgba(124,130,255,.3);
+  color: #c9ccff; background: rgba(203,60,255,.18); border: 1px solid rgba(203,60,255,.3);
 }
 /* Meta di kanan label langkah: jawaban singkat "Siap dikirim" atau jumlah akun
    terpilih, supaya operator tidak perlu membaca kartu di bawahnya. */
@@ -437,7 +437,7 @@
     #0e1015;
   border: 1px solid rgba(255,255,255,.12);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.028), 0 1px 2px rgba(0,0,0,.28);
-  caret-color: #8f95ff;
+  caret-color: #db7bff;
   padding: 13px 14px;
   border-radius: 12px;
   transition: border-color .18s cubic-bezier(.22,.61,.36,1), box-shadow .18s cubic-bezier(.22,.61,.36,1), background .18s;
@@ -451,8 +451,8 @@
 .post-page input.inp:focus,
 .post-page select.inp:focus {
   outline: 0;
-  border-color: rgba(124,130,255,.9);
-  box-shadow: 0 0 0 4px rgba(91,97,244,.16), inset 0 1px 0 rgba(255,255,255,.035);
+  border-color: rgba(203,60,255,.9);
+  box-shadow: 0 0 0 4px rgba(203,60,255,.16), inset 0 1px 0 rgba(255,255,255,.035);
   background:
     linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,0) 42%),
     #0c0e13;
@@ -478,15 +478,15 @@
   font-family: Consolas, "Courier New", monospace; font-size: 10.5px; letter-spacing: .02em;
   font-variant-numeric: tabular-nums; color: #8b95a1;
   padding: 2px 2px 2px 14px; border-radius: 4px; pointer-events: none;
-  background: linear-gradient(90deg, rgba(14,16,21,0), rgba(14,16,21,.92) 32%);
+  background: linear-gradient(90deg, rgba(11,23,57,0), rgba(11,23,57,.92) 32%);
 }
 .post-counter.is-near { color: #fbbf24; }
 .post-counter.is-over { color: #ff8590; font-weight: 600; }
 .post-clear {
   position: absolute; top: 8px; right: 8px; width: 26px; height: 26px;
   display: grid; place-items: center; font-size: 15px; line-height: 1;
-  background: rgba(14,16,21,.78); border: 1px solid rgba(255,255,255,.12);
-  border-radius: 7px; color: #98a2ad; cursor: pointer; opacity: 0;
+  background: rgba(11,23,57,.78); border: 1px solid rgba(255,255,255,.12);
+  border-radius: 7px; color: #aeb9e1; cursor: pointer; opacity: 0;
   transition: opacity .15s, color .15s, border-color .15s, background .15s;
 }
 .post-field:hover .post-clear, .post-clear:focus-visible { opacity: 1; }
@@ -500,34 +500,34 @@
 /* Perangkat sentuh: area tekan 44px penuh, tampilan tetap kecil dan tenang. */
 @media (hover: none) {
   .post-clear { top: 0; right: 0; width: 44px; height: 44px; opacity: 1;
-    background: transparent; border: 0; border-radius: 10px; font-size: 17px; color: #98a2ad; }
+    background: transparent; border: 0; border-radius: 10px; font-size: 17px; color: #aeb9e1; }
   .post-clear:active { background: rgba(255,255,255,.06); }
   .post-field:has(.post-clear) textarea.inp { padding-right: 46px; }
 }
 
 /* ===== Fitur baru (2026-12-12): segmen media, chips akun, hasil terakhir, CTA mobile ===== */
-.post-seg { display: inline-flex; gap: 3px; padding: 3px; margin-bottom: 10px; border: 1px solid rgba(255,255,255,.14); border-radius: 10px; background: rgba(9,10,14,.55); }
+.post-seg { display: inline-flex; gap: 3px; padding: 3px; margin-bottom: 10px; border: 1px solid rgba(255,255,255,.14); border-radius: 10px; background: rgba(8,16,40,.55); }
 .post-seg button { font: inherit; font-size: 12px; min-height: 34px; padding: 0 14px; border: 1px solid transparent; border-radius: 7px; background: none; color: var(--post-muted); cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
 .post-seg button:hover { color: #e6e9ee; background: rgba(255,255,255,.05); }
-.post-seg button.on { background: rgba(73,79,223,.24); border-color: rgba(124,130,255,.38); color: #fff; }
+.post-seg button.on { background: rgba(203,60,255,.24); border-color: rgba(203,60,255,.38); color: #fff; }
 .post-media-hint { margin: 8px 0 0; }
 
 .post-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
-.post-chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 6px 5px 5px; border: 1px solid rgba(124,130,255,.4); border-radius: 999px; background: rgba(73,79,223,.16); font-size: 12px; color: #dfe1ff; transition: border-color .18s, background .18s; }
-.post-chip:hover { border-color: rgba(124,130,255,.6); background: rgba(73,79,223,.24); }
+.post-chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 6px 5px 5px; border: 1px solid rgba(203,60,255,.4); border-radius: 999px; background: rgba(203,60,255,.16); font-size: 12px; color: #dfe1ff; transition: border-color .18s, background .18s; }
+.post-chip:hover { border-color: rgba(203,60,255,.6); background: rgba(203,60,255,.24); }
 .post-chip .post-pick-av { width: 22px; height: 22px; font-size: 10px; }
 .post-chip-name { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .post-chip-x { width: 18px; height: 18px; border-radius: 50%; border: 0; background: rgba(255,255,255,.12); color: #cfd4ec; cursor: pointer; display: grid; place-items: center; font-size: 12px; line-height: 1; transition: background .15s, color .15s; }
 .post-chip-x:hover { background: rgba(255,255,255,.24); color: #fff; }
-.post-chip-x:focus-visible { outline: 2px solid #8f95ff; outline-offset: 1px; }
-.post-chips-edit { font: inherit; font-size: 12px; min-height: 34px; color: #a5aaff; background: none; border: 1px dashed rgba(124,130,255,.4); border-radius: 999px; padding: 5px 12px; cursor: pointer; transition: background .15s, border-color .15s; }
-.post-chips-edit:hover { background: rgba(124,130,255,.1); border-color: rgba(124,130,255,.6); }
-.post-chips-edit:focus-visible { outline: 2px solid #8f95ff; outline-offset: 1px; }
+.post-chip-x:focus-visible { outline: 2px solid #db7bff; outline-offset: 1px; }
+.post-chips-edit { font: inherit; font-size: 12px; min-height: 34px; color: #db7bff; background: none; border: 1px dashed rgba(203,60,255,.4); border-radius: 999px; padding: 5px 12px; cursor: pointer; transition: background .15s, border-color .15s; }
+.post-chips-edit:hover { background: rgba(203,60,255,.1); border-color: rgba(203,60,255,.6); }
+.post-chips-edit:focus-visible { outline: 2px solid #db7bff; outline-offset: 1px; }
 .post-pick-actions { display: flex; gap: 4px; align-items: center; }
 
 .post-vary-actions { display: flex; justify-content: flex-end; margin: 8px 0 2px; }
 .post-vary-copy { min-height: 34px; font-size: 12px; }
-.post-last .post-last-details summary { cursor: pointer; font-size: 12px; color: #a5aaff; margin-top: 4px; }
+.post-last .post-last-details summary { cursor: pointer; font-size: 12px; color: #db7bff; margin-top: 4px; }
 .post-last .post-run { margin-top: 8px; }
 .ig-media.ig-empty { aspect-ratio: auto; min-height: 170px; }
 
@@ -538,7 +538,7 @@
     display: flex; flex-direction: column; gap: 8px;
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
     padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
-    background: rgba(18,20,26,.94); backdrop-filter: blur(12px);
+    background: rgba(11,23,57,.94); backdrop-filter: blur(12px);
     border-top: 1px solid rgba(255,255,255,.12);
     box-shadow: 0 -10px 30px -18px rgba(0,0,0,.8);
   }

@@ -60,7 +60,7 @@
 
 /* Kolom pilih: checkbox di header dan tiap baris. */
 .gnb-sel { width: 36px; text-align: center; }
-.gnb-sel input { width: 16px; height: 16px; accent-color: #494fdf; cursor: pointer; }
+.gnb-sel input { width: 16px; height: 16px; accent-color: #cb3cff; cursor: pointer; }
 
 /* Dua tombol kanan hero (Ekspor CSV + Muat ulang). */
 .gnb-actions { display: flex; gap: 8px; }
@@ -84,7 +84,7 @@
   cursor: pointer;
 }
 .gnb-chip:hover { border-color: rgba(255, 255, 255, .3); }
-.gnb-chip.on { border-color: #494fdf; background: rgba(73, 79, 223, .16); color: #e8eaee; }
+.gnb-chip.on { border-color: #cb3cff; background: rgba(73, 79, 223, .16); color: #e8eaee; }
 .gnb-chipdot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 
 /* Baris aksi massal di bawah toolbar, hanya saat ada pilihan. */

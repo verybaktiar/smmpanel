@@ -4,9 +4,9 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
-  // Tailwind hanya dipakai halaman percobaan (trial.html). Plugin dipasang di sini
-  // supaya berkas .css yang meng-@import tailwindcss ikut dikompilasi; halaman
-  // utama tidak mengimpornya, jadi preflight tidak menyentuh 30 halaman lama.
+  // Tema Hummingbird dipakai seluruh app. Aturan Hummingbird hidup di @layer,
+  // sedangkan CSS halaman lama unlayered: unlayered menang, jadi halaman yang
+  // belum dimigrasikan tetap tampil seperti sebelumnya.
   plugins: [react(), tailwindcss()],
   server: {
     port: 5175,
@@ -16,16 +16,6 @@ export default defineConfig({
       '/config.js': 'http://localhost:3000',
       '/config.json': 'http://localhost:3000',
       '/farm': 'http://localhost:3000',
-    },
-  },
-  build: {
-    rollupOptions: {
-      input: {
-        // Entry utama tetap satu-satunya yang dibuka pengguna.
-        main: 'index.html',
-        // Halaman percobaan tema; dibuka manual di /trial.html.
-        trial: 'trial.html',
-      },
     },
   },
 })

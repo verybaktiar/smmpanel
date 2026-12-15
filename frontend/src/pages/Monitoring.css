@@ -45,7 +45,7 @@
 .eng-chart.range-90 .eng-b { width: 82%; max-width: 7px; }
 .eng-chart.range-90 .eng-bars { gap: 0; }
 .eng-chart.range-90 .eng-col { gap: 2px; }
-.eng-b.comment { background: #494fdf; }
+.eng-b.comment { background: #cb3cff; }
 .eng-b.dm { background: #e61e49; }
 .eng-b.story { background: #00a87e; }
 .eng-day { font-size: 9.5px; color: #6d7680; white-space: nowrap; }
@@ -53,4 +53,4 @@
 .eng-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; }
 .eng-tooltip { position: relative; }
 .eng-col:hover .eng-tip { opacity: 1; }
-.eng-tip { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #191c1f; border: 1px solid rgba(255,255,255,.15); border-radius: 8px; padding: 6px 9px; font-size: 11px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s; z-index: 2; color: #fff; }
+.eng-tip { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #0b1739; border: 1px solid rgba(255,255,255,.15); border-radius: 8px; padding: 6px 9px; font-size: 11px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s; z-index: 2; color: #fff; }

@@ -4,7 +4,7 @@
 .quick a { background: rgba(244,244,244,.07); border: 1px solid rgba(255,255,255,.09); color: #f4f4f4; border-radius: 9999px; padding: 9px 18px; font-size: 13px; font-weight: 600; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
 .quick a.q-fb:hover { background: rgba(24,119,242,.25); border-color: #1877F2; }
 .stat .num.ok { color: #2dd4a7; }
-.stat-hero { border-color: rgba(73,79,223,.5); background: linear-gradient(180deg, rgba(73,79,223,.12), rgba(255,255,255,.015)); }
+.stat-hero { border-color: rgba(203,60,255,.5); background: linear-gradient(180deg, rgba(203,60,255,.12), rgba(255,255,255,.015)); }
 .queue-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
 .queue-head h3 { margin: 0; }
 .fb-accounts-card { padding: 22px; }
@@ -25,7 +25,7 @@
 .fb-eyebrow { color: #5ea1ff; }
 .hero-num { text-align: center; flex-shrink: 0; background: rgba(24,119,242,.14); border: 1px solid rgba(24,119,242,.4); border-radius: 20px; padding: 14px 26px; }
 .hero-num span { display: block; font-size: 40px; font-weight: 650; color: #5ea1ff; }
-.hero-num small { color: #8d969e; font-size: 12px; }
+.hero-num small { color: #aeb9e1; font-size: 12px; }
 /* Segmented control: satu pilihan terlihat, bukan dropdown tersembunyi. */
 .seg { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
 .seg button { background: rgba(244,244,244,.06); border: 1px solid rgba(255,255,255,.09); color: #c9c9cd; border-radius: 9999px; padding: 8px 18px; font-size: 12.5px; font-weight: 600; cursor: pointer; min-height: 44px; }
@@ -47,7 +47,7 @@
 }
 .acc-cell { display: flex; align-items: center; gap: 10px; }
 .acc-avatar { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; color: #fff; flex-shrink: 0; }
-.acc-name { font-weight: 600; } .acc-email { font-size: 11.5px; color: #8d969e; margin-top: 1px; }
+.acc-name { font-weight: 600; } .acc-email { font-size: 11.5px; color: #aeb9e1; margin-top: 1px; }
 tr.row-dead { opacity: .55; } tr.row-dead:hover { opacity: .9; }
 
 /* ---- Animasi proses buka (kinetics status-pill, spring param dipertahankan) ---- */
@@ -76,7 +76,7 @@ tr.row-dead { opacity: .55; } tr.row-dead:hover { opacity: .9; }
 .chr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 22px; }
 .chr-grid > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .chr-grid .chr-span2 { grid-column: span 2; }
-.chr-k { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: #8d969e; }
+.chr-k { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: #aeb9e1; }
 .chr-v { font-size: 13px; color: #e8e8ea; overflow-wrap: anywhere; }
 .chr-v.chr-mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
 @media (max-width: 720px) { .chr-grid { grid-template-columns: 1fr; } .chr-grid .chr-span2 { grid-column: span 1; } }

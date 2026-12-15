@@ -1,16 +1,16 @@
 /* Reading this as: dashboard operasional untuk pengelola akun sosial, dengan bahasa visual SMM AutoPost yang tegas dan hangat, dial ENERGY 2 / RHYTHM 2 / MOTION 2. Hero membuka konteks; status platform memakai warna miliknya; reveal sekali saat terlihat membantu orientasi tanpa menjadi loop. */
-/* Sistem warna (R-29): ungu #494fdf = primer/aksi; teal-amber-merah = status ok/warn/bad;
+/* Sistem warna (R-29): ungu #cb3cff = primer/aksi; teal-amber-merah = status ok/warn/bad;
    biru-pink-cyan = identitas brand platform. Peran tidak dicampur; tipe status baru ikut kelompok yang ada. */
 /* Dashboard pilot: gelap tegas + identitas platform */
 .dash { margin: 0 auto; padding: 28px 24px 60px; color: #fff; animation: rise .45s ease; width: 100%; }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
 .dash-hero { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
 .dash-hero h1 { font-size: 34px; font-weight: 650; letter-spacing: -.6px; margin: 0; color: #f5f6f8; }
-.dash-hero p { color: #8d969e; margin: 4px 0 0; font-size: 14px; }
-.eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #a5aaff; margin-bottom: 4px; }
+.dash-hero p { color: #aeb9e1; margin: 4px 0 0; font-size: 14px; }
+.eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #db7bff; margin-bottom: 4px; }
 /* Aksi cepat */
 /* R-31: hero band gradien menandai kepala halaman sekaligus wadah sapaan, ringkasan, dan aksi. */
-.hero-top { background: linear-gradient(120deg, rgba(73,79,223,.16), rgba(221,42,123,.07) 55%, transparent), rgba(255,255,255,.02);
+.hero-top { background: linear-gradient(120deg, rgba(203,60,255,.16), rgba(221,42,123,.07) 55%, transparent), rgba(255,255,255,.02);
   border: 1px solid rgba(255,255,255,.09); border-radius: 20px; padding: 22px 24px; margin-bottom: 16px;
   display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 /* Satu kalimat status: hijau = normal, kuning = perlu tindakan, merah = API mati,
@@ -20,26 +20,26 @@
 .hero-verdict.ok { color: #8fe3c4; } .hero-verdict.ok i.dot { background: #00a87e; }
 .hero-verdict.warn { color: #fbbf24; } .hero-verdict.warn i.dot { background: #ec7e00; }
 .hero-verdict.bad { color: #ff8590; } .hero-verdict.bad i.dot { background: #e23b4a; }
-.hero-verdict.idle { color: #8d969e; } .hero-verdict.idle i.dot { background: #8d969e; }
+.hero-verdict.idle { color: #aeb9e1; } .hero-verdict.idle i.dot { background: #aeb9e1; }
 .quick { display: flex; gap: 8px; flex-wrap: wrap; }
 .quick a svg { vertical-align: -2px; margin-right: 7px; }
 .quick a.q-fb svg { color: #5ea1ff; } .quick a.q-ig svg { color: #f06292; }
 .live-pill { background: rgba(0,168,126,.12); border: 1px solid rgba(0,168,126,.35); border-radius: 9999px; padding: 7px 14px; flex-shrink: 0; }
-.live-age { color: #8d969e; font-weight: 500; letter-spacing: 0; font-size: 11px; }
+.live-age { color: #aeb9e1; font-weight: 500; letter-spacing: 0; font-size: 11px; }
 .quick a { background: rgba(244,244,244,.07); border: 1px solid rgba(255,255,255,.09); color: #f4f4f4; border-radius: 9999px; padding: 9px 18px; font-size: 13px; font-weight: 600; text-decoration: none; transition: .18s; }
-.quick a:hover { background: #494fdf; border-color: #494fdf; transform: translateY(-1px); }
+.quick a:hover { background: #cb3cff; border-color: #cb3cff; transform: translateY(-1px); }
 .quick a.q-fb:hover { background: rgba(24,119,242,.25); border-color: #1877F2; }
 .quick a.q-ig:hover { background: rgba(221,42,123,.22); border-color: #DD2A7B; }
 .dot-live { width: 9px; height: 9px; border-radius: 50%; background: #00a87e; }
 /* D6: LIVE cukup di feed; hero hanya menampilkan umur data. */
-.dash-updated { font-size: 12px; color: #8d969e; white-space: nowrap; flex-shrink: 0; }
+.dash-updated { font-size: 12px; color: #aeb9e1; white-space: nowrap; flex-shrink: 0; }
 .dash-error { background: rgba(226,59,74,.12); border: 1px solid #e23b4a; border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; }
 /* .loading pindah ke ui.css (R-27, global). */
 .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
 .stat { background: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.015)); border: 1px solid rgba(255,255,255,.09); border-radius: 20px; padding: 18px; }
 .stat .num { font-size: 30px; font-weight: 600; }
 .stat .num.ok { color: #2dd4a7; } .stat .num.bad { color: #ff7a86; } .stat .num.warn { color: #fbbf24; }
-.stat .lbl { color: #8d969e; font-size: 12px; margin-top: 3px; }
+.stat .lbl { color: #aeb9e1; font-size: 12px; margin-top: 3px; }
 .plat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
 .card { background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.012)); border: 1px solid rgba(255,255,255,.09); border-radius: 20px; padding: 20px; }
 .plat-fb { border-top: 3px solid #1877F2; background: linear-gradient(165deg, rgba(24,119,242,.20), rgba(24,119,242,.03) 55%, rgba(255,255,255,.012)); }
@@ -51,7 +51,7 @@
 .plat-fb .plat-ic { background: rgba(24,119,242,.2); color: #5ea1ff; }
 .plat-ig .plat-ic { background: rgba(221,42,123,.18); color: #f06292; }
 .plat-tt .plat-ic { background: rgba(37,244,238,.12); color: #25F4EE; }
-.plat-num { font-size: 28px; font-weight: 600; } .plat-num span { color: #8d969e; font-size: 18px; }
+.plat-num { font-size: 28px; font-weight: 600; } .plat-num span { color: #aeb9e1; font-size: 18px; }
 /* D7: bar 7px + track lebih terang supaya status rendah tetap terbaca, bukan hilang di kartu. */
 .plat-bar { height: 7px; background: rgba(255,255,255,.12); border-radius: 9999px; margin: 10px 0 8px; overflow: hidden; }
 .plat-bar > div { height: 100%; border-radius: 9999px; transition: width 1s ease; }
@@ -61,12 +61,12 @@
 /* Tren 7 hari: bar supel, hari kosong tetap digambar pendek (bukan hilang) supaya ritme hari terbaca. */
 .trend { display: flex; gap: 8px; align-items: flex-end; margin-top: 12px; }
 .trend-day { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; }
-.trend-bar { width: 100%; max-width: 44px; background: linear-gradient(180deg, rgba(73,79,223,.95), rgba(73,79,223,.45)); border-radius: 6px 6px 2px 2px; }
+.trend-bar { width: 100%; max-width: 44px; background: linear-gradient(180deg, rgba(203,60,255,.95), rgba(203,60,255,.45)); border-radius: 6px 6px 2px 2px; }
 .trend-num { font-size: 11px; color: #c9cdd4; font-weight: 600; }
 /* Hari tanpa aktivitas: angka 0 dan garis dasar netral, bukan sliver ungu yang terbaca rusak. */
 .trend-num.zero { color: #6f7883; font-weight: 500; }
 .trend-bar.is-zero { background: rgba(255,255,255,.10); }
-.trend-lbl { font-size: 11px; color: #8d969e; }
+.trend-lbl { font-size: 11px; color: #aeb9e1; }
 /* R-31: kartu platform adalah link satu-klik ke halaman platformnya (bukan kartu pasif),
    sehingga perbandingan akun langsung berujung aksi. */
 .plat-card { text-decoration: none; color: inherit; display: block; animation: rise .5s ease backwards; transition: transform .18s, box-shadow .18s; }
@@ -79,17 +79,17 @@
 .stat-link { color: inherit; text-decoration: none; }
 .stat-link:hover .lbl { text-decoration: underline; }
 /* R-14: Akun Aktif adalah metrik operasi utama, border aksen menandainya. Error merah hanya saat > 0. */
-.stat-hero { border-color: rgba(73,79,223,.5); background: linear-gradient(180deg, rgba(73,79,223,.12), rgba(255,255,255,.015)); }
+.stat-hero { border-color: rgba(203,60,255,.5); background: linear-gradient(180deg, rgba(203,60,255,.12), rgba(255,255,255,.015)); }
 .stat-alert { border-color: rgba(226,59,74,.45); }
 /* Feed aktivitas */
 .logs { list-style: none; margin: 0; padding: 0; font-size: 13px; line-height: 2; }
 .logs .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 9px; vertical-align: 1px; }
 .dot.ok { background: #00a87e; }
 .dot.warn { background: #ec7e00; } .dot.bad { background: #e23b4a; }
-.feed-status { color: #8d969e; margin-left: 6px; }
+.feed-status { color: #aeb9e1; margin-left: 6px; }
 /* R-19: sorot 3 dtk pada aktivitas yang baru masuk agar mata menangkap kejadian. */
 .logs li.fresh { animation: fresh 3s ease; border-radius: 8px; }
-@keyframes fresh { 0% { background: rgba(73,79,223,.30); } 100% { background: transparent; } }
+@keyframes fresh { 0% { background: rgba(203,60,255,.30); } 100% { background: transparent; } }
 .logs .badge { margin-left: 8px; }
 .feed-time { color: #9aa0aa; margin-left: 8px; font-size: 12px; }
 /* R-31: antrean bergaya timeline agar waktu jadi fokus utama, bukan teks. Ikon kalender-jam SVG, bukan emoji. */
@@ -97,18 +97,18 @@
 .queue-head h3 { margin: 0; }
 .queue-count { font-size: 11px; font-weight: 600; background: rgba(236,126,0,.15); color: #fbbf24; border-radius: 9999px; padding: 3px 11px; }
 .queue-empty { text-align: center; padding: 12px 10px 8px; }
-.queue-ic { width: 34px; height: 34px; stroke: #494fdf; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 6px; }
+.queue-ic { width: 34px; height: 34px; stroke: #cb3cff; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 6px; }
 .queue-empty b { display: block; font-size: 14px; margin-bottom: 4px; }
-.queue-empty p { color: #8d969e; font-size: 12.5px; margin: 0 0 14px; }
+.queue-empty p { color: #aeb9e1; font-size: 12.5px; margin: 0 0 14px; }
 /* R-03: min-height 44px agar memenuhi tap target; inline-flex menjaga teks tetap di tengah. */
-.btn-go { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; background: #494fdf; color: #fff; text-decoration: none; border-radius: 9999px; padding: 10px 24px; font-size: 13px; font-weight: 600; }
+.btn-go { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; background: #cb3cff; color: #fff; text-decoration: none; border-radius: 9999px; padding: 10px 24px; font-size: 13px; font-weight: 600; }
 .btn-go:hover { opacity: .88; }
 .queue-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; }
 .queue-list li { display: flex; align-items: center; gap: 12px; padding: 11px 4px; border-bottom: 1px solid rgba(255,255,255,.05); font-size: 13px; }
 .queue-list li:last-child { border-bottom: none; }
 .time-chip { flex-shrink: 0; font-size: 11px; font-weight: 600; color: #fbbf24; background: rgba(236,126,0,.12); border-radius: 8px; padding: 5px 10px; min-width: 86px; text-align: center; }
 .queue-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.queue-main span { color: #8d969e; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.queue-main span { color: #aeb9e1; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* R-31: status sistem bergaya baris berlabel agar nilai (pill) sejajar kanan dan mudah dipindai. */
 .sys2 { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; }
 .sys2 li { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid rgba(255,255,255,.05); font-size: 13px; }
@@ -118,8 +118,8 @@
 .sys2 li.has-link { padding: 0; }
 .sys-link { display: flex; align-items: center; gap: 12px; flex: 1; min-height: 44px; padding: 10px 4px; box-sizing: border-box; color: inherit; text-decoration: none; border-radius: 8px; }
 .sys-link:hover .sys-label { color: #fff; }
-.sys-link:focus-visible { outline: 2px solid #a5aaff; outline-offset: 2px; }
-.sys-ic { width: 30px; height: 30px; border-radius: 9px; background: rgba(255,255,255,.05); display: inline-flex; align-items: center; justify-content: center; color: #a5aaff; font-size: 14px; flex-shrink: 0; }
+.sys-link:focus-visible { outline: 2px solid #db7bff; outline-offset: 2px; }
+.sys-ic { width: 30px; height: 30px; border-radius: 9px; background: rgba(255,255,255,.05); display: inline-flex; align-items: center; justify-content: center; color: #db7bff; font-size: 14px; flex-shrink: 0; }
 .sys-label { flex: 1; }
 .dot-live.sm { width: 7px; height: 7px; display: inline-block; border-radius: 50%; background: #00a87e; margin-right: 5px; vertical-align: 1px; }
 .live-count { background: rgba(0,168,126,.14); color: #2dd4a7; }
@@ -129,22 +129,22 @@
 .feed-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; row-gap: 2px; }
 .feed-row b { min-width: 110px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .feed-row .feed-time { margin-left: auto; white-space: nowrap; }
-.plat-sub { color: #8d969e; font-size: 12px; margin-top: 2px; }
+.plat-sub { color: #aeb9e1; font-size: 12px; margin-top: 2px; }
 .plat-sub.warn { color: #fbbf24; }
 /* D3: kartu platform tanpa akun jadi empty state dengan CTA, bukan bar kosong. */
-.plat-empty { color: #8d969e; font-size: 13px; line-height: 1.6; }
+.plat-empty { color: #aeb9e1; font-size: 13px; line-height: 1.6; }
 .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .dash-grid h3 { margin: 0 0 12px; font-size: 16px; }
 .sys, .logs { list-style: none; margin: 0; padding: 0; font-size: 13px; line-height: 2; }
 .sys .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; }
 .sys .dot.ok { background: #00a87e; } .sys .dot.warn { background: #ec7e00; }
-.logs span { color: #9aa0aa; } .muted { color: #8d969e; }
+.logs span { color: #9aa0aa; } .muted { color: #aeb9e1; }
 .activity-empty { display: flex; align-items: center; gap: 12px; min-height: 64px; margin-top: 8px; padding: 12px 14px; border: 1px solid rgba(255,255,255,.07); border-radius: 12px; background: rgba(255,255,255,.018); }
-.activity-empty-icon { width: 28px; height: 28px; flex: 0 0 28px; fill: none; stroke: #a5aaff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.activity-empty-icon { width: 28px; height: 28px; flex: 0 0 28px; fill: none; stroke: #db7bff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .activity-empty-copy { flex: 1; min-width: 0; margin: 0; color: #aeb4be; font-size: 13px; line-height: 1.5; }
 .activity-history-link { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; flex: 0 0 auto; padding: 0 12px; border: 1px solid rgba(165,170,255,.26); border-radius: 9px; color: #c3c7ff; font-size: 12px; font-weight: 600; text-decoration: none; transition: background-color .18s ease, border-color .18s ease; }
-.activity-history-link:hover { background: rgba(73,79,223,.16); border-color: rgba(165,170,255,.48); }
-.activity-history-link:focus-visible { outline: 2px solid #a5aaff; outline-offset: 2px; }
+.activity-history-link:hover { background: rgba(203,60,255,.16); border-color: rgba(165,170,255,.48); }
+.activity-history-link:focus-visible { outline: 2px solid #db7bff; outline-offset: 2px; }
 @media (max-width: 720px) {
   .dash { padding: 18px 12px 40px; }
   .hero-top { padding: 18px; flex-wrap: wrap; gap: 10px; }
@@ -203,13 +203,13 @@
 .stat::after { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; content: ''; background: linear-gradient(135deg, rgba(255,255,255,.035), transparent 48%); }
 .stat:hover { border-color: rgba(190,181,255,.22); }
 .stat-hero { box-shadow: inset 0 1px rgba(255,255,255,.07); }
-.stat-hero:hover { box-shadow: inset 0 1px rgba(255,255,255,.1), 0 8px 24px rgba(73,79,223,.12); }
+.stat-hero:hover { box-shadow: inset 0 1px rgba(255,255,255,.1), 0 8px 24px rgba(203,60,255,.12); }
 .plat-card { border-top-width: 2px; border-right-color: var(--dash-line); border-bottom-color: var(--dash-line); border-left-color: var(--dash-line); }
 .plat-fb.plat-card { --plat-rgb: 24,119,242; }
 .plat-ig.plat-card { --plat-rgb: 221,42,123; box-shadow: none; }
 .plat-tt.plat-card { --plat-rgb: 37,200,194; }
 .plat-card:hover,.plat-card:focus-visible { transform: translateY(-3px); border-right-color: rgba(var(--plat-rgb),.32); border-bottom-color: rgba(var(--plat-rgb),.32); border-left-color: rgba(var(--plat-rgb),.32); box-shadow: 0 10px 24px rgba(var(--plat-rgb),.09); }
-.plat-card:focus-visible,.stat-link:focus-visible,.quick a:focus-visible,.btn-go:focus-visible { outline: 2px solid #a5aaff; outline-offset: 3px; }
+.plat-card:focus-visible,.stat-link:focus-visible,.quick a:focus-visible,.btn-go:focus-visible { outline: 2px solid #db7bff; outline-offset: 3px; }
 /* min-height 190px menjaga kartu tren setinggi grafiknya supaya grid tidak melompat
    saat data tiba. Tanpa data, ruang itu jadi lubang kosong: .is-flat melepasnya. */
 .trend-card { min-height: 190px; }

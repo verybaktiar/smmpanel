@@ -7,7 +7,7 @@
 .row-appr { background: rgba(251,191,36,.05); }
 .row-appr:hover { background: rgba(251,191,36,.09); }
 .mon-bar { height: 6px; border-radius: 9999px; background: rgba(255,255,255,.07); overflow: hidden; }
-.mon-bar > div { height: 100%; border-radius: 9999px; background: linear-gradient(90deg, #494fdf, #e61e49); transition: width .4s; }
+.mon-bar > div { height: 100%; border-radius: 9999px; background: linear-gradient(90deg, #cb3cff, #e61e49); transition: width .4s; }
 .farm-msg { font-size: 13px; margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; }
 .farm-msg.ok { color: #4ade80; background: rgba(74,222,128,.08); border: 1px solid rgba(74,222,128,.3); }
 .farm-msg.bad { color: #ff7a86; background: rgba(226,59,74,.08); border: 1px solid rgba(226,59,74,.35); }

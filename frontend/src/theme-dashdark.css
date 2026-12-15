@@ -6,7 +6,11 @@
    Cara kerja: Hummingbird punya palet dan aturan komponennya sendiri, dibaca dari
    variabel CSS. File ini menimpa variabel itu dengan angka dari desain Dashdark,
    sehingga .btn, .card, .form-control, .table, .badge ikut berubah tanpa
-   menyentuh komponennya. Semua nilai di bawah diambil apa adanya dari tema asli. */
+   menyentuh komponennya. Semua nilai di bawah diambil apa adanya dari tema asli.
+
+   Gelombang 1: tema dipasang untuk seluruh app. CSS halaman lama unlayered
+   sehingga tetap menang atas kelas Hummingbird; migrasi halaman berjalan satu
+   per satu tanpa mematahkan yang belum giliran. */
 @import 'tailwindcss';
 @import '@hummingbirdui/hummingbird';
 

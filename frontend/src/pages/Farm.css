@@ -78,7 +78,7 @@
 .farm-job-note { font-size: 12.5px; line-height: 1.5; color: #d6dae0; word-break: break-word; }
 .farm-stop-btn { min-height: 36px; padding: 6px 14px; }
 .farm-progress { height: 6px; border-radius: 9999px; background: rgba(255,255,255,.09); overflow: hidden; }
-.farm-progress i { display: block; height: 100%; border-radius: 9999px; background: linear-gradient(90deg, #494fdf, #34d9ae); transition: width .3s; }
+.farm-progress i { display: block; height: 100%; border-radius: 9999px; background: linear-gradient(90deg, #cb3cff, #34d9ae); transition: width .3s; }
 .farm-job-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.08); }
 .farm-input-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .farm-input-group .inp { flex: 1; min-width: 130px; }
@@ -94,25 +94,25 @@
 @keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
 @keyframes actbar { 0% { transform: translateX(-100%); } 55% { transform: translateX(250%); } 100% { transform: translateX(250%); } }
 @keyframes actpop { 0% { opacity: 0; transform: translateY(14px) scale(.96); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
-@keyframes actglow { 0%, 100% { box-shadow: 0 8px 32px rgba(0,0,0,.45), 0 0 0 1px rgba(73,79,223,.35); } 50% { box-shadow: 0 8px 32px rgba(0,0,0,.45), 0 0 0 1px rgba(73,79,223,.75); } }
+@keyframes actglow { 0%, 100% { box-shadow: 0 8px 32px rgba(0,0,0,.45), 0 0 0 1px rgba(203,60,255,.35); } 50% { box-shadow: 0 8px 32px rgba(0,0,0,.45), 0 0 0 1px rgba(203,60,255,.75); } }
 .btn-spin { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: -2px; }
 .act-float {
   position: fixed; right: 24px; bottom: 24px; z-index: 90; width: 340px;
-  background: linear-gradient(160deg, #1d2027, #171a1f); border: 1px solid rgba(73,79,223,.35);
+  background: linear-gradient(160deg, #1d2027, #171a1f); border: 1px solid rgba(203,60,255,.35);
   border-radius: 16px; padding: 14px 16px; animation: actpop .35s cubic-bezier(.21,1.02,.73,1) both, actglow 2.2s ease-in-out infinite;
 }
 .act-float.ok { border-color: rgba(45,212,167,.5); animation: actpop .35s cubic-bezier(.21,1.02,.73,1) both; }
 .act-float.err { border-color: rgba(255,122,134,.5); animation: actpop .35s cubic-bezier(.21,1.02,.73,1) both; }
 .act-float-head { display: flex; gap: 12px; align-items: flex-start; }
-.act-orb { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; background: rgba(73,79,223,.18); color: #8f97ff; border: 1px solid rgba(73,79,223,.4); }
+.act-orb { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; background: rgba(203,60,255,.18); color: #8f97ff; border: 1px solid rgba(203,60,255,.4); }
 .act-float.ok .act-orb { background: rgba(45,212,167,.15); color: #2dd4a7; border-color: rgba(45,212,167,.4); }
 .act-float.err .act-orb { background: rgba(226,59,74,.15); color: #ff7a86; border-color: rgba(226,59,74,.4); }
 .act-spinner { width: 16px; height: 16px; border: 2.5px solid rgba(143,151,255,.25); border-top-color: #8f97ff; border-radius: 50%; animation: spin .8s linear infinite; }
 .act-title { font-weight: 700; font-size: 13px; color: #fff; }
-.act-sub { font-size: 11.5px; color: #8d969e; margin-top: 2px; }
+.act-sub { font-size: 11.5px; color: #aeb9e1; margin-top: 2px; }
 /* .act-close pindah ke ui.css (konsolidasi duplikat dengan Accounts.css). */
 .act-bar { margin-top: 12px; height: 4px; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,.07); position: relative; }
-.act-bar span { position: absolute; left: 0; top: 0; width: 40%; height: 100%; border-radius: 4px; background: linear-gradient(90deg, transparent, #494fdf, #8f97ff, #494fdf, transparent); animation: actbar 1.6s ease-in-out infinite; }
+.act-bar span { position: absolute; left: 0; top: 0; width: 40%; height: 100%; border-radius: 4px; background: linear-gradient(90deg, transparent, #cb3cff, #8f97ff, #cb3cff, transparent); animation: actbar 1.6s ease-in-out infinite; }
 .act-log { margin-top: 10px; font-size: 11px; color: #a8b0b8; font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; background: rgba(0,0,0,.25); border-radius: 10px; padding: 8px 10px; white-space: pre-wrap; word-break: break-word; max-height: 54px; overflow: hidden; }
 .act-log.tall { max-height: 84px; overflow: auto; }
 .act-float.ok .act-log { color: #9fe8d2; }
@@ -125,7 +125,7 @@
 .farm-hyg-log .bad { color: #ff7a86; }
 
 .farm-mirror { display: flex; gap: 8px; align-items: center; font-size: 13px; color: #c9c9cd; border: 1px solid rgba(255,255,255,.12); border-radius: 9999px; padding: 8px 16px; cursor: pointer; white-space: nowrap; }
-.farm-mirror input { accent-color: #494fdf; width: 15px; height: 15px; }
+.farm-mirror input { accent-color: #cb3cff; width: 15px; height: 15px; }
 .farm-msg { font-size: 13px; margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; }
 .farm-msg.ok { color: #4ade80; background: rgba(74,222,128,.08); border: 1px solid rgba(74,222,128,.3); }
 .farm-msg.bad { color: #ff7a86; background: rgba(226,59,74,.08); border: 1px solid rgba(226,59,74,.35); }

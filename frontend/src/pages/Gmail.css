@@ -16,7 +16,7 @@
 /* Panel login live: muncul di kolom 2FA saat job berjalan (actpop dari Accounts.css).
    Tujuannya satu: operator tahu proses jalan — tahap, email, durasi, log terakhir. */
 .login-live { margin-top: 10px; max-width: 420px; padding: 12px 14px; border-radius: 12px;
-  background: rgba(73,79,223,.06); border: 1px solid rgba(73,79,223,.3);
+  background: rgba(203,60,255,.06); border: 1px solid rgba(203,60,255,.3);
   animation: actpop .35s cubic-bezier(.21,1.02,.73,1) both; }
 .login-live-head { display: flex; gap: 10px; align-items: center; }
 .login-orb { width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
@@ -24,7 +24,7 @@
   animation: spin .8s linear infinite; }
 .login-live-copy { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .login-live-copy b { font-size: 13.5px; }
-.login-live-copy span { font-size: 11.5px; color: #8d969e; }
+.login-live-copy span { font-size: 11.5px; color: #aeb9e1; }
 
 /* Indeterminate bar (kinetics): segmen 40% menyapu 1.4s loop, glide curve 0.16,1,0.3,1
    dipertahankan; warna ikut aksen panel. Transisi muncul/hilang diberi spring. */
@@ -97,7 +97,7 @@
   background: rgba(46,196,120,.15); color: #57d99a; border: 1px solid rgba(46,196,120,.35); white-space: nowrap; }
 .g2fa-btn:hover { background: rgba(46,196,120,.28); }
 .gmail-badge.seller { background: rgba(226,59,74,.14); color: #ff7a86; border: 1px solid rgba(226,59,74,.4); }
-.g2fa-none { color: #8d969e; font-size: 12px; }
+.g2fa-none { color: #aeb9e1; font-size: 12px; }
 
 /* Modal kode TOTP: angka besar + batang sisa jendela 30 detik (countdown fungsional,
    bukan dekorasi). padding-left menyeimbangkan letter-spacing karakter terakhir. */

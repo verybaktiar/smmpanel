@@ -22,7 +22,7 @@
 .run-once { margin-top: 8px; }
 /* Kartu progress langkah run: 4 fasa nyata dari log (browser, form, OTP, daftar). */
 .job-progress { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0 0; }
-.jp-step { display: inline-flex; gap: 7px; align-items: center; font-size: 12px; color: #8d969e; border: 1px solid rgba(255,255,255,.08); border-radius: 9999px; padding: 5px 12px; transition: color .3s, border-color .3s; }
+.jp-step { display: inline-flex; gap: 7px; align-items: center; font-size: 12px; color: #aeb9e1; border: 1px solid rgba(255,255,255,.08); border-radius: 9999px; padding: 5px 12px; transition: color .3s, border-color .3s; }
 .jp-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.18); flex-shrink: 0; }
 .jp-step.done { color: #4ade80; border-color: rgba(74,222,128,.3); }
 .jp-step.done .jp-dot { background: #00a87e; }
@@ -39,7 +39,7 @@
   100% { opacity: .55; }
 }
 .log-line.log-fresh { color: #fff; }
-.log-line.log-fresh::before { content: '> '; color: #a5aaff; }
+.log-line.log-fresh::before { content: '> '; color: #db7bff; }
 @media (prefers-reduced-motion: reduce) {
   .log-line { animation: none; opacity: 1; }
 }
@@ -75,7 +75,7 @@
 .probe-verdict.rc-run { color: #fbbf24; background: rgba(251,191,36,.08); border: 1px solid rgba(251,191,36,.3); }
 .ac-steps { display: flex; flex-direction: column; gap: 12px; }
 .ac-step { display: flex; gap: 14px; align-items: flex-start; margin: 0; }
-.ac-num { flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; background: rgba(73,79,223,.2); border: 1px solid #494fdf; color: #fff; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+.ac-num { flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; background: rgba(203,60,255,.2); border: 1px solid #cb3cff; color: #fff; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; }
 .ac-body { flex: 1; min-width: 0; }
 .ac-body strong { font-size: 14px; }
 .ac-body .muted { font-size: 13px; margin: 4px 0 0; }
@@ -123,11 +123,11 @@
 .email-gmail-row { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 8px 10px; border: 1px solid transparent; border-radius: 8px; cursor: pointer; }
 .email-gmail-row:hover { background: rgba(255,255,255,.05); }
 .email-gmail-row.on { border-color: rgba(124,92,255,.42); background: rgba(124,92,255,.12); }
-.email-gmail-row:focus-within { border-color: #7c82ff; box-shadow: 0 0 0 3px rgba(124,130,255,.18); }
+.email-gmail-row:focus-within { border-color: #db7bff; box-shadow: 0 0 0 3px rgba(203,60,255,.18); }
 .email-gmail-row input { width: 17px; height: 17px; margin: 2px 0 0; accent-color: #6d73ff; flex-shrink: 0; cursor: pointer; }
 .email-gmail-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .email-gmail-addr { font-size: 12.5px; color: #eef0f4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.email-gmail-meta { font-size: 11.5px; line-height: 1.4; color: #98a2ad; overflow-wrap: anywhere; }
+.email-gmail-meta { font-size: 11.5px; line-height: 1.4; color: #aeb9e1; overflow-wrap: anywhere; }
 .email-gmail-empty { margin: 4px 0; font-size: 12.5px; line-height: 1.5; }
 .email-gmail-selected { margin: 8px 0 0; font-size: 12.5px; }
 .email-gmail-selected b { color: #eef0f4; font-weight: 600; }
@@ -148,13 +148,13 @@
 .hp-empty-banner .muted { margin: 0; font-size: 12.5px; }
 .hp-board-grid { display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); gap: 20px; margin-top: 14px; align-items: start; }
 .hp-col-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; min-height: 30px; }
-.hp-col-title { font-size: 12px; font-weight: 650; color: #a3adb8; text-transform: uppercase; letter-spacing: .06em; margin: 0; }
+.hp-col-title { font-size: 12px; font-weight: 650; color: #aeb9e1; text-transform: uppercase; letter-spacing: .06em; margin: 0; }
 .hp-link-farm { font-size: 12px; font-weight: 600; color: #8ab4ff; text-decoration: none; padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(138,180,255,.28); background: rgba(24,119,242,.08); transition: background .16s, border-color .16s; }
 .hp-link-farm:hover { background: rgba(24,119,242,.16); border-color: rgba(138,180,255,.48); }
 .hp-filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
 .hp-filter-btn { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.14); color: #b8c0cc; border-radius: 8px; padding: 5px 10px; min-height: 32px; font-size: 11.5px; font-weight: 600; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
 .hp-filter-btn:hover { background: rgba(255,255,255,.09); color: #fff; }
-.hp-filter-btn.on { background: rgba(73,79,223,.24); border-color: #6b71ff; color: #fff; }
+.hp-filter-btn.on { background: rgba(203,60,255,.24); border-color: #6b71ff; color: #fff; }
 .hp-filter-btn.is-run { border-color: rgba(251,191,36,.42); color: #fbbf24; }
 .hp-filter-btn.is-run.on { background: rgba(251,191,36,.18); border-color: #fbbf24; color: #fde68a; }
 .hp-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
@@ -204,7 +204,7 @@
 .hp-job-card.is-ended .hp-job-note, .hp-job-card.is-done .hp-job-note { background: none; border: none; padding: 0; }
 /* Bar mini progres langkah job HP: mengikuti step/total yang runner lapor. */
 .hp-job-bar { height: 6px; border-radius: 9999px; background: rgba(255,255,255,.10); overflow: hidden; }
-.hp-job-bar > div { height: 100%; background: linear-gradient(90deg, #494fdf, #34d9ae); border-radius: 9999px; transition: width .6s cubic-bezier(.16,1,.3,1); }
+.hp-job-bar > div { height: 100%; background: linear-gradient(90deg, #cb3cff, #34d9ae); border-radius: 9999px; transition: width .6s cubic-bezier(.16,1,.3,1); }
 @media (prefers-reduced-motion: reduce) { .hp-job-bar > div { transition: none; } }
 .hp-gmail-sel { max-width: 100%; font-size: 12.5px; }
 .hp-actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -226,8 +226,8 @@
 
 /* R-03 mobile: chip grup + baris keypad boleh wrap agar tidak memicu scroll
    horizontal 320px; chip IP panjang (IP·ASN·kota) pecah per kata. */
-.ip-auto-opt { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0 2px; padding: 10px 12px; border: 1px solid rgba(73,79,223,.35); border-radius: 10px; background: rgba(73,79,223,.07); cursor: pointer; }
-.ip-auto-opt input { margin-top: 2px; width: 16px; height: 16px; accent-color: #494fdf; cursor: pointer; flex-shrink: 0; }
+.ip-auto-opt { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0 2px; padding: 10px 12px; border: 1px solid rgba(203,60,255,.35); border-radius: 10px; background: rgba(203,60,255,.07); cursor: pointer; }
+.ip-auto-opt input { margin-top: 2px; width: 16px; height: 16px; accent-color: #cb3cff; cursor: pointer; flex-shrink: 0; }
 .ip-auto-opt span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .ip-auto-opt strong { font-size: 13px; color: #e8e8ec; }
 .ip-auto-opt small { font-size: 12px; color: #a7adb8; line-height: 1.5; max-width: 640px; }

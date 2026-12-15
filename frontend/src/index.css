@@ -1,32 +1,41 @@
-/* Dasar gelap: samakan bahasa visual ruang kendali */
+/* Dasar gelap: bahasa visual Dashdark X.
+   Warna diambil dari tema asli (--background-color-default dsb). Nama kelas di
+   halaman tidak berubah; yang berubah hanya nilai dasarnya, sehingga semua
+   halaman ikut tanpa menyentuh JSX satu per satu. */
 :root {
   color-scheme: dark;
-  --bg-base: #101014;
-  --surface-1: #16181d;
-  --surface-2: #1d2027;
-  --border-subtle: rgba(255, 255, 255, .10);
-  --border-strong: rgba(255, 255, 255, .22);
-  --text-primary: #f5f6f8;
-  --text-muted: #98a2ad;
-  --accent-primary: #494fdf;
+  /* Permukaan tema */
+  --bg-base: #081028;
+  --surface-1: #0b1739;
+  --surface-2: #0a1330;
+  --surface-3: #16203f;
+  --border-subtle: #212c4d;
+  --border-strong: #343b4f;
+  --text-primary: #ffffff;
+  --text-muted: #aeb9e1;
+  --accent-primary: #cb3cff;
+  --accent-info: #00c2ff;
+  --accent-success: #14ca74;
+  --accent-warning: #fdb52a;
+  --accent-danger: #ff5a65;
 }
 * { box-sizing: border-box; }
-:focus-visible { outline: 2px solid #8f95ff; outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
 /* Orb ambience kanan: mengisi ruang layar lebar dengan warna brand, di bawah konten. */
 body::after { content: ''; position: fixed; top: 20%; right: -180px; width: 480px; height: 640px;
-  background: radial-gradient(closest-side, rgba(73,79,223,.14), rgba(221,42,123,.06), transparent 70%);
+  background: radial-gradient(closest-side, rgba(203,60,255,.12), rgba(0,56,255,.06), transparent 70%);
   pointer-events: none; z-index: 0; }
 .app { position: relative; z-index: 1; }
 body {
   margin: 0;
-  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Mona Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   background:
-    radial-gradient(1100px 480px at 85% -10%, rgba(73,79,223,.18), transparent 60%),
-    radial-gradient(800px 400px at 8% 0%, rgba(230,30,73,.10), transparent 60%),
-    radial-gradient(700px 500px at 0% 100%, rgba(37,244,238,.06), transparent 60%),
-    radial-gradient(900px 500px at 100% 100%, rgba(24,119,242,.08), transparent 60%),
-    #101014;
-  color: #f5f6f8;
+    radial-gradient(1100px 480px at 85% -10%, rgba(203,60,255,.14), transparent 60%),
+    radial-gradient(800px 400px at 8% 0%, rgba(0,56,255,.10), transparent 60%),
+    radial-gradient(700px 500px at 0% 100%, rgba(0,194,255,.05), transparent 60%),
+    radial-gradient(900px 500px at 100% 100%, rgba(127,37,251,.08), transparent 60%),
+    #081028;
+  color: #ffffff;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
 }

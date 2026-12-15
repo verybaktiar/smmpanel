@@ -8,13 +8,13 @@
 }
 .health-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
 /* Tab ringkasan statis: gaya menyala sama dengan pill aktif di tempat lain. */
-.health-tabs .on { background: rgba(73,79,223,.22); border-color: #494fdf; color: #fff; }
+.health-tabs .on { background: rgba(203,60,255,.22); border-color: #cb3cff; color: #fff; }
 .toolbar { margin-bottom: 14px; }
 .toolbar .inp { max-width: 320px; }
 /* Alasan gerbang boleh panjang; kecilkan dan biarkan membungkus aman (R-03). */
 .health-reason { font-size: 12px; overflow-wrap: anywhere; max-width: 260px; }
 .health-ip, .health-ip-bad { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.health-cc { font-size: 11px; color: #8d969e; font-weight: 600; letter-spacing: .05em; }
+.health-cc { font-size: 11px; color: #aeb9e1; font-weight: 600; letter-spacing: .05em; }
 .health-ip-bad .ip-mono { color: #ff7a86; }
 .health-note { font-size: 12px; line-height: 1.6; margin-top: 4px; }
 .health-note a { color: #8fb4ff; }

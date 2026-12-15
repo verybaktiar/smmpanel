@@ -1,6 +1,6 @@
 /* Halaman AI: satu kolom kerja, satu panel koneksi. Warna hanya menandai
    keadaan (aktif, tersambung, gagal); tidak ada hiasan di luar fungsi. */
-.ai-page { --ai-muted: #a3adb8; }
+.ai-page { --ai-muted: #aeb9e1; }
 
 .ai-hero {
   display: flex; justify-content: space-between; align-items: center;
@@ -23,7 +23,7 @@
 .ai-tools {
   display: flex; gap: 3px; padding: 3px; margin-bottom: 12px;
   border: 1px solid rgba(255,255,255,.14); border-radius: 12px;
-  background: rgba(14,16,21,.55); overflow-x: auto; scrollbar-width: thin;
+  background: rgba(11,23,57,.55); overflow-x: auto; scrollbar-width: thin;
 }
 .ai-tool {
   flex: 1 0 auto; font-family: inherit; font-size: 12.5px; font-weight: 600;
@@ -32,7 +32,7 @@
   white-space: nowrap; transition: background .15s, color .15s, border-color .15s;
 }
 .ai-tool:hover:not(:disabled):not(.on) { color: #e6e9ee; background: rgba(255,255,255,.05); }
-.ai-tool.on { color: #fff; background: rgba(73,79,223,.24); border-color: rgba(124,130,255,.38); }
+.ai-tool.on { color: #fff; background: rgba(203,60,255,.24); border-color: rgba(203,60,255,.38); }
 .ai-tool:disabled { opacity: .5; cursor: not-allowed; }
 
 .ai-hint { margin: 0 0 14px; font-size: 12.5px; line-height: 1.55; color: var(--ai-muted); }
@@ -45,7 +45,7 @@
   transition: background .15s, color .15s, border-color .15s;
 }
 .ai-plat:hover:not(:disabled) { color: #e6e9ee; background: rgba(255,255,255,.08); }
-.ai-plat.on { color: #fff; background: rgba(73,79,223,.26); border-color: rgba(124,130,255,.44); }
+.ai-plat.on { color: #fff; background: rgba(203,60,255,.26); border-color: rgba(203,60,255,.44); }
 .ai-plat:disabled { opacity: .5; cursor: not-allowed; }
 
 .ai-go { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin-top: 4px; }
@@ -73,7 +73,7 @@
 
 /* Panel koneksi: tetap terlihat saat daftar model atau hasil memanjang. */
 .ai-set { position: sticky; top: 16px; }
-.ai-set.is-target { border-color: rgba(124,130,255,.55); }
+.ai-set.is-target { border-color: rgba(203,60,255,.55); }
 .ai-set .f { margin-bottom: 4px; }
 .ai-set-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
 .ai-set-head h3 { margin: 0; }

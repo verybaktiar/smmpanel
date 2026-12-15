@@ -15,7 +15,7 @@
 .cmt-order-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; margin-top: 4px; }
 .cmt-progress { display: flex; align-items: center; gap: 10px; flex: 1 1 250px; min-width: 0; }
 .cmt-prog { position: relative; height: 6px; flex: 1; max-width: 200px; min-width: 80px; background: rgba(255,255,255,.09); border-radius: 9999px; overflow: hidden; }
-.cmt-prog i { position: relative; z-index: 1; display: block; height: 100%; background: #7c82ff; border-radius: inherit; transition: width .45s cubic-bezier(.16,1,.3,1); }
+.cmt-prog i { position: relative; z-index: 1; display: block; height: 100%; background: #db7bff; border-radius: inherit; transition: width .45s cubic-bezier(.16,1,.3,1); }
 /* Order yang sedang jalan mendapat satu kilau lembut yang menyapu jalur kosong.
    Ini penanda aktivitas, bukan tambahan persentase: lebar isi tetap dari
    completed_count, dan angkanya tetap terlihat di samping bar. */
@@ -66,7 +66,7 @@
 
 /* Empty state memberi jalan keluar, bukan hanya kalimat kosong. */
 .cmt-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 44px 20px 48px; }
-.cmt-empty-icon { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; color: #9aa1ff; background: rgba(73,79,223,.14); border: 1px solid rgba(73,79,223,.35); margin-bottom: 4px; }
+.cmt-empty-icon { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; color: #9aa1ff; background: rgba(203,60,255,.14); border: 1px solid rgba(203,60,255,.35); margin-bottom: 4px; }
 .cmt-empty strong { font-size: 15px; color: #f5f6f8; }
 .cmt-empty p { margin: 0 0 10px; font-size: 13px; color: #a8b0b8; max-width: 340px; line-height: 1.6; }
 
@@ -89,7 +89,7 @@
 .cmt-ai { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid rgba(255,255,255,.12); border-radius: 12px; background: rgba(255,255,255,.03); cursor: pointer; }
 .cmt-ai:hover { border-color: rgba(255,255,255,.22); }
 .cmt-ai input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: #6d73ff; cursor: pointer; }
-.cmt-ai input:focus-visible { outline: 2px solid #7c82ff; outline-offset: 2px; }
+.cmt-ai input:focus-visible { outline: 2px solid #db7bff; outline-offset: 2px; }
 .cmt-ai strong { display: block; font-size: 13px; font-weight: 600; color: #f5f6f8; }
 .cmt-ai small { display: block; margin-top: 3px; font-size: 12px; line-height: 1.55; color: #a8b0b8; }
 /* Pratinjau AI: tombol penuh agar mudah ditekan, lalu kartu hasil berisi teks
@@ -99,9 +99,9 @@
    menandakan proses berjalan, bukan tombol mati. Pratinjau dan Jalankan
    memakai pola yang sama agar arti gerak tidak berubah di halaman ini. */
 .cmt-preview-btn.is-loading,
-.cmt-run-btn.is-loading { opacity: 1; cursor: progress; color: #e7e9ff; border-color: rgba(124,130,255,.45); background: rgba(73,79,223,.13); }
+.cmt-run-btn.is-loading { opacity: 1; cursor: progress; color: #e7e9ff; border-color: rgba(203,60,255,.45); background: rgba(203,60,255,.13); }
 .cmt-preview-btn.is-loading:hover,
-.cmt-run-btn.is-loading:hover { background: rgba(73,79,223,.13); border-color: rgba(124,130,255,.45); }
+.cmt-run-btn.is-loading:hover { background: rgba(203,60,255,.13); border-color: rgba(203,60,255,.45); }
 .cmt-preview-btn.is-loading:active,
 .cmt-run-btn.is-loading:active { transform: none; }
 /* aria-disabled dipakai agar fokus keyboard tidak hilang. Tampilan tetap
@@ -135,7 +135,7 @@
   position: absolute;
   inset: -40% 0 auto;
   height: 40%;
-  background: linear-gradient(180deg, transparent, rgba(124,130,255,.22) 60%, rgba(158,163,255,.55) 88%, transparent);
+  background: linear-gradient(180deg, transparent, rgba(203,60,255,.22) 60%, rgba(158,163,255,.55) 88%, transparent);
   animation: cmt-scan 2.4s cubic-bezier(.4,0,.2,1) infinite;
 }
 @keyframes cmt-scan {
@@ -145,12 +145,12 @@
 .cmt-preview { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid rgba(255,255,255,.12); border-radius: 12px; background: rgba(255,255,255,.025); }
 .cmt-preview-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .cmt-preview-head strong { font-size: 12.5px; font-weight: 650; color: #f5f6f8; }
-.cmt-preview-head span { font-size: 11.5px; color: #98a2ad; }
-.cmt-preview-label { margin: 4px 0 0; font-size: 11.5px; color: #98a2ad; }
+.cmt-preview-head span { font-size: 11.5px; color: #aeb9e1; }
+.cmt-preview-label { margin: 4px 0 0; font-size: 11.5px; color: #aeb9e1; }
 .cmt-preview-context { margin: 0; padding: 8px 10px; max-height: 140px; overflow-y: auto; border-radius: 8px; background: rgba(0,0,0,.2); font-size: 12.5px; line-height: 1.55; color: #d6d9de; overflow-wrap: anywhere; }
-.cmt-preview-context:focus-visible { outline: 2px solid #7c82ff; outline-offset: 2px; }
-.cmt-preview-comment { margin: 0; padding: 8px 10px; border: 1px solid rgba(124,130,255,.28); border-radius: 8px; background: rgba(73,79,223,.10); font-size: 13px; line-height: 1.55; color: #f5f6f8; overflow-wrap: anywhere; }
-.cmt-preview-foot { margin: 2px 0 0; font-size: 11.5px; line-height: 1.5; color: #98a2ad; }
+.cmt-preview-context:focus-visible { outline: 2px solid #db7bff; outline-offset: 2px; }
+.cmt-preview-comment { margin: 0; padding: 8px 10px; border: 1px solid rgba(203,60,255,.28); border-radius: 8px; background: rgba(203,60,255,.10); font-size: 13px; line-height: 1.55; color: #f5f6f8; overflow-wrap: anywhere; }
+.cmt-preview-foot { margin: 2px 0 0; font-size: 11.5px; line-height: 1.5; color: #aeb9e1; }
 .cmt-preview-err { border-color: rgba(251,191,36,.36); background: rgba(251,191,36,.06); }
 .cmt-preview-err .cmt-preview-head strong { color: #fbbf24; }
 .cmt-preview-error { margin: 0; font-size: 12.5px; line-height: 1.55; color: #f6c667; overflow-wrap: anywhere; }
