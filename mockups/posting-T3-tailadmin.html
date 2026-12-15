@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>T3 · TailwindAdmin React</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          white_bg: '#f8fafc', light: '#eef2f7', line: '#e2e8f0',
+          ink: '#1e293b', soft: '#64748b',
+          brand: { 50:'#eef2ff', 100:'#e0e7ff', 300:'#a5b4fc', 500:'#6366f1', 600:'#4f46e5' },
+          sky: { 50:'#e0f2fe', 500:'#0ea5e9', 600:'#0284c7' },
+          mint: { 50:'#dcfce7', 500:'#22c55e', 600:'#16a34a' },
+          sun: { 50:'#fef9c3', 500:'#eab308', 600:'#ca8a04' },
+          rose: { 50:'#ffe4e6', 500:'#f43f5e', 600:'#e11d48' },
+        },
+        fontFamily: { sans: ['Plus Jakarta Sans','Inter','system-ui','sans-serif'] },
+        boxShadow: { soft: '0 1px 2px rgba(16,24,40,.06), 0 8px 24px -12px rgba(16,24,40,.18)' },
+      },
+    },
+  };
+</script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+  body { -webkit-font-smoothing: antialiased; }
+  .focus:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(99,102,241,.35); }
+  .scroll::-webkit-scrollbar { width: 8px; }
+  .scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+  .tab-on { background: #eef2ff; color: #4f46e5; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body class="bg-white_bg font-sans text-ink">
+<div class="flex min-h-dvh">
+
+  <!-- Sidebar: colorful TailwindAdmin style -->
+  <aside class="sticky top-0 hidden h-dvh w-[252px] shrink-0 flex-col border-r border-line bg-white lg:flex">
+    <div class="flex h-[70px] items-center gap-2.5 border-b border-line px-5">
+      <span class="grid size-9 place-items-center rounded-xl bg-brand-600 text-sm font-extrabold text-white shadow-soft">S</span>
+      <div class="min-w-0">
+        <p class="truncate text-[15px] font-extrabold tracking-tight">SMM AutoPost</p>
+        <p class="text-[10.5px] font-medium uppercase tracking-[.1em] text-soft">Panel operator</p>
+      </div>
+    </div>
+
+    <nav class="scroll flex-1 overflow-y-auto px-3 py-4 text-[13.5px]">
+      <p class="px-3 pb-2 text-[10.5px] font-bold uppercase tracking-[.12em] text-soft">Menu utama</p>
+      <a href="#" class="flex h-10 items-center gap-2.5 rounded-lg px-3 font-medium text-soft hover:bg-light hover:text-ink">
+        <span class="grid size-6 place-items-center rounded-md bg-brand-50 text-brand-600"><svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+        Dashboard
+      </a>
+
+      <p class="px-3 pb-2 pt-5 text-[10.5px] font-bold uppercase tracking-[.12em] text-soft">Facebook</p>
+      <a href="#" class="flex h-10 items-center gap-2.5 rounded-lg px-3 font-medium text-soft hover:bg-light hover:text-ink">
+        <span class="grid size-6 place-items-center rounded-md bg-sky-50 text-sky-600"><svg class="size-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 22v-8h2.7l.4-3.1h-3.1V8.9c0-.9.25-1.5 1.55-1.5H17V4.6c-.3 0-1.3-.1-2.45-.1-2.42 0-4.05 1.48-4.05 4.2v2.2H7.8V14h2.7v8h3Z"/></svg></span>
+        Dashboard FB
+      </a>
+      <a href="#" class="flex h-10 items-center gap-2.5 rounded-lg px-3 font-medium text-soft hover:bg-light hover:text-ink">
+        <span class="grid size-6 place-items-center rounded-md bg-sky-50 text-sky-600"><svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg></span>
+        Akun Facebook
+      </a>
+      <a href="#" class="tab-on flex h-10 items-center gap-2.5 rounded-lg px-3 font-semibold">
+        <span class="grid size-6 place-items-center rounded-md bg-brand-600 text-white"><svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m22 2-7 20-4-9-9-4Z"/></svg></span>
+        Posting FB
+      </a>
+      <a href="#" class="flex h-10 items-center gap-2.5 rounded-lg px-3 font-medium text-soft hover:bg-light hover:text-ink">
+        <span class="grid size-6 place-items-center rounded-md bg-rose-50 text-rose-600"><svg class="size-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.7-7.5-10A4.5 4.5 0 0 1 12 7.7 4.5 4.5 0 0 1 19.5 11c0 5.3-7.5 10-7.5 10Z"/></svg></span>
+        Auto Like
+      </a>
+      <a href="#" class="flex h-10 items-center gap-2.5 rounded-lg px-3 font-medium text-soft hover:bg-light hover:text-ink">
+        <span class="grid size-6 place-items-center rounded-md bg-sun-50 text-sun-600"><svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 1 1-8-8"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg></span>
+        Auto Komentar
+      </a>
+
+      <p class="px-3 pb-2 pt-5 text-[10.5px] font-bold uppercase tracking-[.12em] text-soft">Instagram</p>
+      <a href="#" class="flex h-10 items-center gap-2.5 rounded-lg px-3 font-medium text-soft hover:bg-light hover:text-ink">
+        <span class="grid size-6 place-items-center rounded-md bg-rose-50 text-rose-500"><svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg></span>
+        Posting IG
+      </a>
+      <a href="#" class="flex h-10 items-center gap-2.5 rounded-lg px-3 font-medium text-soft hover:bg-light hover:text-ink">
+        <span class="grid size-6 place-items-center rounded-md bg-mint-50 text-mint-600"><svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10m0 0 4 4m-4-4-4 4"/><path d="M4 4h16"/></svg></span>
+        Auto Like IG
+      </a>
+    </nav>
+
+    <div class="m-3 rounded-xl bg-gradient-to-br from-brand-600 to-sky-500 p-4 text-white shadow-soft">
+      <p class="text-[13px] font-bold">Butuh akun baru?</p>
+      <p class="mt-1 text-[11.5px] leading-relaxed text-white/80">Buat batch akun dari Gmail pool tanpa keluar dari panel.</p>
+      <button class="focus mt-3 h-8 w-full rounded-lg bg-white/15 text-[12px] font-semibold backdrop-blur hover:bg-white/25">Buka Auto-Create</button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="flex min-w-0 flex-1 flex-col">
+    <header class="sticky top-0 z-10 flex h-[70px] items-center gap-3 border-b border-line bg-white px-4 sm:px-6">
+      <button class="focus grid size-9 place-items-center rounded-lg border border-line text-soft lg:hidden" aria-label="Buka menu">
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <div class="min-w-0">
+        <h1 class="text-[17px] font-extrabold tracking-tight">Posting Facebook</h1>
+        <p class="text-[11.5px] text-soft">Kirim dan jadwalkan dari satu layar</p>
+      </div>
+      <div class="ml-auto flex items-center gap-2">
+        <label class="relative hidden md:block">
+          <svg class="absolute left-3 top-3 size-4 text-soft" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="search" placeholder="Cari akun, jadwal" aria-label="Cari" class="focus h-10 w-56 rounded-lg border border-line bg-white_bg pl-9 pr-3 text-[12.5px] placeholder:text-soft" />
+        </label>
+        <button class="focus relative grid size-10 place-items-center rounded-lg border border-line text-soft hover:bg-light" aria-label="Notifikasi">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9"/><path d="M10 21h4"/></svg>
+          <span class="absolute right-2 top-2 size-2 rounded-full bg-rose-500"></span>
+        </button>
+        <div class="flex items-center gap-2 rounded-lg border border-line py-1 pl-1 pr-3">
+          <span class="grid size-8 place-items-center rounded-md bg-gradient-to-br from-brand-600 to-sky-500 text-[11px] font-bold text-white">A</span>
+          <div class="hidden sm:block">
+            <p class="text-[12px] font-semibold leading-tight">Admin</p>
+            <p class="text-[10.5px] text-soft">operator</p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 px-4 py-6 sm:px-6">
+      <!-- KPI cards: colored, TailwindAdmin signature -->
+      <div class="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <div class="rounded-2xl border border-line bg-white p-4 shadow-soft">
+          <div class="flex items-start justify-between">
+            <span class="grid size-11 place-items-center rounded-xl bg-brand-50 text-brand-600"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M18 20c0-2.6-1.2-4.6-3-5.7"/></svg></span>
+            <span class="rounded-lg bg-mint-50 px-2 py-1 text-[11px] font-bold text-mint-600">+12%</span>
+          </div>
+          <p class="mt-4 text-[22px] font-extrabold tabular-nums">12</p>
+          <p class="text-[12px] text-soft">Akun aktif</p>
+        </div>
+        <div class="rounded-2xl border border-line bg-white p-4 shadow-soft">
+          <div class="flex items-start justify-between">
+            <span class="grid size-11 place-items-center rounded-xl bg-sun-50 text-sun-600"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+            <span class="rounded-lg bg-sun-50 px-2 py-1 text-[11px] font-bold text-sun-600">4 baru</span>
+          </div>
+          <p class="mt-4 text-[22px] font-extrabold tabular-nums">4</p>
+          <p class="text-[12px] text-soft">Jadwal menunggu</p>
+        </div>
+        <div class="rounded-2xl border border-line bg-white p-4 shadow-soft">
+          <div class="flex items-start justify-between">
+            <span class="grid size-11 place-items-center rounded-xl bg-mint-50 text-mint-600"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m22 2-7 20-4-9-9-4Z"/></svg></span>
+            <span class="rounded-lg bg-mint-50 px-2 py-1 text-[11px] font-bold text-mint-600">+3</span>
+          </div>
+          <p class="mt-4 text-[22px] font-extrabold tabular-nums">9</p>
+          <p class="text-[12px] text-soft">Terkirim hari ini</p>
+        </div>
+        <div class="rounded-2xl border border-line bg-white p-4 shadow-soft">
+          <div class="flex items-start justify-between">
+            <span class="grid size-11 place-items-center rounded-xl bg-rose-50 text-rose-600"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16.5v.5"/></svg></span>
+            <span class="rounded-lg bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-600">1</span>
+          </div>
+          <p class="mt-4 text-[22px] font-extrabold tabular-nums">1</p>
+          <p class="text-[12px] text-soft">Gagal kirim</p>
+        </div>
+      </div>
+
+      <div class="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+        <div class="flex min-w-0 flex-col gap-5 pb-24 lg:pb-0">
+
+          <section class="rounded-2xl border border-line bg-white shadow-soft">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+              <div>
+                <h2 class="text-[15px] font-extrabold tracking-tight">Buat postingan</h2>
+                <p class="mt-0.5 text-[12px] text-soft">Satu kiriman untuk banyak akun sekaligus.</p>
+              </div>
+              <div role="tablist" aria-label="Platform" class="inline-flex rounded-xl bg-light p-1">
+                <button role="tab" aria-selected="true" class="focus h-8 rounded-lg bg-white px-3.5 text-[12.5px] font-bold text-brand-600 shadow-sm">Facebook</button>
+                <button role="tab" aria-selected="false" class="focus h-8 rounded-lg px-3.5 text-[12.5px] font-semibold text-soft hover:text-ink">Instagram</button>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-5 px-5 py-5">
+              <div class="flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[12.5px] font-bold text-ink">Akun pengirim</span>
+                  <span class="rounded-lg bg-brand-50 px-2 py-0.5 text-[11px] font-bold text-brand-600">2 dipilih</span>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <span class="inline-flex items-center gap-1.5 rounded-lg bg-brand-50 py-1 pl-1 pr-2 text-[12px] font-semibold text-brand-600">
+                    <span class="grid size-6 place-items-center rounded-md bg-brand-600 text-[10px] font-bold text-white">P</span>pocotre76
+                    <button class="focus grid size-4 place-items-center rounded text-brand-300 hover:bg-white hover:text-brand-600" aria-label="Hapus pocotre76"><svg class="size-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+                  </span>
+                  <span class="inline-flex items-center gap-1.5 rounded-lg bg-brand-50 py-1 pl-1 pr-2 text-[12px] font-semibold text-brand-600">
+                    <span class="grid size-6 place-items-center rounded-md bg-brand-600 text-[10px] font-bold text-white">E</span>eko.184
+                    <button class="focus grid size-4 place-items-center rounded text-brand-300 hover:bg-white hover:text-brand-600" aria-label="Hapus eko.184"><svg class="size-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+                  </span>
+                </div>
+                <div class="overflow-hidden rounded-xl border border-line">
+                  <div class="flex items-center gap-2 border-b border-line bg-white_bg px-3">
+                    <svg class="size-4 shrink-0 text-soft" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input type="search" placeholder="Cari akun" class="focus h-10 min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-soft" />
+                    <button class="focus shrink-0 rounded-lg px-2 py-1 text-[12px] font-bold text-brand-600 hover:bg-brand-50">Pilih semua</button>
+                  </div>
+                  <div class="scroll max-h-[176px] overflow-y-auto p-1.5">
+                    <label class="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-2 text-[13px] hover:bg-light">
+                      <input type="checkbox" checked class="size-4 accent-indigo-600" />
+                      <span class="grid size-7 place-items-center rounded-lg bg-brand-50 text-[11px] font-bold text-brand-600">P</span>
+                      <span class="min-w-0 flex-1 truncate font-medium">pocotre76</span>
+                      <span class="rounded-md bg-mint-50 px-1.5 py-0.5 text-[10.5px] font-bold text-mint-600">aktif</span>
+                    </label>
+                    <label class="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-2 text-[13px] hover:bg-light">
+                      <input type="checkbox" checked class="size-4 accent-indigo-600" />
+                      <span class="grid size-7 place-items-center rounded-lg bg-brand-50 text-[11px] font-bold text-brand-600">E</span>
+                      <span class="min-w-0 flex-1 truncate font-medium">eko.184</span>
+                      <span class="rounded-md bg-mint-50 px-1.5 py-0.5 text-[10.5px] font-bold text-mint-600">aktif</span>
+                    </label>
+                    <label class="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-2 text-[13px] hover:bg-light">
+                      <input type="checkbox" class="size-4 accent-indigo-600" />
+                      <span class="grid size-7 place-items-center rounded-lg bg-brand-50 text-[11px] font-bold text-brand-600">B</span>
+                      <span class="min-w-0 flex-1 truncate font-medium">Baru14</span>
+                      <span class="rounded-md bg-mint-50 px-1.5 py-0.5 text-[10.5px] font-bold text-mint-600">aktif</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <div role="group" aria-label="Mode" class="inline-flex rounded-xl border border-line p-1">
+                  <button class="focus h-8 rounded-lg bg-brand-600 px-3 text-[12px] font-bold text-white">Satu caption</button>
+                  <button class="focus h-8 rounded-lg px-3 text-[12px] font-semibold text-soft hover:text-ink">Beda per akun</button>
+                </div>
+                <p class="text-[12px] text-soft">Teks sama, dikirim berurutan.</p>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between pb-2">
+                  <label class="text-[12.5px] font-bold" for="body">Isi postingan</label>
+                  <button class="focus inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold text-brand-600 hover:bg-brand-50">
+                    <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v3m0 12v3M3 12h3m12 0h3"/><circle cx="12" cy="12" r="4"/></svg>
+                    Bantu tulis
+                  </button>
+                </div>
+                <div class="relative">
+                  <textarea id="body" rows="6" class="focus block w-full resize-y rounded-xl border border-line bg-white_bg px-3.5 pb-7 pt-3 text-[13.5px] leading-relaxed placeholder:text-soft">Promo kopi susu akhir pekan: beli 1 gratis 1 setiap Sabtu jam 10.00 sampai 14.00. Tunjukkan unggahan ini di kasir.</textarea>
+                  <span class="pointer-events-none absolute bottom-2 right-2.5 rounded bg-white_bg px-1 text-[11px] font-semibold tabular-nums text-soft">112 / 5.000</span>
+                </div>
+              </div>
+
+              <div>
+                <span class="mb-2 block text-[12.5px] font-bold">Media</span>
+                <div class="flex items-center gap-3 rounded-xl border border-line bg-white_bg p-2.5">
+                  <div class="grid size-12 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-indigo-500 via-fuchsia-500 to-orange-400 text-[10px] font-bold text-white">16:10</div>
+                  <div class="min-w-0 flex-1">
+                    <p class="truncate text-[13px] font-semibold">promo-kopi.jpg</p>
+                    <p class="text-[11.5px] text-soft">248 KB</p>
+                  </div>
+                  <button class="focus h-8 shrink-0 rounded-lg border border-line bg-white px-3 text-[12px] font-semibold hover:bg-light">Ganti</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 border-t border-line px-5 py-4">
+              <p class="hidden min-w-0 flex-1 text-[12px] text-soft sm:block">Dikirim sebagai <b class="font-semibold text-ink">pocotre76</b>. Akun gagal tidak menghentikan sisanya.</p>
+              <div class="flex flex-1 gap-2 sm:flex-none">
+                <button class="focus h-10 flex-1 rounded-xl border border-line bg-white px-4 text-[13px] font-bold hover:bg-light sm:flex-none">Jadwalkan</button>
+                <button class="focus inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-4 text-[13px] font-bold text-white shadow-soft hover:bg-brand-500 sm:flex-none">
+                  <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m22 2-7 20-4-9-9-4Z"/></svg>
+                  Kirim sekarang
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section class="rounded-2xl border border-line bg-white shadow-soft">
+            <div class="flex items-center justify-between border-b border-line px-5 py-4">
+              <h2 class="text-[15px] font-extrabold tracking-tight">Jadwal posting</h2>
+              <button class="focus rounded-lg px-2 py-1 text-[12px] font-bold text-brand-600 hover:bg-brand-50">Lihat semua</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full min-w-[540px] text-left text-[13px]">
+                <thead class="bg-white_bg text-[11px] font-bold uppercase tracking-wide text-soft">
+                  <tr><th class="px-5 py-2.5">Akun</th><th class="px-5 py-2.5">Jadwal</th><th class="px-5 py-2.5">Status</th><th class="px-5 py-2.5"></th></tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-line hover:bg-white_bg">
+                    <td class="px-5 py-3 font-semibold">eko.184</td>
+                    <td class="px-5 py-3 tabular-nums text-soft">15 Des · 09.30</td>
+                    <td class="px-5 py-3"><span class="rounded-lg bg-sun-50 px-2 py-0.5 text-[11px] font-bold text-sun-600">Menunggu</span></td>
+                    <td class="px-5 py-3 text-right"><button class="focus rounded-lg px-2 py-1 text-[12px] font-semibold text-rose-600 hover:bg-rose-50">Hapus</button></td>
+                  </tr>
+                  <tr class="border-b border-line hover:bg-white_bg">
+                    <td class="px-5 py-3 font-semibold">Baru14</td>
+                    <td class="px-5 py-3 tabular-nums text-soft">15 Des · 10.15</td>
+                    <td class="px-5 py-3"><span class="rounded-lg bg-sun-50 px-2 py-0.5 text-[11px] font-bold text-sun-600">Menunggu</span></td>
+                    <td class="px-5 py-3 text-right"><button class="focus rounded-lg px-2 py-1 text-[12px] font-semibold text-rose-600 hover:bg-rose-50">Hapus</button></td>
+                  </tr>
+                  <tr class="hover:bg-white_bg">
+                    <td class="px-5 py-3 font-semibold">pocotre76</td>
+                    <td class="px-5 py-3 tabular-nums text-soft">14 Des · 14.00</td>
+                    <td class="px-5 py-3"><span class="rounded-lg bg-mint-50 px-2 py-0.5 text-[11px] font-bold text-mint-600">Terkirim</span></td>
+                    <td class="px-5 py-3"></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <aside class="flex flex-col gap-5 lg:sticky lg:top-[86px]">
+          <section class="rounded-2xl border border-line bg-white p-4 shadow-soft">
+            <div class="flex items-center justify-between pb-3">
+              <h2 class="text-[14px] font-extrabold">Pratinjau</h2>
+              <span class="rounded-lg bg-sky-50 px-2 py-0.5 text-[11px] font-bold text-sky-600">Facebook</span>
+            </div>
+            <div class="rounded-xl border border-line bg-white_bg p-3">
+              <div class="flex items-center gap-2.5">
+                <span class="grid size-9 place-items-center rounded-lg bg-gradient-to-br from-brand-600 to-sky-500 text-[12px] font-bold text-white">P</span>
+                <div class="min-w-0">
+                  <p class="truncate text-[13px] font-bold">pocotre76</p>
+                  <p class="text-[11px] text-soft">baru saja</p>
+                </div>
+              </div>
+              <p class="mt-3 text-[13px] leading-relaxed">Promo kopi susu akhir pekan: beli 1 gratis 1 setiap Sabtu jam 10.00 sampai 14.00. Tunjukkan unggahan ini di kasir.</p>
+              <div class="mt-3 aspect-[16/10] rounded-lg bg-gradient-to-br from-indigo-500 via-fuchsia-500 to-orange-400"></div>
+            </div>
+          </section>
+
+          <section class="rounded-2xl border border-line bg-white p-4 shadow-soft">
+            <div class="flex items-center justify-between pb-3">
+              <h2 class="text-[14px] font-extrabold">Antrean</h2>
+              <span class="rounded-lg bg-sun-50 px-2 py-0.5 text-[11px] font-bold text-sun-600">2 menunggu</span>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-center gap-2.5 rounded-lg bg-white_bg px-2.5 py-2 text-[12.5px]">
+                <span class="size-2 rounded-full bg-sun-500"></span><span class="min-w-0 flex-1 truncate font-medium">eko.184 · promo pagi</span><span class="text-[11px] font-semibold tabular-nums text-soft">2 mnt</span>
+              </div>
+              <div class="flex items-center gap-2.5 rounded-lg bg-white_bg px-2.5 py-2 text-[12.5px]">
+                <span class="size-2 rounded-full bg-sun-500"></span><span class="min-w-0 flex-1 truncate font-medium">Baru14 · menu baru</span><span class="text-[11px] font-semibold tabular-nums text-soft">47 mnt</span>
+              </div>
+              <div class="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12.5px] text-soft">
+                <span class="size-2 rounded-full bg-mint-500"></span><span class="min-w-0 flex-1 truncate">pocotre76 · kemarin</span><span class="text-[11px] tabular-nums">selesai</span>
+              </div>
+            </div>
+            <div class="mt-4 border-t border-line pt-4">
+              <label class="mb-1.5 block text-[12px] font-bold text-soft" for="jam">Jam kirim</label>
+              <input id="jam" type="time" value="09:30" class="focus h-10 w-full rounded-xl border border-line bg-white_bg px-3 text-[13px]" />
+              <button class="focus mt-2.5 h-10 w-full rounded-xl bg-brand-600 text-[13px] font-bold text-white shadow-soft hover:bg-brand-500">Simpan jadwal</button>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('[role="tablist"]').forEach((list) => {
+    list.querySelectorAll('[role="tab"]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        list.querySelectorAll('[role="tab"]').forEach((t) => {
+          const on = t === tab;
+          t.setAttribute('aria-selected', String(on));
+          t.classList.toggle('bg-white', on);
+          t.classList.toggle('bg-brand-600', on && !!list.closest('section'));
+          t.classList.toggle('text-white', on && !!list.closest('section'));
+          t.classList.toggle('text-brand-600', on && !list.closest('section'));
+          t.classList.toggle('shadow-sm', on);
+          t.classList.toggle('text-soft', !on);
+          t.classList.toggle('font-bold', on);
+        });
+      });
+    });
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="id" class="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mockup S — shadcn/ui + Tailwind</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        colors: {
+          border: 'hsl(240 3.7% 17%)',
+          input: 'hsl(240 3.7% 17%)',
+          ring: 'hsl(243 75% 60%)',
+          background: 'hsl(240 10% 3.9%)',
+          foreground: 'hsl(0 0% 98%)',
+          card: 'hsl(240 6% 6.5%)',
+          'card-foreground': 'hsl(0 0% 98%)',
+          primary: { DEFAULT: 'hsl(243 75% 60%)', foreground: 'hsl(0 0% 100%)' },
+          secondary: { DEFAULT: 'hsl(240 3.7% 15.9%)', foreground: 'hsl(0 0% 98%)' },
+          muted: { DEFAULT: 'hsl(240 3.7% 15.9%)', foreground: 'hsl(240 5% 64.9%)' },
+          accent: { DEFAULT: 'hsl(240 3.7% 18%)', foreground: 'hsl(0 0% 98%)' },
+          destructive: { DEFAULT: 'hsl(0 72% 51%)', foreground: 'hsl(0 0% 98%)' },
+        },
+        borderRadius: { lg: '0.625rem', md: 'calc(0.625rem - 2px)', sm: 'calc(0.625rem - 4px)' },
+        fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'] },
+      },
+    },
+  };
+</script>
+<style>
+  html { color-scheme: dark; }
+  body { -webkit-font-smoothing: antialiased; }
+  .focus-ring:focus-visible { outline: none; box-shadow: 0 0 0 2px hsl(240 10% 3.9%), 0 0 0 4px hsl(243 75% 60% / .85); }
+  .scroll-thin { scrollbar-width: thin; scrollbar-color: hsl(240 3.7% 26%) transparent; }
+  .scroll-thin::-webkit-scrollbar { width: 8px; }
+  .scroll-thin::-webkit-scrollbar-thumb { background: hsl(240 3.7% 26%); border-radius: 99px; }
+  .check { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 4px; border: 1px solid hsl(240 3.7% 30%); background: hsl(240 10% 3.9%); }
+  .check[data-on="true"] { background: hsl(243 75% 60%); border-color: hsl(243 75% 60%); color: #fff; }
+  .check[data-on="true"] svg { display: block; }
+  .check svg { display: none; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body class="bg-background font-sans text-foreground antialiased">
+
+<div class="mx-auto flex min-h-dvh w-full max-w-[1320px] flex-col">
+
+  <!-- Page header -->
+  <header class="flex flex-wrap items-center gap-3 border-b border-border px-4 py-4 sm:px-6">
+    <div class="min-w-0">
+      <div class="flex items-center gap-2 text-xs text-muted-foreground">
+        <span>Posting</span>
+        <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+        <span class="text-foreground">Facebook</span>
+      </div>
+      <h1 class="mt-1 text-xl font-semibold tracking-tight">Posting Facebook</h1>
+    </div>
+
+    <div class="ml-auto flex items-center gap-2">
+      <span class="hidden items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground sm:inline-flex">
+        <span class="size-1.5 rounded-full bg-emerald-400"></span>
+        3 akun aktif
+      </span>
+      <div role="tablist" aria-label="Platform" class="inline-flex items-center gap-1 rounded-lg bg-secondary p-1">
+        <button role="tab" aria-selected="true" class="focus-ring flex h-8 items-center rounded-md bg-background px-3 text-xs font-medium shadow-sm">Facebook</button>
+        <button role="tab" aria-selected="false" class="focus-ring flex h-8 items-center rounded-md px-3 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground">Instagram</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 px-4 py-5 sm:px-6">
+    <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+
+      <!-- Column: form -->
+      <div class="flex flex-col gap-4 pb-24 lg:pb-0">
+
+        <!-- Akun -->
+        <section class="rounded-lg border border-border bg-card">
+          <div class="flex items-start justify-between gap-3 px-4 pt-4">
+            <div>
+              <h2 class="text-sm font-medium">Akun pengirim</h2>
+              <p class="mt-0.5 text-xs text-muted-foreground">Pilih satu atau beberapa akun. Kiriman berjalan berurutan.</p>
+            </div>
+            <span class="shrink-0 pt-0.5 text-xs tabular-nums text-muted-foreground">2 dari 12</span>
+          </div>
+
+          <!-- Selected chips: one row, no container -->
+          <div class="mt-3 flex flex-wrap gap-1.5 px-4">
+            <span class="inline-flex items-center gap-1.5 rounded-md border border-primary/35 bg-primary/12 py-1 pl-1 pr-1.5 text-xs">
+              <span class="grid size-5 place-items-center rounded-full bg-primary/25 text-[10px] font-semibold">P</span>
+              pocotre76
+              <button class="focus-ring grid size-5 place-items-center rounded text-muted-foreground transition-colors hover:bg-white/10 hover:text-foreground" aria-label="Hapus pocotre76">
+                <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            </span>
+            <span class="inline-flex items-center gap-1.5 rounded-md border border-primary/35 bg-primary/12 py-1 pl-1 pr-1.5 text-xs">
+              <span class="grid size-5 place-items-center rounded-full bg-primary/25 text-[10px] font-semibold">E</span>
+              eko.184
+              <button class="focus-ring grid size-5 place-items-center rounded text-muted-foreground transition-colors hover:bg-white/10 hover:text-foreground" aria-label="Hapus eko.184">
+                <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            </span>
+          </div>
+
+          <!-- Command-style picker: one bordered surface only -->
+          <div class="mx-4 mb-4 mt-3 overflow-hidden rounded-md border border-border">
+            <div class="flex items-center gap-2 border-b border-border px-3">
+              <svg class="size-4 shrink-0 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="search" placeholder="Cari akun" aria-label="Cari akun"
+                class="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
+              <button class="focus-ring shrink-0 rounded px-2 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/10">Pilih semua</button>
+            </div>
+            <div class="scroll-thin max-h-[188px] overflow-y-auto p-1">
+
+              <label class="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 transition-colors hover:bg-accent">
+                <span class="check" data-on="true" aria-hidden="true"><svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 13 4 4L19 7"/></svg></span>
+                <span class="grid size-6 place-items-center rounded-full bg-secondary text-[11px] font-semibold">P</span>
+                <span class="min-w-0 flex-1 truncate text-[13px]">pocotre76</span>
+                <span class="hidden text-[11px] text-emerald-400 sm:inline">aktif</span>
+              </label>
+              <label class="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 transition-colors hover:bg-accent">
+                <span class="check" data-on="true" aria-hidden="true"><svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 13 4 4L19 7"/></svg></span>
+                <span class="grid size-6 place-items-center rounded-full bg-secondary text-[11px] font-semibold">E</span>
+                <span class="min-w-0 flex-1 truncate text-[13px]">eko.184</span>
+                <span class="hidden text-[11px] text-emerald-400 sm:inline">aktif</span>
+              </label>
+              <label class="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 transition-colors hover:bg-accent">
+                <span class="check" data-on="false" aria-hidden="true"><svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 13 4 4L19 7"/></svg></span>
+                <span class="grid size-6 place-items-center rounded-full bg-secondary text-[11px] font-semibold">B</span>
+                <span class="min-w-0 flex-1 truncate text-[13px]">Baru14</span>
+                <span class="hidden text-[11px] text-emerald-400 sm:inline">aktif</span>
+              </label>
+              <label class="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 transition-colors hover:bg-accent">
+                <span class="check" data-on="false" aria-hidden="true"><svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 13 4 4L19 7"/></svg></span>
+                <span class="grid size-6 place-items-center rounded-full bg-secondary text-[11px] font-semibold">S</span>
+                <span class="min-w-0 flex-1 truncate text-[13px]">sore.hari</span>
+                <span class="hidden text-[11px] text-emerald-400 sm:inline">aktif</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Mode: only when >1 account. ToggleGroup look -->
+          <div class="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
+            <div role="group" aria-label="Cara mengisi caption" class="inline-flex rounded-md border border-border p-0.5">
+              <button class="focus-ring h-8 rounded-[6px] bg-secondary px-3 text-xs font-medium">Satu caption</button>
+              <button class="focus-ring h-8 rounded-[6px] px-3 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground">Beda per akun</button>
+            </div>
+            <p class="text-xs text-muted-foreground">Teks dan gambar yang sama dikirim ke 2 akun.</p>
+          </div>
+        </section>
+
+        <!-- Konten -->
+        <section class="rounded-lg border border-border bg-card">
+          <div class="flex items-start justify-between gap-3 px-4 pb-3 pt-4">
+            <div>
+              <h2 class="text-sm font-medium">Isi postingan</h2>
+              <p class="mt-0.5 text-xs text-muted-foreground">Teks ini juga dipakai saat menjadwalkan.</p>
+            </div>
+            <button class="focus-ring -mr-1 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
+              <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v3m0 12v3M3 12h3m12 0h3"/><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/></svg>
+              Bantu tulis
+            </button>
+          </div>
+
+          <div class="px-4">
+            <div class="relative">
+              <textarea rows="6" aria-label="Isi postingan"
+                class="focus-ring block w-full resize-y rounded-md border border-input bg-background px-3 pb-8 pt-2.5 text-[13px] leading-relaxed outline-none transition-colors placeholder:text-muted-foreground">Promo kopi susu akhir pekan: beli 1 gratis 1 setiap Sabtu jam 10.00 sampai 14.00. Tunjukkan unggahan ini di kasir.</textarea>
+              <span class="pointer-events-none absolute bottom-2 right-2.5 rounded bg-background px-1 text-[11px] tabular-nums text-muted-foreground">112 / 5.000</span>
+            </div>
+          </div>
+
+          <!-- Media: single row, no nested card -->
+          <div class="mt-3 px-4">
+            <div class="flex items-center gap-3 rounded-md border border-border p-2">
+              <div class="grid size-12 shrink-0 place-items-center rounded bg-gradient-to-br from-indigo-900 via-fuchsia-900 to-orange-900 text-[10px] text-white/80">16:10</div>
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-[13px]">promo-kopi.jpg</p>
+                <p class="text-xs text-muted-foreground">248 KB · dipakai di semua akun</p>
+              </div>
+              <button class="focus-ring h-8 shrink-0 rounded-md border border-border px-2.5 text-xs font-medium transition-colors hover:bg-accent">Ganti</button>
+            </div>
+            <div class="mt-2 flex flex-wrap items-center gap-1">
+              <button class="focus-ring inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
+                <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4-4L5 21"/></svg>
+                Gambar AI
+              </button>
+              <button class="focus-ring inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
+                <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>
+                Bingkai berita
+              </button>
+            </div>
+          </div>
+
+          <!-- Advanced: collapsed -->
+          <details class="group mt-1 border-t border-border">
+            <summary class="focus-ring flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-xs text-muted-foreground transition-colors hover:text-foreground">
+              <svg class="size-3.5 transition-transform group-open:rotate-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+              Opsi lanjutan
+              <span class="ml-auto text-[11px]">Komentar otomatis, label berita</span>
+            </summary>
+            <div class="px-4 pb-4">
+              <label class="mb-1.5 block text-xs text-muted-foreground" for="ac">Komentar otomatis</label>
+              <textarea id="ac" rows="2" placeholder="Contoh: Info lengkap ada di tautan bio."
+                class="focus-ring block w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-[13px] outline-none placeholder:text-muted-foreground"></textarea>
+              <p class="mt-1.5 text-xs text-muted-foreground">Dikirim dari akun yang sama setelah kiriman terbit.</p>
+            </div>
+          </details>
+        </section>
+
+        <!-- Action bar: sticky inside column -->
+        <div class="sticky bottom-0 z-10 -mx-4 border-t border-border bg-background px-4 py-3 sm:mx-0 sm:rounded-lg sm:border sm:bg-background/92 sm:px-4 sm:backdrop-blur">
+          <div class="flex items-center gap-3">
+            <p class="hidden min-w-0 flex-1 text-xs text-muted-foreground sm:block">
+              Dikirim sebagai <span class="text-foreground">pocotre76</span>. Akun yang gagal tidak menghentikan sisanya.
+            </p>
+            <div class="flex flex-1 gap-2 sm:flex-none">
+              <button class="focus-ring h-9 flex-1 rounded-md border border-border px-3 text-[13px] font-medium transition-colors hover:bg-accent sm:flex-none">Jadwalkan</button>
+              <button class="focus-ring inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground transition-opacity hover:opacity-90 sm:flex-none">
+                <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m22 2-7 20-4-9-9-4Z"/></svg>
+                Kirim sekarang
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Column: rail -->
+      <aside class="flex flex-col gap-4 lg:sticky lg:top-4">
+        <section class="rounded-lg border border-border bg-card">
+          <div role="tablist" aria-label="Panel kanan" class="flex gap-1 border-b border-border p-1">
+            <button role="tab" aria-selected="true" class="focus-ring h-8 flex-1 rounded-md bg-secondary px-3 text-xs font-medium">Pratinjau</button>
+            <button role="tab" aria-selected="false" class="focus-ring h-8 flex-1 rounded-md px-3 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground">Jadwal <span class="ml-1 rounded bg-background px-1 text-[10px] tabular-nums">2</span></button>
+          </div>
+
+          <div class="p-4">
+            <div class="flex items-center gap-2.5">
+              <span class="grid size-8 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-blue-800 text-xs font-semibold">P</span>
+              <div class="min-w-0">
+                <p class="truncate text-[13px] font-medium">pocotre76</p>
+                <p class="text-[11px] text-muted-foreground">baru saja</p>
+              </div>
+            </div>
+            <p class="mt-2.5 text-[13px] leading-relaxed">Promo kopi susu akhir pekan: beli 1 gratis 1 setiap Sabtu jam 10.00 sampai 14.00. Tunjukkan unggahan ini di kasir.</p>
+            <div class="mt-2.5 aspect-[16/10] w-full rounded-md border border-border bg-gradient-to-br from-indigo-950 via-fuchsia-950 to-orange-950"></div>
+          </div>
+        </section>
+
+        <!-- Queue: separate card, compact rows -->
+        <section class="rounded-lg border border-border bg-card">
+          <div class="flex items-center justify-between px-4 pb-2 pt-4">
+            <h2 class="text-sm font-medium">Antrean</h2>
+            <span class="text-xs text-muted-foreground">2 menunggu</span>
+          </div>
+          <div class="px-2 pb-2">
+            <div class="flex items-center gap-2.5 rounded-md px-2 py-2 transition-colors hover:bg-accent">
+              <span class="size-1.5 shrink-0 rounded-full bg-amber-400"></span>
+              <span class="min-w-0 flex-1 truncate text-[13px]">eko.184</span>
+              <span class="shrink-0 text-[11px] tabular-nums text-muted-foreground">2 mnt</span>
+            </div>
+            <div class="flex items-center gap-2.5 rounded-md px-2 py-2 transition-colors hover:bg-accent">
+              <span class="size-1.5 shrink-0 rounded-full bg-amber-400"></span>
+              <span class="min-w-0 flex-1 truncate text-[13px]">Baru14</span>
+              <span class="shrink-0 text-[11px] tabular-nums text-muted-foreground">47 mnt</span>
+            </div>
+            <div class="flex items-center gap-2.5 rounded-md px-2 py-2 transition-colors hover:bg-accent">
+              <span class="size-1.5 shrink-0 rounded-full bg-emerald-400"></span>
+              <span class="min-w-0 flex-1 truncate text-[13px] text-muted-foreground">pocotre76</span>
+              <span class="shrink-0 text-[11px] tabular-nums text-muted-foreground">selesai</span>
+            </div>
+          </div>
+          <div class="border-t border-border p-3">
+            <label class="mb-1.5 block text-xs text-muted-foreground" for="jam">Jam kirim</label>
+            <input id="jam" type="time" value="09:30"
+              class="focus-ring h-9 w-full rounded-md border border-input bg-background px-2.5 text-[13px]" />
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<script>
+  // Mockup only: checkbox visual toggle + tabs, so every control actually responds.
+  document.querySelectorAll('label').forEach((l) => {
+    const c = l.querySelector('.check');
+    if (!c) return;
+    l.addEventListener('click', (e) => {
+      e.preventDefault();
+      c.dataset.on = c.dataset.on === 'true' ? 'false' : 'true';
+    });
+  });
+  document.querySelectorAll('[role="tablist"]').forEach((list) => {
+    list.querySelectorAll('[role="tab"]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        list.querySelectorAll('[role="tab"]').forEach((t) => {
+          t.setAttribute('aria-selected', String(t === tab));
+          t.classList.toggle('bg-secondary', t === tab);
+          t.classList.toggle('bg-background', t === tab && list.closest('header'));
+          t.classList.toggle('shadow-sm', t === tab && !!list.closest('header'));
+          t.classList.toggle('text-foreground', t === tab);
+          t.classList.toggle('text-muted-foreground', t !== tab);
+        });
+      });
+    });
+  });
+</script>
+</body>
+</html>

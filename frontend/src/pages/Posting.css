@@ -7,23 +7,59 @@
 
 /* Hero: tint biru FB menandai platform yang sedang dibuka, sejalan dengan kartu
    platform di Dashboard. */
-.post-hero {
-  display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
-  border: 1px solid rgba(255,255,255,.11); border-radius: 20px; padding: 18px 22px; margin-bottom: 16px;
-  background: rgba(255,255,255,.025);
+.post-head {
+  display: flex; justify-content: space-between; align-items: flex-end; gap: 14px 20px; flex-wrap: wrap;
+  margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,.09);
 }
-.post-hero-fb { background: linear-gradient(120deg, rgba(24,119,242,.16), transparent 62%), rgba(255,255,255,.025); }
-.post-hero-ig { background: linear-gradient(120deg, rgba(221,42,123,.15), transparent 62%), rgba(255,255,255,.025); }
-.post-hero .page-title { margin: 0 0 3px; }
-.post-hero-sub { margin: 0; color: var(--post-muted); font-size: 13px; line-height: 1.5; }
+.post-head-main { min-width: 0; }
+.post-crumb { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--post-muted); margin: 0 0 6px; }
+.post-crumb svg { width: 12px; height: 12px; flex-shrink: 0; }
+.post-crumb-here { color: #e6e9ee; }
+.post-title { font-size: 27px; font-weight: 680; letter-spacing: -.022em; margin: 0; color: #f5f6f8; line-height: 1.15; }
+.post-lead { margin: 5px 0 0; color: var(--post-muted); font-size: 13px; line-height: 1.5; }
+.post-head-side { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.post-quiet-btn {
+  font-family: inherit; display: inline-flex; align-items: center; gap: 7px;
+  min-height: 38px; padding: 0 14px; font-size: 12.5px; font-weight: 500;
+  color: #c2c9d2; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.14);
+  border-radius: 10px; cursor: pointer; transition: background .16s, border-color .16s, color .16s;
+}
+.post-quiet-btn svg { width: 14px; height: 14px; flex-shrink: 0; color: var(--post-muted); }
+.post-quiet-btn:hover { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.24); color: #fff; }
+.post-quiet-btn:focus-visible { outline: none; border-color: #7c82ff; box-shadow: 0 0 0 3px rgba(124,130,255,.24); }
+
+/* Baris KPI: empat angka yang benar-benar ditanyakan operator sebelum kirim.
+   Satu baris di desktop, dua kolom di ponsel. Bukan dekorasi: tiap angka bisa
+   ditelusuri ke tabel jadwal di bawahnya. */
+.post-kpi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+.post-kpi-card {
+  display: flex; align-items: center; gap: 11px; padding: 12px 14px; min-width: 0;
+  border: 1px solid rgba(255,255,255,.1); border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255,255,255,.028), rgba(255,255,255,.006)), #15171c;
+}
+.post-kpi-ic { width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px; display: grid; place-items: center; }
+.post-kpi-ic svg { width: 17px; height: 17px; }
+.post-kpi-ic.is-ok { background: rgba(45,212,167,.13); color: #2dd4a7; }
+.post-kpi-ic.is-wait { background: rgba(251,191,36,.13); color: #fbbf24; }
+.post-kpi-ic.is-done { background: rgba(124,130,255,.15); color: #a5aaff; }
+.post-kpi-ic.is-bad { background: rgba(226,59,74,.13); color: #ff8590; }
+.post-kpi-body { min-width: 0; }
+.post-kpi-label { margin: 0; font-size: 11.5px; color: var(--post-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.post-kpi-val {
+  margin: 1px 0 0; font-size: 21px; font-weight: 660; letter-spacing: -.02em; color: #f5f6f8;
+  font-variant-numeric: tabular-nums; line-height: 1.15;
+}
 
 /* Editor dapat kolom lebih lebar (teks butuh baris panjang); rel pratinjau sempit. */
 .post-layout { display: grid; grid-template-columns: minmax(0, 1.62fr) minmax(280px, 1fr); gap: 14px; align-items: start; }
 .post-rail { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .post-rail .card { margin-bottom: 0; }
 
-.post-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; margin-bottom: 14px; }
+.post-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 14px; flex-wrap: wrap; margin-bottom: 16px; padding-bottom: 13px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.post-card-head-main { min-width: 0; }
 .post-card-head h3 { margin: 0; }
+.post-card-head .post-hint { margin: 4px 0 0; }
+.post-card-tag { flex-shrink: 0; font-size: 10.5px; font-weight: 600; color: var(--post-muted); border: 1px solid rgba(255,255,255,.12); border-radius: 7px; padding: 3px 8px; }
 .post-hint { font-size: 12.5px; color: var(--post-muted); line-height: 1.55; margin: 0 0 12px; }
 .post-card-head .post-hint { margin: 0; }
 .post-label { font-size: 12px; color: var(--post-muted); }
@@ -187,9 +223,13 @@
 .post-autoc-hint { margin: 0; }
 .post-autoc-count { font-size: 11px; color: var(--post-muted); font-variant-numeric: tabular-nums; }
 
-.post-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.08); }
-.post-actions .btn-primary { min-width: 184px; }
-.post-note { font-size: 12px; color: var(--post-muted); line-height: 1.5; }
+/* Footer aksi: garis pemisah menandai tombol ini milik kartu, bukan bar
+   mengambang. Di desktop tombol duduk di kanan; di ponsel bar bawah tetap
+   memegang alur utama. */
+.post-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 18px; padding: 14px 0 0; border-top: 1px solid rgba(255,255,255,.09); }
+.post-actions-btns { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.post-actions-btns .btn-primary { min-width: 176px; }
+.post-note { flex: 1 1 240px; min-width: 0; font-size: 12px; color: var(--post-muted); line-height: 1.5; margin: 0; }
 
 /* Pratinjau FB: kartu posting biasa, bukan mock dekoratif. Tanpa angka reaksi
    palsu; hanya identitas, teks, dan gambar yang akan dikirim. */
@@ -251,7 +291,7 @@
 
 /* Antrean: tabel bisa digulir mendatar di layar sempit tanpa melebarkan halaman. */
 .post-queue { scroll-margin-top: 16px; }
-.post-queue-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 14px; flex-wrap: wrap; margin-bottom: 10px; }
+.post-queue-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 14px; flex-wrap: wrap; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,.08); }
 .post-queue-head h3 { margin: 0; }
 .post-queue-head .post-hint { margin: 0; }
 .post-queue-empty { margin: 0; color: var(--post-muted); font-size: 13px; line-height: 1.6; }
@@ -284,7 +324,6 @@
   /* Tap target 44px di layar sentuh, mengikuti aturan mobile halaman Akun. */
   .post-page .btn-primary, .post-page .btn-ghost, .post-page .btn-danger-ghost { min-height: 44px; }
   .post-page .inp { min-height: 44px; }
-  .post-hero { padding: 16px 18px; }
   .post-ai-row { flex-direction: column; }
   .post-ai-row .btn-ghost { width: 100%; }
   .post-pick-head { padding: 2px 6px 2px 12px; }
@@ -303,12 +342,10 @@
   /* Pemilih model ikut selebar baris, sama seperti tombol di sebelahnya. */
   .post-file > .post-model { width: 100%; }
   .post-actions { flex-direction: column; align-items: stretch; }
-  .post-actions .btn-primary { width: 100%; }
+  .post-actions-btns { width: 100%; }
+  .post-actions-btns .btn-primary { flex: 1; width: 100%; }
+  .post-actions-btns .btn-ghost { flex: 0 0 auto; }
   .post-count { font-size: 11px; }
-}
-
-@media (max-width: 560px) {
-  .post-hero .btn-ghost { width: 100%; }
 }
 
 /* Gerak hanya penanda proses. Saat gerak diminta berhenti, status tetap terbaca
@@ -322,14 +359,16 @@
 
 /* ===== D visual pass (2026-12-11): permukaan berlapis, dock aksi, data mono.
    Tidak menambah warna baru: semua memakai token aplikasi (#101014/#16181d/#494fdf). */
-.post-hero { border-radius: 24px; padding: 22px 26px; box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
-.post-hero-fb { background: linear-gradient(120deg, rgba(24,119,242,.16), transparent 55%), radial-gradient(520px 200px at 92% 0%, rgba(139,92,246,.12), transparent 70%), rgba(255,255,255,.02); }
-.post-hero-ig { background: linear-gradient(120deg, rgba(221,42,123,.15), transparent 55%), radial-gradient(520px 200px at 92% 0%, rgba(139,92,246,.12), transparent 70%), rgba(255,255,255,.02); }
-.post-hero .page-title { font-size: 27px; letter-spacing: -.02em; }
-.post-hero-side { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.post-plat { display: inline-flex; padding: 4px; border: 1px solid rgba(255,255,255,.16); border-radius: 12px; background: rgba(10,11,15,.6); }
-.post-plat button { font-family: inherit; font-size: 12.5px; min-height: 38px; padding: 0 16px; border: 0; border-radius: 9px; background: transparent; color: #98a2ad; cursor: pointer; transition: background .22s cubic-bezier(.22,.61,.36,1), color .22s; }
-.post-plat button.on { background: linear-gradient(180deg, rgba(91,97,244,.9), rgba(91,97,244,.68)); color: #fff; box-shadow: 0 6px 16px -6px rgba(91,97,244,.7); }
+.post-plat { position: relative; display: inline-flex; padding: 4px; border: 1px solid rgba(255,255,255,.16); border-radius: 12px; background: rgba(10,11,15,.6); }
+.post-plat-slide {
+  position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 9px;
+  background: linear-gradient(180deg, rgba(91,97,244,.9), rgba(91,97,244,.68));
+  box-shadow: 0 6px 16px -6px rgba(91,97,244,.7);
+  transition: transform .26s cubic-bezier(.22,.61,.36,1);
+}
+.post-plat[data-i="1"] .post-plat-slide { transform: translateX(100%); }
+.post-plat button { position: relative; z-index: 1; font-family: inherit; font-size: 12.5px; min-height: 38px; padding: 0 16px; border: 0; border-radius: 9px; background: transparent; color: #98a2ad; cursor: pointer; transition: color .22s ease; }
+.post-plat button.on { background: transparent; color: #fff; box-shadow: none; }
 .post-plat button:focus-visible { outline: 2px solid #8f95ff; outline-offset: 2px; }
 
 .post-page .card { background: linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,0)), #16181d; box-shadow: inset 0 1px 0 rgba(255,255,255,.045), 0 18px 36px -30px rgba(0,0,0,.7); }
@@ -351,20 +390,39 @@
 
 .post-count, .post-count-single, .post-autoc-count, .post-work-time { font-family: Consolas, "Courier New", monospace; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
 
-.post-actions { margin-top: 18px; padding: 12px 14px; border: 1px solid rgba(255,255,255,.13); border-radius: 16px; background: rgba(18,20,26,.82); backdrop-filter: blur(14px) saturate(1.2); box-shadow: 0 24px 48px -20px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.06); }
-.post-actions .btn-primary { min-width: 184px; }
-.post-step-label { display: inline-flex; align-items: center; gap: 8px; }
-.post-step-no { font-family: Consolas, "Courier New", monospace; font-size: 10.5px; font-style: normal; letter-spacing: .06em; color: #a5aaff; }
+.post-step-label { display: inline-flex; align-items: center; gap: 9px; }
+/* Nomor langkah sebagai kotak kecil (bukan teks lepas): memberi urutan terbaca
+   tanpa menambah warna baru, memakai aksen indigo yang sama dengan chip akun. */
+.post-step-no {
+  width: 22px; height: 22px; border-radius: 7px; flex-shrink: 0;
+  display: inline-grid; place-items: center;
+  font-family: Consolas, "Courier New", monospace; font-size: 10px; font-style: normal;
+  letter-spacing: .02em; font-variant-numeric: tabular-nums;
+  color: #c9ccff; background: rgba(73,79,223,.18); border: 1px solid rgba(124,130,255,.3);
+}
+/* Meta di kanan label langkah: jawaban singkat "Siap dikirim" atau jumlah akun
+   terpilih, supaya operator tidak perlu membaca kartu di bawahnya. */
+.post-step-meta { margin-left: auto; font-size: 11.5px; color: var(--post-muted); white-space: nowrap; }
+.post-step-meta.is-ok { color: #2dd4a7; }
+.post-step-meta.is-bad { color: #ff8590; }
+.post-field-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.post-field-head .post-step-label { margin: 0; }
+#post-acc-label { display: flex; align-items: center; }
+.f > #post-acc-label { margin-bottom: 8px; }
 
 .fb-post, .ig-post { box-shadow: 0 14px 30px -18px rgba(0,0,0,.8); }
 .post-queue .card { box-shadow: inset 0 1px 0 rgba(255,255,255,.045); }
 .post-when-cell, .post-rel { font-variant-numeric: tabular-nums; }
 
 @media (max-width: 720px) {
-  .post-hero { padding: 18px 18px 20px; border-radius: 20px; }
-  .post-hero-side { width: 100%; justify-content: space-between; }
+  .post-head-side { width: 100%; justify-content: space-between; }
   .post-plat { flex: 1; }
   .post-plat button { flex: 1; min-height: 44px; }
+  .post-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .post-kpi-card { padding: 10px 12px; gap: 9px; border-radius: 12px; }
+  .post-kpi-val { font-size: 19px; }
+  .post-kpi-ic { width: 30px; height: 30px; border-radius: 9px; }
+  .post-quiet-btn { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .post-plat button, .post-page .inp, .post-page .btn-primary, .post-actions { transition: none; }
@@ -454,14 +512,17 @@
 .post-seg button.on { background: rgba(73,79,223,.24); border-color: rgba(124,130,255,.38); color: #fff; }
 .post-media-hint { margin: 8px 0 0; }
 
-.post-chips { display: flex; flex-wrap: wrap; gap: 7px; }
-.post-chip { display: inline-flex; align-items: center; gap: 8px; padding: 5px 8px 5px 6px; border: 1px solid rgba(255,255,255,.14); border-radius: 999px; background: rgba(73,79,223,.12); font-size: 12px; color: #e6e9ee; }
-.post-chip .post-pick-av { width: 20px; height: 20px; font-size: 9.5px; }
+.post-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
+.post-chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 6px 5px 5px; border: 1px solid rgba(124,130,255,.4); border-radius: 999px; background: rgba(73,79,223,.16); font-size: 12px; color: #dfe1ff; transition: border-color .18s, background .18s; }
+.post-chip:hover { border-color: rgba(124,130,255,.6); background: rgba(73,79,223,.24); }
+.post-chip .post-pick-av { width: 22px; height: 22px; font-size: 10px; }
 .post-chip-name { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.post-chip-x { width: 20px; height: 20px; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); color: var(--post-muted); cursor: pointer; display: grid; place-items: center; font-size: 12px; line-height: 1; }
-.post-chip-x:hover { background: rgba(255,255,255,.16); color: #fff; }
-.post-chips-edit { font: inherit; font-size: 12px; color: #a5aaff; background: none; border: 1px dashed rgba(124,130,255,.4); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
-.post-chips-edit:hover { background: rgba(124,130,255,.1); }
+.post-chip-x { width: 18px; height: 18px; border-radius: 50%; border: 0; background: rgba(255,255,255,.12); color: #cfd4ec; cursor: pointer; display: grid; place-items: center; font-size: 12px; line-height: 1; transition: background .15s, color .15s; }
+.post-chip-x:hover { background: rgba(255,255,255,.24); color: #fff; }
+.post-chip-x:focus-visible { outline: 2px solid #8f95ff; outline-offset: 1px; }
+.post-chips-edit { font: inherit; font-size: 12px; min-height: 34px; color: #a5aaff; background: none; border: 1px dashed rgba(124,130,255,.4); border-radius: 999px; padding: 5px 12px; cursor: pointer; transition: background .15s, border-color .15s; }
+.post-chips-edit:hover { background: rgba(124,130,255,.1); border-color: rgba(124,130,255,.6); }
+.post-chips-edit:focus-visible { outline: 2px solid #8f95ff; outline-offset: 1px; }
 .post-pick-actions { display: flex; gap: 4px; align-items: center; }
 
 .post-vary-actions { display: flex; justify-content: flex-end; margin: 8px 0 2px; }
@@ -472,9 +533,20 @@
 
 .post-mobile-cta { display: none; }
 @media (max-width: 720px) {
-  .post-page { padding-bottom: 96px; }
-  .post-mobile-cta { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; padding: 10px 14px; background: rgba(18,20,26,.92); backdrop-filter: blur(12px); border-top: 1px solid rgba(255,255,255,.12); }
-  .post-mobile-cta .btn-primary { width: 100%; }
+  .post-page { padding-bottom: 104px; }
+  .post-mobile-cta {
+    display: flex; flex-direction: column; gap: 8px;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(18,20,26,.94); backdrop-filter: blur(12px);
+    border-top: 1px solid rgba(255,255,255,.12);
+    box-shadow: 0 -10px 30px -18px rgba(0,0,0,.8);
+  }
+  .post-mobile-state { font-size: 11.5px; color: var(--post-muted); text-align: center; }
+  .post-mobile-row { display: flex; gap: 8px; }
+  .post-mobile-row .btn-ghost { flex: 0 0 auto; min-width: 112px; }
+  .post-mobile-row .btn-primary { flex: 1; }
   .post-actions .btn-primary { display: none; }
-  .post-chips-edit { width: 100%; justify-content: center; }
+  .post-actions { display: none; }
+  .post-chips-edit { flex: 1 1 100%; justify-content: center; }
 }

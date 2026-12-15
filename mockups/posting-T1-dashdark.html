@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="id" class="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>T1 · Dashdark X</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        colors: {
+          base: '#0a0d16', panel: '#10141f', panel2: '#151a29', line: '#232a40',
+          txt: '#eef0f6', mut: '#8b93a7', accent: '#6d5efc',
+          ok: '#34d399', warn: '#fbbf24', bad: '#fb7185',
+        },
+        fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'] },
+      },
+    },
+  };
+</script>
+<style>
+  html { color-scheme: dark; }
+  body { -webkit-font-smoothing: antialiased; background-image: radial-gradient(1000px 420px at 88% -8%, rgba(109,94,252,.14), transparent 62%); }
+  .focus:focus-visible { outline: none; box-shadow: 0 0 0 2px #0a0d16, 0 0 0 4px rgba(109,94,252,.85); }
+  .scroll::-webkit-scrollbar { width: 8px; }
+  .scroll::-webkit-scrollbar-thumb { background: #2b3350; border-radius: 99px; }
+  .nav-on { position: relative; }
+  .nav-on::before { content: ''; position: absolute; left: 0; top: 7px; bottom: 7px; width: 2px; border-radius: 2px; background: #6d5efc; }
+  .chk { width: 16px; height: 16px; border-radius: 4px; border: 1px solid #39415c; display: inline-grid; place-items: center; flex-shrink: 0; }
+  .chk[data-on="true"] { background: #6d5efc; border-color: #6d5efc; }
+  .chk svg { display: none; } .chk[data-on="true"] svg { display: block; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body class="bg-base font-sans text-txt">
+<div class="flex min-h-dvh">
+
+  <!-- Sidebar -->
+  <aside class="sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col border-r border-line bg-panel/60 px-3 py-4 lg:flex">
+    <div class="flex items-center gap-2.5 px-2 pb-5">
+      <span class="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 text-sm font-extrabold">S</span>
+      <div class="min-w-0">
+        <p class="truncate text-[13px] font-semibold">SMM AutoPost</p>
+        <p class="text-[11px] text-mut">Control room</p>
+      </div>
+    </div>
+
+    <nav class="scroll flex-1 overflow-y-auto text-[13px]">
+      <p class="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[.12em] text-mut/70">Ringkasan</p>
+      <a href="#" class="flex h-9 items-center gap-2.5 rounded-lg px-3 text-mut transition-colors hover:bg-white/5 hover:text-txt">
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        Dashboard
+      </a>
+
+      <p class="px-3 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-[.12em] text-mut/70">Facebook</p>
+      <a href="#" class="flex h-9 items-center gap-2.5 rounded-lg px-3 text-mut transition-colors hover:bg-white/5 hover:text-txt"><span class="size-1.5 rounded-full bg-blue-400"></span>Dashboard FB</a>
+      <a href="#" class="flex h-9 items-center gap-2.5 rounded-lg px-3 text-mut transition-colors hover:bg-white/5 hover:text-txt"><span class="size-1.5 rounded-full bg-blue-400"></span>Akun Facebook</a>
+      <a href="#" class="nav-on flex h-9 items-center gap-2.5 rounded-lg bg-gradient-to-r from-accent/20 to-transparent pl-3 pr-2 font-medium text-white">Posting FB</a>
+      <a href="#" class="flex h-9 items-center gap-2.5 rounded-lg px-3 text-mut transition-colors hover:bg-white/5 hover:text-txt"><span class="size-1.5 rounded-full bg-blue-400"></span>Auto Like</a>
+      <a href="#" class="flex h-9 items-center gap-2.5 rounded-lg px-3 text-mut transition-colors hover:bg-white/5 hover:text-txt"><span class="size-1.5 rounded-full bg-blue-400"></span>Auto Komentar</a>
+      <a href="#" class="flex h-9 items-center gap-2.5 rounded-lg px-3 text-mut transition-colors hover:bg-white/5 hover:text-txt"><span class="size-1.5 rounded-full bg-blue-400"></span>Auto-Create</a>
+
+      <p class="px-3 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-[.12em] text-mut/70">Instagram</p>
+      <a href="#" class="flex h-9 items-center gap-2.5 rounded-lg px-3 text-mut transition-colors hover:bg-white/5 hover:text-txt"><span class="size-1.5 rounded-full bg-pink-400"></span>Akun Instagram</a>
+      <a href="#" class="flex h-9 items-center gap-2.5 rounded-lg px-3 text-mut transition-colors hover:bg-white/5 hover:text-txt"><span class="size-1.5 rounded-full bg-pink-400"></span>Posting IG</a>
+      <a href="#" class="flex h-9 items-center gap-2.5 rounded-lg px-3 text-mut transition-colors hover:bg-white/5 hover:text-txt"><span class="size-1.5 rounded-full bg-pink-400"></span>Auto Like IG</a>
+
+      <p class="px-3 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-[.12em] text-mut/70">Sistem</p>
+      <a href="#" class="flex h-9 items-center gap-2.5 rounded-lg px-3 text-mut transition-colors hover:bg-white/5 hover:text-txt">Proxy</a>
+      <a href="#" class="flex h-9 items-center gap-2.5 rounded-lg px-3 text-mut transition-colors hover:bg-white/5 hover:text-txt">Monitoring</a>
+      <a href="#" class="flex h-9 items-center gap-2.5 rounded-lg px-3 text-mut transition-colors hover:bg-white/5 hover:text-txt">Pengaturan</a>
+    </nav>
+
+    <div class="mt-3 flex items-center gap-2.5 rounded-xl border border-line bg-panel2 p-2.5">
+      <span class="grid size-8 place-items-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-[11px] font-bold">A</span>
+      <div class="min-w-0 flex-1">
+        <p class="truncate text-[12px] font-medium">Admin</p>
+        <p class="text-[11px] text-mut">operator</p>
+      </div>
+      <span class="size-1.5 rounded-full bg-ok shadow-[0_0_8px_rgba(52,211,153,.7)]"></span>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="flex min-w-0 flex-1 flex-col">
+    <header class="flex flex-wrap items-center gap-3 border-b border-line px-4 py-4 sm:px-6">
+      <button class="focus grid size-9 place-items-center rounded-lg border border-line text-mut lg:hidden" aria-label="Buka menu">
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <div class="min-w-0">
+        <p class="flex items-center gap-1.5 text-[11px] text-mut">
+          <span>Posting</span>
+          <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+          <span class="text-txt">Facebook</span>
+        </p>
+        <h1 class="mt-0.5 text-[22px] font-semibold tracking-tight">Posting Facebook</h1>
+        <p class="text-[12.5px] text-mut">Tiga akun siap, antrean kosong, draf tersimpan otomatis.</p>
+      </div>
+      <div class="ml-auto flex items-center gap-2">
+        <button class="focus inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3 text-[12.5px] font-medium text-mut transition-colors hover:bg-white/5 hover:text-txt">
+          <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          Ekspor
+        </button>
+        <div role="tablist" aria-label="Platform" class="inline-flex items-center gap-1 rounded-lg bg-panel2 p-1">
+          <button role="tab" aria-selected="true" class="focus h-7 rounded-md bg-accent px-3 text-[12px] font-medium text-white">Facebook</button>
+          <button role="tab" aria-selected="false" class="focus h-7 rounded-md px-3 text-[12px] font-medium text-mut transition-colors hover:text-txt">Instagram</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 px-4 py-5 sm:px-6">
+      <!-- KPI row -->
+      <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <div class="rounded-xl border border-line bg-panel p-4">
+          <div class="flex items-center justify-between">
+            <span class="grid size-9 place-items-center rounded-lg bg-accent/15 text-accent">
+              <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11a3 3 0 1 0 0-6"/><path d="M18 20c0-2.6-1.2-4.6-3-5.7"/></svg>
+            </span>
+            <span class="rounded-md bg-ok/12 px-1.5 py-0.5 text-[11px] font-semibold text-ok">aktif</span>
+          </div>
+          <p class="mt-3 text-[12px] text-mut">Akun aktif</p>
+          <p class="mt-0.5 text-[22px] font-semibold tabular-nums">12</p>
+        </div>
+        <div class="rounded-xl border border-line bg-panel p-4">
+          <div class="flex items-center justify-between">
+            <span class="grid size-9 place-items-center rounded-lg bg-warn/12 text-warn">
+              <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            </span>
+            <span class="rounded-md bg-warn/12 px-1.5 py-0.5 text-[11px] font-semibold text-warn">2 dekat</span>
+          </div>
+          <p class="mt-3 text-[12px] text-mut">Jadwal menunggu</p>
+          <p class="mt-0.5 text-[22px] font-semibold tabular-nums">4</p>
+        </div>
+        <div class="rounded-xl border border-line bg-panel p-4">
+          <div class="flex items-center justify-between">
+            <span class="grid size-9 place-items-center rounded-lg bg-emerald-500/12 text-ok">
+              <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m22 2-7 20-4-9-9-4Z"/></svg>
+            </span>
+            <span class="rounded-md bg-ok/12 px-1.5 py-0.5 text-[11px] font-semibold text-ok">+3</span>
+          </div>
+          <p class="mt-3 text-[12px] text-mut">Terkirim hari ini</p>
+          <p class="mt-0.5 text-[22px] font-semibold tabular-nums">9</p>
+        </div>
+        <div class="rounded-xl border border-line bg-panel p-4">
+          <div class="flex items-center justify-between">
+            <span class="grid size-9 place-items-center rounded-lg bg-bad/12 text-bad">
+              <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
+            </span>
+            <span class="rounded-md bg-white/5 px-1.5 py-0.5 text-[11px] font-semibold text-mut">7 hari</span>
+          </div>
+          <p class="mt-3 text-[12px] text-mut">Gagal kirim</p>
+          <p class="mt-0.5 text-[22px] font-semibold tabular-nums">1</p>
+        </div>
+      </div>
+
+      <!-- Grid -->
+      <div class="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_342px] lg:items-start">
+        <div class="flex min-w-0 flex-col gap-4 pb-24 lg:pb-0">
+
+          <!-- Composer -->
+          <section class="overflow-hidden rounded-xl border border-line bg-panel">
+            <div class="flex flex-wrap items-start justify-between gap-2 border-b border-line px-5 py-4">
+              <div>
+                <h2 class="text-[14px] font-semibold">Tulis postingan</h2>
+                <p class="mt-0.5 text-[12.5px] text-mut">Satu teks dipakai untuk kirim sekarang maupun jadwal.</p>
+              </div>
+              <span class="rounded-md border border-line px-2 py-1 text-[11px] text-mut">draf tersimpan</span>
+            </div>
+
+            <!-- Akun -->
+            <div class="border-b border-line px-5 py-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-[12.5px] font-medium text-mut">Akun pengirim</h3>
+                <span class="text-[11.5px] tabular-nums text-mut">2 dari 12</span>
+              </div>
+              <div class="mt-2 flex flex-wrap gap-1.5">
+                <span class="inline-flex items-center gap-1.5 rounded-md border border-accent/40 bg-accent/15 py-1 pl-1 pr-1.5 text-[12px] text-white">
+                  <span class="grid size-5 place-items-center rounded-full bg-accent/35 text-[10px] font-semibold">P</span>pocotre76
+                  <button class="focus grid size-4 place-items-center rounded text-white/60 hover:bg-white/15 hover:text-white" aria-label="Hapus pocotre76"><svg class="size-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+                </span>
+                <span class="inline-flex items-center gap-1.5 rounded-md border border-accent/40 bg-accent/15 py-1 pl-1 pr-1.5 text-[12px] text-white">
+                  <span class="grid size-5 place-items-center rounded-full bg-accent/35 text-[10px] font-semibold">E</span>eko.184
+                  <button class="focus grid size-4 place-items-center rounded text-white/60 hover:bg-white/15 hover:text-white" aria-label="Hapus eko.184"><svg class="size-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+                </span>
+                <button class="focus h-8 rounded-md border border-dashed border-line px-2.5 text-[12px] text-mut hover:border-accent/50 hover:text-txt">Tambah akun</button>
+              </div>
+            </div>
+
+            <!-- Teks -->
+            <div class="px-5 py-4">
+              <div class="relative">
+                <textarea rows="6" aria-label="Isi postingan" class="focus block w-full resize-y rounded-lg border border-line bg-panel2 px-3 pb-7 pt-2.5 text-[13px] leading-relaxed placeholder:text-mut/70">Promo kopi susu akhir pekan: beli 1 gratis 1 setiap Sabtu jam 10.00 sampai 14.00. Tunjukkan unggahan ini di kasir.</textarea>
+                <span class="pointer-events-none absolute bottom-2 right-2.5 rounded bg-panel2 px-1 text-[11px] tabular-nums text-mut">112 / 5.000</span>
+              </div>
+              <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-mut">
+                <span class="inline-flex items-center gap-1.5"><span class="size-1.5 rounded-full bg-ok"></span>Siap dikirim</span>
+                <span>·</span>
+                <span>Dikirim berurutan ke akun terpilih</span>
+              </div>
+            </div>
+
+            <!-- Media -->
+            <div class="border-t border-line px-5 py-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-[12.5px] font-medium text-mut">Media</h3>
+                <div class="inline-flex rounded-md border border-line p-0.5 text-[11.5px]">
+                  <button class="focus h-7 rounded bg-panel2 px-2.5 font-medium text-txt">Upload</button>
+                  <button class="focus h-7 rounded px-2.5 text-mut hover:text-txt">AI</button>
+                  <button class="focus h-7 rounded px-2.5 text-mut hover:text-txt">Bingkai</button>
+                </div>
+              </div>
+              <div class="mt-2.5 flex items-center gap-3 rounded-lg border border-line bg-panel2 p-2">
+                <div class="grid size-12 shrink-0 place-items-center rounded-md bg-gradient-to-br from-indigo-900 via-fuchsia-900 to-orange-900 text-[10px] text-white/75">16:10</div>
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-[13px]">promo-kopi.jpg</p>
+                  <p class="text-[11.5px] text-mut">248 KB · dipakai di semua akun</p>
+                </div>
+                <button class="focus h-8 shrink-0 rounded-md border border-line px-2.5 text-[12px] hover:bg-white/5">Ganti</button>
+              </div>
+            </div>
+
+            <!-- Opsi lanjutan -->
+            <details class="group border-t border-line">
+              <summary class="focus flex cursor-pointer list-none items-center gap-2 px-5 py-3.5 text-[12.5px] text-mut hover:text-txt">
+                <svg class="size-3.5 transition-transform group-open:rotate-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+                Opsi lanjutan
+                <span class="ml-auto text-[11px]">komentar otomatis</span>
+              </summary>
+              <div class="px-5 pb-4">
+                <label class="mb-1.5 block text-[12px] text-mut" for="ac">Komentar otomatis</label>
+                <textarea id="ac" rows="2" placeholder="Contoh: Info lengkap ada di tautan bio." class="focus block w-full resize-y rounded-lg border border-line bg-panel2 px-3 py-2 text-[13px] placeholder:text-mut/70"></textarea>
+              </div>
+            </details>
+
+            <!-- Footer aksi -->
+            <div class="flex flex-wrap items-center gap-3 border-t border-line bg-panel2/60 px-5 py-3.5">
+              <p class="hidden min-w-0 flex-1 text-[12px] text-mut sm:block">Dikirim sebagai <span class="text-txt">pocotre76</span>. Akun yang gagal tidak menghentikan sisanya.</p>
+              <div class="flex flex-1 gap-2 sm:flex-none">
+                <button class="focus h-9 flex-1 rounded-lg border border-line px-3.5 text-[12.5px] font-medium hover:bg-white/5 sm:flex-none">Jadwalkan</button>
+                <button class="focus inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 text-[12.5px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(109,94,252,.8)] hover:bg-[#7a6cff] sm:flex-none">
+                  <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m22 2-7 20-4-9-9-4Z"/></svg>
+                  Kirim sekarang
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Antrean tabel -->
+          <section class="overflow-hidden rounded-xl border border-line bg-panel">
+            <div class="flex items-center justify-between border-b border-line px-5 py-3.5">
+              <h2 class="text-[14px] font-semibold">Jadwal posting</h2>
+              <span class="text-[12px] text-mut">4 menunggu · terdekat di atas</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full min-w-[560px] text-left text-[12.5px]">
+                <thead class="text-[10.5px] uppercase tracking-[.08em] text-mut">
+                  <tr class="border-b border-line">
+                    <th class="px-5 py-2.5 font-medium">Akun</th>
+                    <th class="px-5 py-2.5 font-medium">Isi</th>
+                    <th class="px-5 py-2.5 font-medium">Jadwal</th>
+                    <th class="px-5 py-2.5 font-medium">Status</th>
+                    <th class="px-5 py-2.5 font-medium"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b border-line/60 hover:bg-white/3">
+                    <td class="px-5 py-3">eko.184</td>
+                    <td class="max-w-[280px] truncate px-5 py-3 text-mut">promo pagi</td>
+                    <td class="px-5 py-3 tabular-nums">Sen, 15 Des · 09.30</td>
+                    <td class="px-5 py-3"><span class="rounded-md bg-warn/12 px-2 py-0.5 text-[11px] font-semibold text-warn">Menunggu</span></td>
+                    <td class="px-5 py-3"><button class="focus rounded px-2 py-1 text-[11.5px] text-bad hover:bg-bad/10">Hapus</button></td>
+                  </tr>
+                  <tr class="border-b border-line/60 hover:bg-white/3">
+                    <td class="px-5 py-3">Baru14</td>
+                    <td class="max-w-[280px] truncate px-5 py-3 text-mut">menu baru</td>
+                    <td class="px-5 py-3 tabular-nums">Sen, 15 Des · 10.15</td>
+                    <td class="px-5 py-3"><span class="rounded-md bg-warn/12 px-2 py-0.5 text-[11px] font-semibold text-warn">Menunggu</span></td>
+                    <td class="px-5 py-3"><button class="focus rounded px-2 py-1 text-[11.5px] text-bad hover:bg-bad/10">Hapus</button></td>
+                  </tr>
+                  <tr class="hover:bg-white/3">
+                    <td class="px-5 py-3">pocotre76</td>
+                    <td class="max-w-[280px] truncate px-5 py-3 text-mut">promo kemarin</td>
+                    <td class="px-5 py-3 tabular-nums">Min, 14 Des · 14.00</td>
+                    <td class="px-5 py-3"><span class="rounded-md bg-ok/12 px-2 py-0.5 text-[11px] font-semibold text-ok">Terkirim</span></td>
+                    <td class="px-5 py-3"></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- Rail -->
+        <aside class="flex flex-col gap-4 lg:sticky lg:top-4">
+          <section class="rounded-xl border border-line bg-panel">
+            <div class="flex items-center justify-between border-b border-line px-4 py-3">
+              <h2 class="text-[13.5px] font-semibold">Pratinjau</h2>
+              <span class="text-[11.5px] text-mut">Facebook</span>
+            </div>
+            <div class="p-4">
+              <div class="flex items-center gap-2.5">
+                <span class="grid size-8 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-blue-800 text-[12px] font-semibold">P</span>
+                <div class="min-w-0">
+                  <p class="truncate text-[13px] font-medium">pocotre76</p>
+                  <p class="text-[11px] text-mut">baru saja</p>
+                </div>
+              </div>
+              <p class="mt-2.5 text-[13px] leading-relaxed">Promo kopi susu akhir pekan: beli 1 gratis 1 setiap Sabtu jam 10.00 sampai 14.00. Tunjukkan unggahan ini di kasir.</p>
+              <div class="mt-2.5 aspect-[16/10] rounded-lg bg-gradient-to-br from-indigo-950 via-fuchsia-950 to-orange-950"></div>
+            </div>
+          </section>
+
+          <section class="rounded-xl border border-line bg-panel">
+            <div class="flex items-center justify-between border-b border-line px-4 py-3">
+              <h2 class="text-[13.5px] font-semibold">Antrean</h2>
+              <span class="text-[11.5px] text-mut">2 menunggu</span>
+            </div>
+            <div class="p-2">
+              <div class="flex items-center gap-2.5 rounded-lg px-2 py-2 text-[12.5px] hover:bg-white/5">
+                <span class="size-1.5 rounded-full bg-warn"></span><span class="min-w-0 flex-1 truncate">eko.184 · promo pagi</span><span class="text-[11px] tabular-nums text-mut">2 mnt</span>
+              </div>
+              <div class="flex items-center gap-2.5 rounded-lg px-2 py-2 text-[12.5px] hover:bg-white/5">
+                <span class="size-1.5 rounded-full bg-warn"></span><span class="min-w-0 flex-1 truncate">Baru14 · menu baru</span><span class="text-[11px] tabular-nums text-mut">47 mnt</span>
+              </div>
+              <div class="flex items-center gap-2.5 rounded-lg px-2 py-2 text-[12.5px] text-mut hover:bg-white/5">
+                <span class="size-1.5 rounded-full bg-ok"></span><span class="min-w-0 flex-1 truncate">pocotre76 · kemarin</span><span class="text-[11px] tabular-nums">selesai</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="rounded-xl border border-line bg-panel">
+            <div class="border-b border-line px-4 py-3"><h2 class="text-[13.5px] font-semibold">Jadwalkan</h2></div>
+            <div class="p-4">
+              <label class="mb-1.5 block text-[12px] text-mut" for="jam">Jam kirim</label>
+              <input id="jam" type="time" value="09:30" class="focus h-9 w-full rounded-lg border border-line bg-panel2 px-2.5 text-[13px]" />
+              <label class="mb-1.5 mt-3 block text-[12px] text-mut" for="ulang">Ulangi</label>
+              <select id="ulang" class="focus h-9 w-full rounded-lg border border-line bg-panel2 px-2.5 text-[13px]">
+                <option>Sekali saja</option><option>Harian</option><option>Mingguan</option><option>Bulanan</option>
+              </select>
+              <p class="mt-2 text-[11.5px] leading-relaxed text-mut">Diposting pukul 09.30, hari ini.</p>
+              <button class="focus mt-3 h-9 w-full rounded-lg border border-line text-[12.5px] font-medium hover:bg-white/5">Simpan jadwal</button>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('.chk').forEach(() => {});
+  document.querySelectorAll('[role="tablist"]').forEach((list) => {
+    list.querySelectorAll('[role="tab"]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        list.querySelectorAll('[role="tab"]').forEach((t) => {
+          const on = t === tab;
+          t.setAttribute('aria-selected', String(on));
+          t.classList.toggle('bg-accent', on);
+          t.classList.toggle('text-white', on);
+          t.classList.toggle('text-mut', !on);
+          t.classList.toggle('bg-transparent', !on);
+        });
+      });
+    });
+  });
+</script>
+</body>
+</html>

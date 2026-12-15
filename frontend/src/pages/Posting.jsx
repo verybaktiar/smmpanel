@@ -150,7 +150,7 @@ export default function Posting() {
   const [busyKind, setBusyKind] = useState(null); // 'post' | 'schedule'
   const [schedPast, setSchedPast] = useState(false);
   const [mediaTab, setMediaTab] = useState('upload'); // upload | ai
-  const [pickOpen, setPickOpen] = useState(false);
+  const [pickOpen, setPickOpen] = useState(true);
   const [lastRun, setLastRun] = useState(null); // ringkasan kiriman terakhir (localStorage)
   const restoredRef = useRef(false);
   const fileRef = useRef(null);
@@ -242,6 +242,7 @@ export default function Posting() {
     setRows([]);
     setMode('same');
     setAccQuery('');
+    setPickOpen(true);
     restoredRef.current = false;
     setVariants((old) => {
       Object.values(old).forEach((v) => { if (v.previewUrl) URL.revokeObjectURL(v.previewUrl); });
@@ -764,6 +765,16 @@ export default function Posting() {
     el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
   };
 
+  // Aksi bar mobile: tombol Jadwalkan membawa operator ke kartu jadwal, bukan
+  // menyimpan jadwal tanpa jam. Fokus pindah ke isian jam setelah gulir.
+  const scrollToSched = () => {
+    const el = document.getElementById('post-sched-card');
+    if (!el) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    window.setTimeout(() => el.querySelector('input[type="time"]')?.focus(), reduce ? 0 : 320);
+  };
+
   const pendingCount = schedules.filter((s) => s.status === 'pending' || s.status === 'processing').length;
   const queue = useMemo(() => {
     const rank = { processing: 0, pending: 0, done: 1, failed: 2 };
@@ -812,20 +823,38 @@ export default function Posting() {
   const platformName = isIg ? 'Instagram' : 'Facebook';
   const canSchedule = !busy && !varyMode && picked.length > 0 && !!body.trim() && !over && !!form.time && (!isIg || !!file);
 
+  // Angka KPI diambil dari data yang sudah dimuat: akun aktif platform ini dan
+  // isi tabel jadwal. Tidak ada permintaan tambahan, dan tidak ada angka palsu
+  // yang tidak bisa ditelusuri ke baris di bawahnya.
+  const kpi = {
+    active: active.length,
+    wait: schedules.filter((s) => s.status === 'pending' || s.status === 'processing').length,
+    done: schedules.filter((s) => s.status === 'done').length,
+    failed: schedules.filter((s) => s.status === 'failed').length,
+  };
+  const schedTotal = schedules.length;
+
   return (
     <div className="post-page">
-      <header className={`post-hero ${isIg ? 'post-hero-ig' : 'post-hero-fb'}`}>
-        <div>
-          <h1 className="page-title">{isIg ? 'Posting Instagram' : 'Posting Facebook'}</h1>
-          <p className="post-hero-sub">{heroSub}</p>
+      <header className="post-head">
+        <div className="post-head-main">
+          <nav className="post-crumb" aria-label="Breadcrumb">
+            <span>Posting</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+            <span className="post-crumb-here">{isIg ? 'Instagram' : 'Facebook'}</span>
+          </nav>
+          <h1 className="post-title">{isIg ? 'Posting Instagram' : 'Posting Facebook'}</h1>
+          <p className="post-lead">{heroSub}</p>
         </div>
-        <div className="post-hero-side">
-          {schedules.length > 0 && (
-            <button type="button" className="btn-ghost" onClick={scrollToQueue}>
-              Lihat jadwal ({schedules.length})
+        <div className="post-head-side">
+          {schedTotal > 0 && (
+            <button type="button" className="post-quiet-btn" onClick={scrollToQueue}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+              Jadwal ({schedTotal})
             </button>
           )}
-          <div className="post-plat" role="group" aria-label="Platform">
+          <div className="post-plat" data-i={isIg ? '1' : '0'} role="group" aria-label="Platform">
+            <span className="post-plat-slide" aria-hidden="true" />
             <button
               type="button"
               className={isIg ? '' : 'on'}
@@ -845,6 +874,47 @@ export default function Posting() {
           </div>
         </div>
       </header>
+
+      {loadState === 'ready' && (
+        <div className="post-kpi" role="group" aria-label="Ringkasan antrean">
+          <div className="post-kpi-card">
+            <span className="post-kpi-ic is-ok" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><path d="M18 20c0-2.6-1.2-4.6-3-5.7" /></svg>
+            </span>
+            <div className="post-kpi-body">
+              <p className="post-kpi-label">Akun aktif</p>
+              <p className="post-kpi-val">{kpi.active}</p>
+            </div>
+          </div>
+          <div className="post-kpi-card">
+            <span className="post-kpi-ic is-wait" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+            </span>
+            <div className="post-kpi-body">
+              <p className="post-kpi-label">Jadwal menunggu</p>
+              <p className="post-kpi-val">{kpi.wait}</p>
+            </div>
+          </div>
+          <div className="post-kpi-card">
+            <span className="post-kpi-ic is-done" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m22 2-7 20-4-9-9-4Z" /></svg>
+            </span>
+            <div className="post-kpi-body">
+              <p className="post-kpi-label">Jadwal terkirim</p>
+              <p className="post-kpi-val">{kpi.done}</p>
+            </div>
+          </div>
+          <div className="post-kpi-card">
+            <span className="post-kpi-ic is-bad" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9" /><path d="M12 8v4M12 16.5v.5" /></svg>
+            </span>
+            <div className="post-kpi-body">
+              <p className="post-kpi-label">Jadwal gagal</p>
+              <p className="post-kpi-val">{kpi.failed}</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {rows.length > 0 && (
         <section className="card post-progress" aria-live="polite">
@@ -945,13 +1015,21 @@ export default function Posting() {
         <div className="post-layout">
           <form className="card post-composer" onSubmit={submitPost}>
             <div className="post-card-head">
-              <h3>Tulis postingan</h3>
-              <span className="post-hint">{isIg ? 'Media wajib untuk Instagram' : 'Teks ini juga dipakai saat menjadwalkan'}</span>
+              <div className="post-card-head-main">
+                <h3>Tulis postingan</h3>
+                <p className="post-hint">{isIg ? 'Media wajib untuk Instagram.' : 'Satu teks dipakai untuk kirim sekarang maupun jadwal.'}</p>
+              </div>
+              <span className="post-card-tag">draf tersimpan</span>
             </div>
 
             <div className="f">
-              <span className="post-label post-step-label" id="post-acc-label"><i className="post-step-no">01</i>Akun pengirim</span>
-              {picked.length > 3 && !pickOpen && (
+              <div className="post-field-head">
+                <span className="post-label post-step-label" id="post-acc-label"><i className="post-step-no">01</i>Akun pengirim</span>
+                <span className="post-step-meta" aria-live="polite">
+                  {picked.length ? `${picked.length} dari ${active.length} dipilih` : `${active.length} akun aktif`}
+                </span>
+              </div>
+              {picked.length > 0 && (
                 <div className="post-chips" aria-live="polite">
                   {picked.map((a) => (
                     <span className="post-chip" key={a.id}>
@@ -971,27 +1049,18 @@ export default function Posting() {
                       </button>
                     </span>
                   ))}
-                  <button type="button" className="post-chips-edit" onClick={() => setPickOpen(true)}>
-                    Ubah pilihan
+                  <button type="button" className="post-chips-edit" onClick={() => setPickOpen(!pickOpen)}>
+                    {pickOpen ? 'Sembunyikan daftar' : 'Ubah pilihan'}
                   </button>
                 </div>
               )}
-              {!(picked.length > 3 && !pickOpen) && (
+              {pickOpen && (
               <div className="post-pick">
                 <div className="post-pick-head">
                   <span className="post-pick-count" aria-live="polite">
-                    {query
-                      ? `${visibleActive.length} cocok · ${picked.length} dipilih`
-                      : picked.length
-                        ? `${picked.length} dari ${active.length} akun dipilih`
-                        : `${active.length} akun aktif`}
+                    {query ? `${visibleActive.length} cocok · ${picked.length} dipilih` : ''}
                   </span>
                   <span className="post-pick-actions">
-                    {picked.length > 3 && (
-                      <button type="button" className="post-pick-all" onClick={() => setPickOpen(false)}>
-                        Ringkas
-                      </button>
-                    )}
                     <button
                       type="button"
                       className="post-pick-all"
@@ -1236,7 +1305,12 @@ export default function Posting() {
             ) : (
               <>
                 <div className="f">
-                  <label className="post-step-label" htmlFor="post-body"><i className="post-step-no">02</i>{isIg ? 'Caption' : 'Isi postingan'}</label>
+                  <div className="post-field-head">
+                    <label className="post-step-label" htmlFor="post-body"><i className="post-step-no">02</i>{isIg ? 'Caption' : 'Isi postingan'}</label>
+                    <span className={`post-step-meta${over ? ' is-bad' : body.trim() ? ' is-ok' : ''}`}>
+                      {over ? 'Lewat batas' : body.trim() ? 'Siap dikirim' : 'Belum ada teks'}
+                    </span>
+                  </div>
                   <div className="post-field">
                     <textarea
                       id="post-body"
@@ -1260,9 +1334,6 @@ export default function Posting() {
                     <span className={`post-counter${over ? ' is-over' : body.length >= max * 0.9 ? ' is-near' : ''}`}>
                       {body.length.toLocaleString('id-ID')} / {max.toLocaleString('id-ID')}
                     </span>
-                  </div>
-                  <div className={`post-count${over ? ' is-over' : ''}`}>
-                    <span>{over ? 'Lewat batas karakter' : body.trim() ? 'Siap dikirim' : 'Belum ada teks'}</span>
                   </div>
                 </div>
 
@@ -1413,19 +1484,8 @@ export default function Posting() {
               </div>
             </div>
 
-            <div className="post-step-label" style={{ marginTop: 18 }}><i className="post-step-no">03</i>Terbitkan</div>
             <div className="post-actions">
-              <button
-                className="btn-primary"
-                disabled={busy || picked.length === 0
-                  || (isIg && !varyMode && !file)
-                  || (varyMode ? (!varyReady || varyOver) : (!body.trim() || over))}
-              >
-                {busy && busyKind === 'post'
-                  ? 'Mengirim...'
-                  : picked.length > 1 ? `Kirim ke ${picked.length} akun` : 'Kirim sekarang'}
-              </button>
-              <span className="post-note">
+              <p className="post-note">
                 {picked.length === 0
                   ? 'Centang akun untuk mengaktifkan tombol.'
                   : isIg && !varyMode && !file
@@ -1437,20 +1497,54 @@ export default function Posting() {
                       : picked.length === 1
                         ? `Dikirim sebagai ${picked[0].name}.`
                         : `${picked.length} akun dikirim berurutan. Akun yang gagal tidak menghentikan sisanya.`}
-              </span>
+              </p>
+              <div className="post-actions-btns">
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  disabled={!canSchedule}
+                  onClick={scrollToSched}
+                >
+                  Jadwalkan
+                </button>
+                <button
+                  className="btn-primary"
+                  disabled={busy || picked.length === 0
+                    || (isIg && !varyMode && !file)
+                    || (varyMode ? (!varyReady || varyOver) : (!body.trim() || over))}
+                >
+                  {busy && busyKind === 'post'
+                    ? 'Mengirim...'
+                    : picked.length > 1 ? `Kirim ke ${picked.length} akun` : 'Kirim sekarang'}
+                </button>
+              </div>
             </div>
             <div className="post-mobile-cta">
-              <button
-                type="submit"
-                className="btn-primary"
-                disabled={busy || picked.length === 0
-                  || (isIg && !varyMode && !file)
-                  || (varyMode ? (!varyReady || varyOver) : (!body.trim() || over))}
-              >
-                {busy && busyKind === 'post'
-                  ? 'Mengirim...'
-                  : picked.length > 1 ? `Kirim ke ${picked.length} akun` : 'Kirim sekarang'}
-              </button>
+              <span className="post-mobile-state">
+                {picked.length === 0
+                  ? 'Pilih akun dulu'
+                  : picked.length > 1 ? `${picked.length} akun berurutan` : `Sebagai ${picked[0].name}`}
+              </span>
+              <div className="post-mobile-row">
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={scrollToSched}
+                >
+                  Jadwalkan
+                </button>
+                <button
+                  type="submit"
+                  className="btn-primary"
+                  disabled={busy || picked.length === 0
+                    || (isIg && !varyMode && !file)
+                    || (varyMode ? (!varyReady || varyOver) : (!body.trim() || over))}
+                >
+                  {busy && busyKind === 'post'
+                    ? 'Mengirim...'
+                    : picked.length > 1 ? `Kirim ke ${picked.length} akun` : 'Kirim sekarang'}
+                </button>
+              </div>
             </div>
           </form>
 
@@ -1517,7 +1611,7 @@ export default function Posting() {
               </div>
             )}
 
-            <form className="card post-sched" onSubmit={submitSchedule}>
+            <form className="card post-sched" id="post-sched-card" onSubmit={submitSchedule}>
               <h3>Jadwalkan</h3>
                 <p className="post-hint">
                   {varyMode
@@ -1557,8 +1651,7 @@ export default function Posting() {
             <span className="post-hint">
               {pendingCount ? `${pendingCount} menunggu · terdekat di atas` : 'Tidak ada yang menunggu'}
             </span>
-          </div>
-          {queue.length === 0 ? (
+          </div>          {queue.length === 0 ? (
             <p className="post-queue-empty">
               Belum ada jadwal. Tulis di editor, pilih jam di kartu Jadwalkan, lalu simpan.
             </p>
