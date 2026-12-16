@@ -17,11 +17,11 @@
 .eng-kicker { display: block; color: #d69cce; font-size: 10px; line-height: 1.3; font-weight: 700; letter-spacing: .14em; margin-bottom: 6px; }
 .eng-hero .page-title { color: #fbf9ff; font-size: clamp(27px, 3vw, 35px); letter-spacing: -.045em; margin: 0 0 3px; }
 .eng-hero .page-sub { color: var(--eng-muted); margin: 0; font-size: 13px; }
-.eng-history { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 15px; color: #ded8e9; font: inherit; font-size: 12px; font-weight: 600; background: rgba(255,255,255,.045); border: 1px solid var(--eng-line); border-radius: 12px; cursor: pointer; transition: background .2s, border-color .2s, color .2s; }
+.eng-history { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 15px; color: #ded8e9; font: inherit; font-size: 12px; font-weight: 600; background: rgba(255,255,255,.045); border: 1px solid var(--eng-line); border-radius: 6px; cursor: pointer; transition: background .2s, border-color .2s, color .2s; }
 .eng-history:hover { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.2); color: #fff; }
 
 /* Frosted surface only for the contextual account selection. */
-.eng-account-bar { position: relative; display: grid; grid-template-columns: 42px minmax(210px, 290px) minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 88px; padding: 15px 18px; margin-bottom: 10px; border: 1px solid rgba(228,214,255,.16); border-radius: 18px; background: linear-gradient(112deg, rgba(102,72,127,.28), rgba(31,29,42,.76) 58%, rgba(37,31,54,.72)); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 10px 32px rgba(7,5,13,.16); }
+.eng-account-bar { position: relative; display: grid; grid-template-columns: 42px minmax(210px, 290px) minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 88px; padding: 15px 18px; margin-bottom: 10px; border: 1px solid rgba(228,214,255,.16); border-radius: 12px; background: linear-gradient(112deg, rgba(102,72,127,.28), rgba(31,29,42,.76) 58%, rgba(37,31,54,.72)); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 10px 32px rgba(7,5,13,.16); }
 .eng-account-bar::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(115deg, rgba(255,255,255,.035), transparent 42%); }
 .eng-account-icon { width: 40px; height: 40px; display: grid; place-items: center; color: #f4d3ea; border: 1px solid rgba(245,204,230,.18); border-radius: 12px; background: rgba(235,124,191,.09); }
 .eng-account-select { display: grid; min-width: 0; gap: 5px; }
@@ -51,8 +51,8 @@
 .eng-gate-wait .eng-gate-state { color: #f0c26b; }
 
 /* KSeg supplies the measured Tab Pill Glide; this skin sets the brand accent only. */
-.eng-tabs { --kin-seg-accent: var(--eng-accent); position: relative; display: flex; width: fit-content; max-width: 100%; gap: 3px; flex-wrap: wrap; margin: 0 0 14px; padding: 4px; border: 1px solid rgba(255,255,255,.075); border-radius: 14px; background: rgba(15,14,20,.7); }
-.eng-tabs button { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 128px; min-height: 42px; padding: 8px 15px; color: #a9a4b2; font: inherit; font-size: 12px; font-weight: 650; border: 1px solid transparent; border-radius: 10px; background: transparent; cursor: pointer; transition: color .22s, background .22s, border-color .22s; }
+.eng-tabs { --kin-seg-accent: var(--eng-accent); position: relative; display: flex; width: fit-content; max-width: 100%; gap: 3px; flex-wrap: wrap; margin: 0 0 14px; padding: 4px; border: 1px solid rgba(255,255,255,.075); border-radius: 10px; background: rgba(15,14,20,.7); }
+.eng-tabs button { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 128px; min-height: 36px; padding: 8px 15px; color: #a9a4b2; font: inherit; font-size: 12px; font-weight: 650; border: 1px solid transparent; border-radius: 6px; background: transparent; cursor: pointer; transition: color .22s, background .22s, border-color .22s; }
 .eng-tabs button:hover { color: #f2edf7; }
 .eng-tabs button.on { color: #fff; border-color: rgba(229,60,143,.25); background: linear-gradient(120deg, rgba(229,60,143,.2), rgba(139,116,255,.14)); }
 .eng-tabs button:focus-visible,.eng-history:focus-visible,.eng-add-account:focus-visible,.eng-submit:focus-visible,.eng-chip:focus-visible,.eng-log-history:focus-visible { outline: 2px solid #f17db5; outline-offset: 2px; }
@@ -61,7 +61,7 @@
 .eng-layout { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(270px, .85fr); align-items: start; gap: 16px; }
 .eng-compose,.eng-aside { min-width: 0; }
 .eng-compose { min-height: 100%; }
-.eng-action-card { padding: 22px; border: 1px solid rgba(226,217,241,.105); border-radius: 18px; background: linear-gradient(145deg, rgba(31,29,38,.96), rgba(22,21,28,.96) 68%); box-shadow: inset 0 1px 0 rgba(255,255,255,.035), 0 14px 36px rgba(4,3,8,.13); }
+.eng-action-card { padding: 22px; border: 1px solid rgba(226,217,241,.105); border-radius: 12px; background: linear-gradient(145deg, rgba(31,29,38,.96), rgba(22,21,28,.96) 68%); box-shadow: inset 0 1px 0 rgba(255,255,255,.035), 0 14px 36px rgba(4,3,8,.13); }
 .eng-action-head { display: flex; align-items: center; gap: 13px; margin: 0 0 19px; padding-bottom: 17px; border-bottom: 1px solid rgba(255,255,255,.07); }
 .eng-action-icon { width: 42px; height: 42px; flex: 0 0 auto; display: grid; place-items: center; color: #f0a3cc; border: 1px solid rgba(229,60,143,.19); border-radius: 13px; background: linear-gradient(145deg, rgba(229,60,143,.17), rgba(139,116,255,.11)); }
 .eng-action-icon.dm { color: #c0adff; border-color: rgba(139,116,255,.22); background: rgba(139,116,255,.11); }
@@ -116,7 +116,7 @@
 .eng-upload-action { display: grid; min-width: 54px; min-height: 34px; place-items: center; color: #e7ddeb; font-size: 10px; font-weight: 650; border: 1px solid rgba(255,255,255,.1); border-radius: 9px; background: rgba(255,255,255,.05); }
 
 .eng-aside { display: grid; gap: 12px; }
-.eng-aside .ladder-card { margin: 0; padding: 16px; border-color: rgba(223,213,240,.085); border-radius: 15px; background: rgba(22,20,28,.88); }
+.eng-aside .ladder-card { margin: 0; padding: 16px; border-color: rgba(223,213,240,.085); border-radius: 12px; background: rgba(22,20,28,.88); }
 .eng-aside .ladder-card h3 { color: #e5deeb; font-size: 12px; margin: 0 0 11px; }
 .eng-aside .ladder-card > p { color: #928b9a !important; font-size: 10.5px !important; }
 .eng-aside .ladder-rows { display: grid; gap: 6px; }
@@ -129,7 +129,7 @@
 .eng-aside .ladder-qty { justify-self: end; max-width: 145px; padding: 4px 8px; color: #c2bbc8; font-size: 9.5px; line-height: 1.35; text-align: center; border: 1px solid rgba(255,255,255,.075); border-radius: 6px; background: rgba(255,255,255,.035); }
 .eng-aside .ladder-row.open .ladder-qty { color: #9ed8b7; border-color: rgba(90,196,145,.14); background: rgba(60,154,108,.075); }
 .eng-aside .ladder-row.closed .ladder-qty { color: #c7aeb3; border-color: rgba(231,117,132,.13); background: rgba(130,54,67,.08); }
-.eng-log-card { overflow: hidden; border: 1px solid rgba(223,213,240,.09); border-radius: 15px; background: rgba(20,19,25,.88); }
+.eng-log-card { overflow: hidden; border: 1px solid rgba(223,213,240,.09); border-radius: 12px; background: rgba(20,19,25,.88); }
 .eng-side-head { display: flex; align-items: center; justify-content: space-between; min-height: 47px; padding: 0 14px; border-bottom: 1px solid rgba(255,255,255,.065); }
 .eng-side-head > span:first-child { display: inline-flex; align-items: center; gap: 8px; color: #e4deeb; font-size: 11.5px; font-weight: 700; }
 .eng-side-head > span:first-child .eng-icon { color: #c494be; }
@@ -174,7 +174,7 @@
   .eng-tabs { display: grid; width: 100%; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 2px; }
   .eng-tabs button { min-width: 0; min-height: 44px; gap: 5px; padding: 7px 5px; font-size: 10px; }
   .eng-tabs button .eng-icon { width: 15px; height: 15px; }
-  .eng-action-card { padding: 16px 14px; border-radius: 15px; }
+  .eng-action-card { padding: 16px 14px; border-radius: 12px; }
   .eng-action-head { margin-bottom: 15px; padding-bottom: 13px; }
   .eng-aside { grid-template-columns: minmax(0,1fr); }
   .eng-submit { width: 100%; }

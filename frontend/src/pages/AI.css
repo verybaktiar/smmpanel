@@ -41,7 +41,7 @@
 .ai-plat {
   font-family: inherit; font-size: 12px; font-weight: 600; color: var(--ai-muted);
   background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.16);
-  border-radius: 9999px; padding: 0 14px; min-height: 34px; cursor: pointer;
+  border-radius: 6px; padding: 0 12px; min-height: 32px; cursor: pointer;
   transition: background .15s, color .15s, border-color .15s;
 }
 .ai-plat:hover:not(:disabled) { color: #e6e9ee; background: rgba(255,255,255,.08); }
@@ -78,8 +78,8 @@
 .ai-set-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
 .ai-set-head h3 { margin: 0; }
 .ai-chip {
-  display: inline-flex; align-items: center; border-radius: 9999px;
-  font-size: 11px; font-weight: 600; padding: 4px 11px;
+  display: inline-flex; align-items: center; border-radius: 3px;
+  font-size: 11px; font-weight: 600; padding: 4px 9px;
   border: 1px solid transparent; white-space: nowrap;
 }
 .ai-chip.is-on { color: #2dd4a7; background: rgba(45,212,167,.1); border-color: rgba(45,212,167,.38); }

@@ -39,7 +39,7 @@
 .farm-dev-meta b { color: #e6e6ea; font-weight: 500; }
 
 /* Badge state */
-.farm-state { font-size: 11px; font-weight: 600; letter-spacing: .5px; padding: 4px 10px; border-radius: 9999px; white-space: nowrap; text-transform: uppercase; }
+.farm-state { font-size: 11px; font-weight: 600; letter-spacing: .5px; padding: 4px 9px; border-radius: 3px; white-space: nowrap; text-transform: uppercase; }
 .farm-state.idle { color: #4ade80; background: rgba(74,222,128,.1); border: 1px solid rgba(74,222,128,.35); }
 .farm-state.working { color: #fbbf24; background: rgba(251,191,36,.1); border: 1px solid rgba(251,191,36,.4); }
 .farm-state.locked { color: #f87171; background: rgba(248,113,113,.1); border: 1px solid rgba(248,113,113,.4); }
@@ -99,7 +99,7 @@
 .act-float {
   position: fixed; right: 24px; bottom: 24px; z-index: 90; width: 340px;
   background: linear-gradient(160deg, #1d2027, #171a1f); border: 1px solid rgba(203,60,255,.35);
-  border-radius: 16px; padding: 14px 16px; animation: actpop .35s cubic-bezier(.21,1.02,.73,1) both, actglow 2.2s ease-in-out infinite;
+  border-radius: 12px; padding: 14px 16px; animation: actpop .35s cubic-bezier(.21,1.02,.73,1) both, actglow 2.2s ease-in-out infinite;
 }
 .act-float.ok { border-color: rgba(45,212,167,.5); animation: actpop .35s cubic-bezier(.21,1.02,.73,1) both; }
 .act-float.err { border-color: rgba(255,122,134,.5); animation: actpop .35s cubic-bezier(.21,1.02,.73,1) both; }
@@ -124,7 +124,7 @@
 .farm-hyg-log .ok { color: #4ade80; }
 .farm-hyg-log .bad { color: #ff7a86; }
 
-.farm-mirror { display: flex; gap: 8px; align-items: center; font-size: 13px; color: #c9c9cd; border: 1px solid rgba(255,255,255,.12); border-radius: 9999px; padding: 8px 16px; cursor: pointer; white-space: nowrap; }
+.farm-mirror { display: flex; gap: 8px; align-items: center; font-size: 13px; color: #c9c9cd; border: 1px solid rgba(255,255,255,.12); border-radius: 6px; padding: 8px 16px; cursor: pointer; white-space: nowrap; }
 .farm-mirror input { accent-color: #cb3cff; width: 15px; height: 15px; }
 .farm-msg { font-size: 13px; margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; }
 .farm-msg.ok { color: #4ade80; background: rgba(74,222,128,.08); border: 1px solid rgba(74,222,128,.3); }
