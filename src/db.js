@@ -312,6 +312,98 @@ async function load() {
 
     CREATE INDEX IF NOT EXISTS idx_health_check_account ON health_check_history(account_id);
     CREATE INDEX IF NOT EXISTS idx_health_check_date ON health_check_history(checked_at);
+
+    -- ===== AI Agent supervisor =====
+    -- Insiden: satu baris per pola kegagalan, bukan per akun. error_hash
+    -- menyatukan 50 akun yang gagal dengan error sama menjadi satu insiden
+    -- dengan occurrences bertambah, supaya agent tidak membanjiri diri sendiri.
+    CREATE TABLE IF NOT EXISTS agent_incidents (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      run_kind TEXT NOT NULL,
+      run_ref TEXT,
+      account TEXT,
+      platform TEXT,
+      error_code TEXT,
+      error_hash TEXT NOT NULL,
+      sample_log TEXT,
+      occurrences INTEGER DEFAULT 1,
+      status TEXT DEFAULT 'open',
+      severity TEXT DEFAULT 'normal',
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now')),
+      resolved_at TEXT
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_agent_incident_status ON agent_incidents(status, created_at);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_agent_incident_hash_open
+      ON agent_incidents(error_hash) WHERE status IN ('open', 'diagnosed', 'acting');
+
+    -- Diagnosis L1: hipotesis + keyakinan. Tidak ada aksi di sini.
+    CREATE TABLE IF NOT EXISTS agent_diagnoses (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      incident_id INTEGER NOT NULL REFERENCES agent_incidents(id),
+      hypothesis TEXT NOT NULL,
+      confidence REAL DEFAULT 0,
+      category TEXT,
+      model TEXT,
+      tokens_in INTEGER DEFAULT 0,
+      tokens_out INTEGER DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_agent_diag_incident ON agent_diagnoses(incident_id);
+
+    -- Rencana L2: daftar langkah yang diusulkan. status: draft | approved |
+    -- rejected | executing | done | failed.
+    CREATE TABLE IF NOT EXISTS agent_plans (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      incident_id INTEGER NOT NULL REFERENCES agent_incidents(id),
+      steps_json TEXT NOT NULL,
+      confidence REAL DEFAULT 0,
+      status TEXT DEFAULT 'draft',
+      approved_by TEXT,
+      created_at TEXT DEFAULT (datetime('now')),
+      executed_at TEXT,
+      finished_at TEXT,
+      error TEXT
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_agent_plan_status ON agent_plans(status, created_at);
+
+    -- Aksi L3: satu baris per langkah yang benar-benar dijalankan. idempotency_key
+    -- UNIQUE mencegah langkah yang sama jalan dua kali saat worker restart.
+    CREATE TABLE IF NOT EXISTS agent_actions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      plan_id INTEGER NOT NULL REFERENCES agent_plans(id),
+      step_index INTEGER NOT NULL,
+      action TEXT NOT NULL,
+      params_json TEXT,
+      idempotency_key TEXT NOT NULL UNIQUE,
+      result TEXT,
+      ok INTEGER DEFAULT 0,
+      reversible INTEGER DEFAULT 0,
+      shadow INTEGER DEFAULT 0,
+      duration_ms INTEGER,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_agent_action_plan ON agent_actions(plan_id);
+
+    -- Pengaturan tunggal (id=1). kill_switch diperiksa sebelum setiap aksi.
+    CREATE TABLE IF NOT EXISTS agent_settings (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      mode TEXT DEFAULT 'shadow',
+      kill_switch INTEGER DEFAULT 0,
+      daily_budget_tokens INTEGER DEFAULT 200000,
+      daily_budget_calls INTEGER DEFAULT 200,
+      max_actions_per_incident INTEGER DEFAULT 1,
+      max_actions_per_hour INTEGER DEFAULT 10,
+      max_actions_per_day INTEGER DEFAULT 50,
+      allowlist_json TEXT,
+      updated_at TEXT DEFAULT (datetime('now'))
+    );
+
+    INSERT OR IGNORE INTO agent_settings (id) VALUES (1);
   `);
 
   // Migrasi ringan: pastikan kolom `platform` ada (utk DB lama).

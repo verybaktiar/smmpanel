@@ -4,6 +4,7 @@
 // Semua uji memakai data sementara dan membersihkannya di akhir.
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
 const Database = require('better-sqlite3');
 const db = require('../src/db');
 const backup = require('../src/backup-system');
@@ -157,6 +158,22 @@ async function main() {
   const gagal = hasil.filter((x) => !x).length;
   console.log(`\nRINGKASAN: ${hasil.length - gagal}/${hasil.length} lolos`);
   db.close();
+
+  // Suite agent (sanitizer + lapisan data) memakai DB sementaranya sendiri dan
+  // keluar dengan kode sendiri; dijalankan setelah DB utama ditutup.
+  if (gagal === 0) {
+    const { spawnSync } = require('child_process');
+    const nodeExe = process.execPath;
+    const a = spawnSync(nodeExe, [path.join(__dirname, 'test-agent-sanitize.js')], { encoding: 'utf8' });
+    process.stdout.write(a.stdout || '');
+    if (a.status !== 0) process.exit(1);
+    const b = spawnSync(nodeExe, [path.join(__dirname, 'test-agent-store.js')], {
+      encoding: 'utf8',
+      env: { ...process.env, DB_PATH: path.join(os.tmpdir(), `verify-agent-${Date.now()}.db`) },
+    });
+    process.stdout.write(b.stdout || '');
+    if (b.status !== 0) process.exit(1);
+  }
   process.exit(gagal ? 1 : 0);
 }
 main().catch((e) => { console.error('ERROR:', e); process.exit(1); });
