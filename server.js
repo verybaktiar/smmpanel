@@ -232,6 +232,10 @@ function mediaPathAman(p) {
 
 // ---- API ----
 
+// AI Agent supervisor: /api/agent/*. Semua di belakang API key (middleware di atas).
+const { createAgentRouter } = require('./src/agent-routes');
+app.use('/api/agent', createAgentRouter());
+
 // Ringkasan statistik dashboard
 app.get('/api/stats', asyncH(async (req, res) => {
   const accounts = (await db.rawAll(`SELECT COUNT(*) AS c FROM accounts`))[0].c;

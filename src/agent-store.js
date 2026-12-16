@@ -209,6 +209,18 @@ function createAgentRepo(db) {
     return p;
   }
 
+  /** Daftar rencana per status, dipakai panel untuk antrean persetujuan. */
+  async function listPlansByStatus(status = 'draft', limit = 50) {
+    const rows = await q(
+      `SELECT * FROM agent_plans WHERE status = ? ORDER BY created_at DESC LIMIT ?`,
+      [status, limit],
+    );
+    return rows.map((p) => {
+      try { p.steps = JSON.parse(p.steps_json); } catch { p.steps = []; }
+      return p;
+    });
+  }
+
   // ---------- Aksi ----------
 
   /**
@@ -314,6 +326,43 @@ function createAgentRepo(db) {
     return { allowed: true, mode: s.mode };
   }
 
+  // ---------- Kursor observer ----------
+
+  /**
+   * Ambil baris baru dari sumber kegagalan sejak kursor terakhir, lalu majukan
+   * kursor. Dipanggil hanya oleh observer L1.
+   */
+  async function readNewFailures(source, limit = 20) {
+    const cursorRows = await q('SELECT last_id FROM agent_cursors WHERE source = ?', [source]);
+    const lastId = Number(cursorRows[0]?.last_id || 0);
+
+    let rows = [];
+    if (source === 'post_log') {
+      rows = await q(
+        `SELECT * FROM post_log
+         WHERE id > ? AND status IN ('like_failed','login_failed','post_failed')
+         ORDER BY id ASC LIMIT ?`,
+        [lastId, limit],
+      );
+    } else if (source === 'engagement_log') {
+      rows = await q(
+        `SELECT * FROM engagement_log WHERE id > ? AND status = 'failed'
+         ORDER BY id ASC LIMIT ?`,
+        [lastId, limit],
+      );
+    }
+
+    if (rows.length) {
+      const maxId = Number(rows[rows.length - 1].id);
+      run(
+        `INSERT INTO agent_cursors (source, last_id, updated_at) VALUES (?, ?, datetime('now'))
+         ON CONFLICT(source) DO UPDATE SET last_id = excluded.last_id, updated_at = datetime('now')`,
+        [source, maxId],
+      );
+    }
+    return rows;
+  }
+
   return {
     ALLOWLIST,
     hashIncident,
@@ -329,6 +378,7 @@ function createAgentRepo(db) {
     addPlan,
     setPlanStatus,
     getPlan,
+    listPlansByStatus,
     logAction,
     listActions,
     todayUsage,
@@ -337,6 +387,7 @@ function createAgentRepo(db) {
     actionsForIncident,
     circuitOpen,
     canActAutonomously,
+    readNewFailures,
   };
 }
 

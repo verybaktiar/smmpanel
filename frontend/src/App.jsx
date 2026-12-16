@@ -29,6 +29,7 @@ const AutoCreate = lazy(() => import('./pages/AutoCreate.jsx'));
 const Captcha = lazy(() => import('./pages/Captcha.jsx'));
 const Notifications = lazy(() => import('./pages/Notifications.jsx'));
 const Pengaturan = lazy(() => import('./pages/Pengaturan.jsx'));
+const Agent = lazy(() => import('./pages/Agent.jsx'));
 
 // Setiap halaman berdiri di boundary sendiri: crash satu halaman menampilkan
 // fallback di area konten, sidebar dan halaman lain tetap hidup. Suspense di
@@ -70,6 +71,7 @@ export default function App() {
           <Route path="captcha" element={page(<Captcha />)} />
           <Route path="notifications" element={page(<Notifications />)} />
           <Route path="pengaturan" element={page(<Pengaturan />)} />
+          <Route path="agent" element={page(<Agent />)} />
         </Route>
       </Routes>
     </HashRouter>

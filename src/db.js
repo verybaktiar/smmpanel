@@ -404,6 +404,17 @@ async function load() {
     );
 
     INSERT OR IGNORE INTO agent_settings (id) VALUES (1);
+
+    -- Kursor untuk observer L1: id terakhir yang sudah diperiksa per sumber.
+    -- Tanpa ini, worker akan membaca ulang seluruh riwayat setiap siklus.
+    CREATE TABLE IF NOT EXISTS agent_cursors (
+      source TEXT PRIMARY KEY,
+      last_id INTEGER DEFAULT 0,
+      updated_at TEXT DEFAULT (datetime('now'))
+    );
+
+    INSERT OR IGNORE INTO agent_cursors (source, last_id) VALUES ('post_log', 0);
+    INSERT OR IGNORE INTO agent_cursors (source, last_id) VALUES ('engagement_log', 0);
   `);
 
   // Migrasi ringan: pastikan kolom `platform` ada (utk DB lama).

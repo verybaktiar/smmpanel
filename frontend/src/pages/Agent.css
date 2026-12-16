@@ -1,0 +1,123 @@
+/* Halaman AI Agent: mengikuti bahasa visual dashboard (kartu gelap, aksen magenta). */
+
+.agent-page { display: flex; flex-direction: column; gap: 16px; }
+.agent-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px 20px; flex-wrap: wrap; }
+.agent-head .page-title { margin: 0; }
+.agent-sub { margin: 5px 0 0; color: var(--text-muted); font-size: 13px; line-height: 1.5; }
+.agent-head-side { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.agent-mode {
+  font-size: 11px; font-weight: 700; letter-spacing: .08em;
+  padding: 5px 12px; border-radius: 4px;
+  background: rgba(203, 60, 255, .14); color: #db7bff;
+  border: 1px solid rgba(203, 60, 255, .35);
+}
+.agent-mode.is-killed { background: rgba(226, 59, 74, .14); color: #ff8590; border-color: rgba(226, 59, 74, .4); }
+
+.agent-kill {
+  font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  min-height: 36px; padding: 0 16px; border-radius: 6px;
+  background: #b52ee8; color: #fff; border: 1px solid rgba(255, 255, 255, .14);
+  transition: background .16s, opacity .16s;
+}
+.agent-kill:hover:not(:disabled) { background: #a026d4; }
+.agent-kill.is-off { background: rgba(244, 244, 244, .08); color: #f4f4f4; }
+.agent-kill.is-off:hover:not(:disabled) { background: rgba(244, 244, 244, .14); }
+.agent-kill:disabled { opacity: .5; cursor: not-allowed; }
+
+.agent-error {
+  padding: 10px 14px; border-radius: 6px; font-size: 12.5px;
+  background: rgba(226, 59, 74, .12); border: 1px solid rgba(226, 59, 74, .4); color: #ff8590;
+}
+
+/* Empat kartu ringkasan */
+.agent-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.agent-card {
+  padding: 12px 14px; border-radius: 12px; min-width: 0;
+  background: #0b1739; border: 1px solid #343b4f;
+}
+.agent-card-label { margin: 0; font-size: 11.5px; color: var(--text-muted); }
+.agent-card-value { margin: 4px 0 0; font-size: 21px; font-weight: 650; color: var(--text-primary); }
+.agent-card-sub { font-size: 11.5px; font-weight: 400; color: var(--text-muted); }
+.agent-mono { font-variant-numeric: tabular-nums; }
+.agent-ok { color: #2dd4a7; font-size: 14px; }
+.agent-bad { color: #ff8590; font-size: 14px; }
+.agent-budget {
+  margin-top: 7px; height: 4px; border-radius: 99px; overflow: hidden;
+  background: rgba(255, 255, 255, .1);
+}
+.agent-budget i { display: block; height: 100%; background: #cb3cff; border-radius: 99px; }
+
+/* Toolbar: tab + tombol pindai */
+.agent-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.agent-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 8px; background: rgba(255, 255, 255, .05); }
+.agent-tabs button {
+  font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  min-height: 32px; padding: 0 14px; border-radius: 6px;
+  background: transparent; border: 0; color: var(--text-muted);
+  transition: background .15s, color .15s;
+}
+.agent-tabs button:hover { color: var(--text-primary); }
+.agent-tabs button.on { background: #b52ee8; color: #fff; }
+
+/* Daftar insiden */
+.agent-list { display: flex; flex-direction: column; gap: 10px; }
+.agent-empty { margin: 0; padding: 18px 4px; color: var(--text-muted); font-size: 13px; }
+
+.agent-incident {
+  padding: 14px; border-radius: 10px;
+  background: rgba(255, 255, 255, .025); border: 1px solid rgba(255, 255, 255, .08);
+}
+.agent-incident-head { display: flex; justify-content: space-between; gap: 8px 14px; flex-wrap: wrap; align-items: baseline; }
+.agent-incident-title { font-size: 13.5px; color: var(--text-primary); display: inline-flex; align-items: center; gap: 8px; }
+.agent-incident-meta { font-size: 11.5px; color: var(--text-muted); }
+.agent-status {
+  font-size: 10px; font-weight: 700; letter-spacing: .05em;
+  padding: 2px 7px; border-radius: 3px;
+  background: rgba(255, 255, 255, .07); color: var(--text-muted);
+}
+.agent-status.st-diagnosed { background: rgba(203, 60, 255, .16); color: #db7bff; }
+.agent-status.st-resolved { background: rgba(45, 212, 167, .14); color: #2dd4a7; }
+.agent-status.st-escalated { background: rgba(226, 59, 74, .14); color: #ff8590; }
+
+.agent-diag { margin: 9px 0 0; font-size: 13px; line-height: 1.55; color: #e6e9ee; }
+.agent-diag-empty { color: var(--text-muted); }
+.agent-conf {
+  display: inline-block; margin-left: 10px; font-size: 11px; font-weight: 600;
+  color: #db7bff; font-variant-numeric: tabular-nums;
+}
+.agent-log {
+  margin: 9px 0 0; padding: 8px 10px; border-radius: 6px;
+  font-family: Consolas, "Courier New", monospace; font-size: 11.5px; line-height: 1.5;
+  color: var(--text-muted); background: rgba(0, 0, 0, .22);
+  overflow-wrap: anywhere; max-height: 88px; overflow-y: auto;
+}
+.agent-incident-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.agent-quiet {
+  font-family: inherit; font-size: 12px; font-weight: 500; cursor: pointer;
+  background: none; border: 0; color: var(--text-muted);
+  padding: 6px 8px; border-radius: 5px; min-height: 32px;
+  transition: background .14s, color .14s;
+}
+.agent-quiet:hover { background: rgba(255, 255, 255, .07); color: var(--text-primary); }
+.agent-quiet.is-bad:hover { color: #ff8590; background: rgba(226, 59, 74, .1); }
+
+/* Jejak aksi */
+.agent-action-row {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  border-radius: 8px; background: rgba(255, 255, 255, .025);
+  border: 1px solid rgba(255, 255, 255, .06); font-size: 12.5px;
+}
+.agent-action-ok { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 3px; flex-shrink: 0; }
+.agent-action-ok.ok { background: rgba(45, 212, 167, .14); color: #2dd4a7; }
+.agent-action-ok.bad { background: rgba(226, 59, 74, .14); color: #ff8590; }
+.agent-action-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-action-time { color: var(--text-muted); font-size: 11.5px; flex-shrink: 0; }
+
+@media (max-width: 720px) {
+  .agent-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .agent-card { padding: 10px 12px; }
+  .agent-card-value { font-size: 18px; }
+  .agent-head-side { width: 100%; justify-content: space-between; }
+  .agent-kill { min-height: 44px; }
+}

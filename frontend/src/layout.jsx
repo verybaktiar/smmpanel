@@ -62,6 +62,7 @@ const GROUPS = [
       { to: '/sop', icon: 'ritual', label: 'SOP Akun Baru' },
       { to: '/engagement', icon: 'chat', label: 'Engagement' },
       { to: '/ai', icon: 'spark', label: 'AI Content' },
+      { to: '/agent', icon: 'bolt', label: 'AI Agent' },
       { to: '/captcha', icon: 'lock', label: 'Captcha' },
       { to: '/notifications', icon: 'bell', label: 'Notifications' },
       { to: '/pengaturan', icon: 'lock', label: 'Pengaturan' },
