@@ -89,7 +89,7 @@ const commentNote = (c) => {
 
 // Status koneksi teks AI di dekat alat bantu tulis. Gambar AI memakai penyedia
 // sendiri (Avatarity), jadi chip ini hanya menyebut model teks.
-function AiCfgLine({ cfg }) {
+function AiCfgLine({ cfg, link = true }) {
   const ready = !!(cfg && cfg.hasKey);
   return (
     <span className="post-ai-cfg">
@@ -97,8 +97,66 @@ function AiCfgLine({ cfg }) {
       <span className="post-ai-model" title={cfg ? cfg.model : undefined}>
         {cfg ? (ready ? `Teks: ${cfg.model}` : 'AI teks belum punya key') : 'Memuat model...'}
       </span>
-      <Link className="post-ai-link" to="/pengaturan">Atur</Link>
+      {link && <Link className="post-ai-link" to="/pengaturan">Atur</Link>}
     </span>
+  );
+}
+
+// Kotak tulis kecil di kartu menyulitkan saat teks sudah panjang. Modal ini
+// memberi satu permukaan tulis lega tanpa memindahkan isi: nilainya tetap
+// terikat ke state form, jadi menutup modal tidak pernah membuang teks.
+function EditorModal({ open, title, value, onChange, max, over, placeholder, onClose }) {
+  const ref = useRef(null);
+  // onClose disimpan di ref supaya efek fokus/escape hanya bergantung pada
+  // `open`; kalau tidak, tiap ketikan akan memfokuskan ulang kotak tulis.
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; }, [onClose]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const t = window.setTimeout(() => ref.current?.focus(), 60);
+    const onKey = (e) => { if (e.key === 'Escape') closeRef.current(); };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      window.clearTimeout(t);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+  if (!open) return null;
+  return (
+    <div
+      className="overlay"
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    >
+      {/* Kelas .modal dari ui.css tidak dipakai: tema vendor memberinya
+          position:fixed sehingga menempel ke pojok layar. */}
+      <div className="post-editor" role="dialog" aria-modal="true" aria-labelledby="post-editor-title">
+        <div className="post-editor-head">
+          <div className="post-editor-head-main">
+            <h3 id="post-editor-title">{title}</h3>
+            <p className="post-hint">
+              {over
+                ? 'Teks melewati batas platform. Potong sebelum mengirim.'
+                : 'Permukaan tulis lebar untuk teks panjang. Setiap ketikan langsung tersimpan.'}
+            </p>
+          </div>
+          <button type="button" className="post-editor-x" aria-label="Tutup editor" onClick={onClose}>×</button>
+        </div>
+        <textarea
+          ref={ref}
+          className="inp post-editor-box"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          spellCheck="true"
+        />
+        <div className="post-editor-foot">
+          <span className={`post-counter${over ? ' is-over' : value.length >= max * 0.9 ? ' is-near' : ''}`}>
+            {value.length.toLocaleString('id-ID')} / {max.toLocaleString('id-ID')}
+          </span>
+          <button type="button" className="btn-primary" onClick={onClose}>Selesai</button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -151,6 +209,9 @@ export default function Posting() {
   const [schedPast, setSchedPast] = useState(false);
   const [mediaTab, setMediaTab] = useState('upload'); // upload | ai
   const [pickOpen, setPickOpen] = useState(true);
+  // Permukaan tulis lega: 'main' untuk editor utama, atau id akun untuk caption
+  // varian. Satu modal dipakai ulang supaya menulis panjang tidak terjepit.
+  const [editorFor, setEditorFor] = useState(null);
   const [lastRun, setLastRun] = useState(null); // ringkasan kiriman terakhir (localStorage)
   const restoredRef = useRef(false);
   const fileRef = useRef(null);
@@ -199,6 +260,11 @@ export default function Posting() {
       const own = Array.isArray(a) ? a.filter((x) => x.platform === platform) : [];
       const names = new Set(own.map((x) => x.name));
       setAccounts(own);
+      // Daftar panjang mendorong editor dan tombol kirim jauh ke bawah. Di atas
+      // 8 akun aktif daftar dilipat; pilihan tetap terbaca lewat chip, dan
+      // tombol "Ubah pilihan" / "Pilih akun" membukanya kembali. Patokannya
+      // akun aktif karena hanya akun itu yang dirender ke daftar.
+      setPickOpen(own.filter((x) => x.status === 'active').length <= 8);
       // API baru mengirim kolom platform; cadangan nama akun menahan jadwal IG
       // ikut tampil kalau server belum di-restart setelah query diperbarui.
       setSchedules(Array.isArray(s)
@@ -236,13 +302,14 @@ export default function Posting() {
   }, []);
 
   // Pindah tab berarti daftar akun berganti: pilihan lama tidak berlaku lagi.
+  // Lipatan daftar diatur di load() sesuai jumlah akun platform tujuan.
   useEffect(() => {
     setForm((f) => ({ ...f, accountIds: [] }));
     setAutoComment('');
     setRows([]);
     setMode('same');
     setAccQuery('');
-    setPickOpen(true);
+    setEditorFor(null);
     restoredRef.current = false;
     setVariants((old) => {
       Object.values(old).forEach((v) => { if (v.previewUrl) URL.revokeObjectURL(v.previewUrl); });
@@ -1054,6 +1121,15 @@ export default function Posting() {
                   </button>
                 </div>
               )}
+              {/* Daftar dilipat tapi belum ada akun terpilih: tanpa tombol ini
+                  tidak ada jalan membuka daftar, karena chip belum tampil. */}
+              {picked.length === 0 && !pickOpen && (
+                <div className="post-chips">
+                  <button type="button" className="post-chips-edit" onClick={() => setPickOpen(true)}>
+                    Pilih akun ({active.length} aktif)
+                  </button>
+                </div>
+              )}
               {pickOpen && (
               <div className="post-pick">
                 <div className="post-pick-head">
@@ -1267,6 +1343,17 @@ export default function Posting() {
                           ) : null}
                           <div className="post-vary-meta">
                             {v && v.note && <span className="post-vary-note">{v.note}</span>}
+                            {v && (
+                              <button
+                                type="button"
+                                className="post-vary-expand"
+                                aria-label={`Perbesar caption ${a.name}`}
+                                disabled={varyBusy || busy}
+                                onClick={() => setEditorFor(a.id)}
+                              >
+                                <span className="post-expand-t">Perbesar</span>
+                              </button>
+                            )}
                             {(st === 'bad' || st === 'stop') && (
                               <button
                                 type="button"
@@ -1310,6 +1397,16 @@ export default function Posting() {
                     <span className={`post-step-meta${over ? ' is-bad' : body.trim() ? ' is-ok' : ''}`}>
                       {over ? 'Lewat batas' : body.trim() ? 'Siap dikirim' : 'Belum ada teks'}
                     </span>
+                    <button
+                      type="button"
+                      className="post-expand"
+                      aria-label={isIg ? 'Perbesar editor caption' : 'Perbesar editor postingan'}
+                      disabled={busy}
+                      onClick={() => setEditorFor('main')}
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" /></svg>
+                      <span className="post-expand-t">Perbesar</span>
+                    </button>
                   </div>
                   <div className="post-field">
                     <textarea
@@ -1337,11 +1434,11 @@ export default function Posting() {
                   </div>
                 </div>
 
-                <div className="f post-ai">
-                  <div className="post-ai-head">
-                    <span className="post-label">Bantu tulis (opsional)</span>
-                    <AiCfgLine cfg={aiCfg} />
-                  </div>
+                <details className="post-fold post-ai">
+                  <summary className="post-fold-sum">
+                    <span className="post-label">Bantu tulis dengan AI</span>
+                    <span className="post-fold-extra"><AiCfgLine cfg={aiCfg} link={false} /></span>
+                  </summary>
                   <div className="post-ai-row">
                     <input
                       className="inp"
@@ -1356,7 +1453,11 @@ export default function Posting() {
                       {aiBusy ? 'Menulis...' : 'Tulis draf'}
                     </button>
                   </div>
-                </div>
+                  <p className="post-hint post-ai-note">
+                    Draf masuk ke kotak tulis di atas.{' '}
+                    <Link className="post-ai-link" to="/pengaturan">Atur koneksi AI</Link>
+                  </p>
+                </details>
 
                 <div className="f">
                   <span className="post-label">{isIg ? 'Gambar atau video (wajib)' : 'Gambar (opsional)'}</span>
@@ -1449,10 +1550,13 @@ export default function Posting() {
               </>
             )}
 
-            <div className="f post-autoc">
-              <label className="post-label" htmlFor="post-autoc">
-                Komentar otomatis <span className="post-autoc-opt">opsional</span>
-              </label>
+            <details className="post-fold post-autoc" open={!!autoComment.trim()}>
+              <summary className="post-fold-sum">
+                <span className="post-label">Komentar otomatis <span className="post-autoc-opt">opsional</span></span>
+                <span className="post-fold-extra">
+                  {autoComment.trim() ? `${autoComment.trim().length} karakter` : 'kosong'}
+                </span>
+              </summary>
               <div className="post-field">
                 <textarea
                   id="post-autoc"
@@ -1477,12 +1581,10 @@ export default function Posting() {
                 )}
                 <span className="post-counter">{autoComment.trim().length}/1000</span>
               </div>
-              <div className="post-autoc-foot">
-                <span className="post-hint post-autoc-hint">
-                  Dikirim dari akun yang sama setelah kiriman terbit. Kosongkan bila tidak perlu.
-                </span>
-              </div>
-            </div>
+              <p className="post-hint post-autoc-hint">
+                Dikirim dari akun yang sama setelah kiriman terbit. Kosongkan bila tidak perlu.
+              </p>
+            </details>
 
             <div className="post-actions">
               <p className="post-note">
@@ -1694,6 +1796,21 @@ export default function Posting() {
           )}
         </div>
       )}
+
+      <EditorModal
+        open={editorFor !== null}
+        title={
+          editorFor === 'main'
+            ? (isIg ? 'Tulis caption' : 'Tulis postingan')
+            : `Caption untuk ${picked.find((a) => a.id === editorFor)?.name || ''}`
+        }
+        value={editorFor === 'main' ? body : (variants[editorFor]?.caption || '')}
+        onChange={(v) => (editorFor === 'main' ? setBody(v) : setVariantCaption(editorFor, v))}
+        max={max}
+        over={editorFor === 'main' ? over : (variants[editorFor]?.caption || '').length > max}
+        placeholder={isIg ? 'Tulis caption dan hashtag...' : 'Tulis postingan untuk beranda akun ini...'}
+        onClose={() => setEditorFor(null)}
+      />
     </div>
   );
 }
