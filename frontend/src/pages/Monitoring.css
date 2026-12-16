@@ -9,7 +9,15 @@
 /* R-31: header kartu berikon + angka besar + bar proporsi agar ringkasan terbaca sekilas. */
 .mon-chead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 .mon-chead h3 { margin: 0; font-size: 14px; display: flex; gap: 8px; align-items: center; color: #c9c9cd; }
-.mon-chead a { font-size: 12.5px; color: #8ab4ff; text-decoration: none; }
+.mon-chead a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 4px;
+  font-size: 12.5px;
+  color: #8ab4ff;
+  text-decoration: none;
+}
 .mon-chead a:hover { text-decoration: underline; }
 .mon-bignum { font-size: 38px; font-weight: 700; line-height: 1.1; margin: 4px 0 8px; }
 .mon-bignum span { font-size: 13px; font-weight: 400; color: #9aa0aa; margin-left: 8px; }

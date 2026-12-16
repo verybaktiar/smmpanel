@@ -101,7 +101,7 @@
 .queue-empty b { display: block; font-size: 14px; margin-bottom: 4px; }
 .queue-empty p { color: #aeb9e1; font-size: 12.5px; margin: 0 0 14px; }
 /* R-03: min-height 44px agar memenuhi tap target; inline-flex menjaga teks tetap di tengah. */
-.btn-go { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; background: #cb3cff; color: #fff; text-decoration: none; border-radius: 6px; padding: 10px 24px; font-size: 13px; font-weight: 600; }
+.btn-go { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; background: #b52ee8; color: #fff; text-decoration: none; border-radius: 6px; padding: 10px 24px; font-size: 13px; font-weight: 600; }
 .btn-go:hover { opacity: .88; }
 .queue-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; }
 .queue-list li { display: flex; align-items: center; gap: 12px; padding: 11px 4px; border-bottom: 1px solid rgba(255,255,255,.05); font-size: 13px; }

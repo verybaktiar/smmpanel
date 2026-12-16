@@ -42,7 +42,7 @@
 .eng-gate-copy { display: grid; gap: 2px; min-width: 0; }
 .eng-gate-copy strong { color: #eae5f0; font-size: 12px; font-weight: 700; }
 .eng-gate-copy > span { overflow-wrap: anywhere; color: #9993a3; font-size: 11px; line-height: 1.45; }
-.eng-gate-state { color: #aaa5b5; font-size: 9px; font-weight: 800; letter-spacing: .1em; white-space: nowrap; }
+.eng-gate-state { color: #aaa5b5; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; white-space: nowrap; }
 .eng-gate-ok { border-color: rgba(73,199,142,.25); background: linear-gradient(90deg, rgba(32,85,66,.17), rgba(19,18,25,.82) 45%); }
 .eng-gate-ok .eng-gate-icon { color: #76d8a9; background: rgba(73,199,142,.1); }
 .eng-gate-ok .eng-gate-state { color: #70d7a5; }
@@ -93,7 +93,7 @@
 .eng-fieldset legend { padding: 0 6px; color: #d5cedd; font-size: 11px; font-weight: 650; }
 .eng-chips { display: flex; flex-wrap: wrap; gap: 7px; }
 .eng-chip { display: inline-flex; align-items: center; gap: 7px; min-height: 35px; padding: 6px 10px; color: #d2cbd8; font: inherit; font-size: 10.5px; border: 1px solid rgba(255,255,255,.1); border-radius: 9px; background: rgba(255,255,255,.035); cursor: pointer; }
-.eng-chip span { color: #8f8997; font-size: 9px; }
+.eng-chip span { color: #8f8997; font-size: 10.5px; }
 .eng-chip.on { color: #ffeaf5; border-color: rgba(229,60,143,.46); background: rgba(229,60,143,.13); }
 .eng-help { display: block; margin-top: 8px; }
 .eng-submit-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
@@ -121,7 +121,7 @@
 .eng-aside .ladder-card > p { color: #928b9a !important; font-size: 10.5px !important; }
 .eng-aside .ladder-rows { display: grid; gap: 6px; }
 .eng-aside .ladder-row { display: grid; grid-template-columns: 8px minmax(0,1fr) auto; align-items: center; min-width: 0; gap: 10px; padding: 7px 9px; border: 1px solid transparent; border-radius: 9px; background: rgba(255,255,255,.018); font-size: 10.5px; }
-.eng-aside .ladder-ico { color: #817b89; font-size: 8px; line-height: 1; }
+.eng-aside .ladder-ico { color: #817b89; font-size: 10px; line-height: 1; }
 .eng-aside .ladder-row.open { border-color: rgba(90,196,145,.18); background: rgba(60,154,108,.045); }
 .eng-aside .ladder-row.open .ladder-ico { color: #76d8a9; }
 .eng-aside .ladder-row.closed { border-color: rgba(255,255,255,.055); }
@@ -133,7 +133,7 @@
 .eng-side-head { display: flex; align-items: center; justify-content: space-between; min-height: 47px; padding: 0 14px; border-bottom: 1px solid rgba(255,255,255,.065); }
 .eng-side-head > span:first-child { display: inline-flex; align-items: center; gap: 8px; color: #e4deeb; font-size: 11.5px; font-weight: 700; }
 .eng-side-head > span:first-child .eng-icon { color: #c494be; }
-.eng-log-count { min-width: 23px; padding: 3px 6px; color: #c6b8cb; font-size: 9px; text-align: center; border: 1px solid rgba(255,255,255,.08); border-radius: 7px; background: rgba(255,255,255,.04); }
+.eng-log-count { min-width: 23px; padding: 3px 6px; color: #c6b8cb; font-size: 10.5px; text-align: center; border: 1px solid rgba(255,255,255,.08); border-radius: 7px; background: rgba(255,255,255,.04); }
 .eng-log-empty { display: grid; justify-items: center; padding: 25px 14px 21px; text-align: center; }
 .eng-empty-icon { width: 39px; height: 39px; display: grid; place-items: center; margin-bottom: 9px; color: #a18aa4; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; background: rgba(255,255,255,.035); }
 .eng-log-empty strong { color: #d7d0dc; font-size: 11px; }
@@ -170,7 +170,7 @@
   .eng-add-account { grid-column: 2; }
   .eng-gate { grid-template-columns: 30px minmax(0,1fr); gap: 9px; padding: 9px 11px; }
   .eng-gate-icon { width: 29px; height: 29px; }
-  .eng-gate-state { grid-column: 2; margin-top: -3px; font-size: 8px; }
+  .eng-gate-state { grid-column: 2; margin-top: -3px; font-size: 10.5px; }
   .eng-tabs { display: grid; width: 100%; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 2px; }
   .eng-tabs button { min-width: 0; min-height: 44px; gap: 5px; padding: 7px 5px; font-size: 10px; }
   .eng-tabs button .eng-icon { width: 15px; height: 15px; }

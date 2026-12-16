@@ -27,8 +27,8 @@ label.f { font-size: 12px; color: #aeb9e1; display: flex; flex-direction: column
    badge/pill memakai 9999px kapsul, kartu memakai 18px agar fungsi visual terbedakan.
    Primary = aksi utama solid ungu (#cb3cff); ghost = aksi sekunder;
    danger-ghost = merusak/stop; press spring dari kinetics. */
-.btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: #cb3cff; color: #fff; border: 1px solid rgba(255,255,255,.12); border-radius: 6px; padding: 8px 18px; font-size: 13px; font-weight: 600; cursor: pointer; min-height: 36px; transition: background .18s, transform .18s cubic-bezier(0.34, 1.56, 0.64, 1), opacity .18s, box-shadow .18s; }
-.btn-primary:hover:not(:disabled) { background: #b52ee8; box-shadow: 0 4px 14px rgba(203,60,255,.32); }
+.btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: #b52ee8; color: #fff; border: 1px solid rgba(255,255,255,.12); border-radius: 6px; padding: 8px 18px; font-size: 13px; font-weight: 600; cursor: pointer; min-height: 36px; transition: background .18s, transform .18s cubic-bezier(0.34, 1.56, 0.64, 1), opacity .18s, box-shadow .18s; }
+.btn-primary:hover:not(:disabled) { background: #a026d4; box-shadow: 0 4px 14px rgba(203,60,255,.32); }
 .btn-primary:active:not(:disabled) { transform: scale(.96); }
 .btn-primary:disabled { opacity: .48; cursor: not-allowed; }
 .btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: rgba(244,244,244,.07); border: 1px solid rgba(255,255,255,.16); color: #f4f4f4; border-radius: 6px; padding: 7px 15px; font-size: 13px; font-weight: 500; cursor: pointer; min-height: 36px; transition: background .18s, border-color .18s, transform .18s cubic-bezier(0.34, 1.56, 0.64, 1); }
@@ -225,4 +225,30 @@ input[type="checkbox"]:disabled, input[type="radio"]:disabled {
    sempit untuk baris akun dan tabel, jadi 16px di bawah 720px. */
 @media (max-width: 720px) {
   .card { padding: 16px; }
+}
+
+/* Segmen tab bersama (SegTabs): dipakai History, Monitoring, Akun, FbDashboard.
+   Sebelumnya .seg hanya ada di Accounts.css dan FbDashboard.css, sehingga
+   halaman lain memakai gaya bawaan browser (tinggi 21px, bentuk kotak).
+   Definisi di bawah ini mengikuti token tema: radius 6px, tinggi 36px. */
+.seg { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.seg button {
+  background: rgba(244, 244, 244, .06);
+  border: 1px solid rgba(255, 255, 255, .14);
+  color: #c9c9cd;
+  border-radius: 6px;
+  padding: 8px 18px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 36px;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.seg button:hover:not(:disabled) { background: rgba(244, 244, 244, .1); color: #fff; }
+.seg button.on { background: rgba(203, 60, 255, .22); border-color: #cb3cff; color: #fff; }
+.seg button:focus-visible { outline: 2px solid #cb3cff; outline-offset: 2px; }
+@media (max-width: 720px) {
+  /* Layar sentuh butuh 44px. */
+  .seg button { min-height: 44px; }
 }
