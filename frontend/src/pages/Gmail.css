@@ -57,7 +57,7 @@
 }
 
 /* Badge status jadi tombol riwayat: gaya sama dengan badge, tambah hover (klik-able). */
-.g2fa-hist { cursor: pointer; border: none; background: none; padding: 0; }
+.g2fa-hist { cursor: pointer; border: none; background: none; padding: 0; min-height: 32px; }
 .g2fa-hist .gmail-badge { transition: filter .2s; }
 .g2fa-hist:hover .gmail-badge { filter: brightness(1.35); }
 
