@@ -22,7 +22,7 @@ function readResult(platform) {
   try {
     const p = path.join(__dirname, '..', 'sessions', RESULT_FILES[platform] || '');
     if (!RESULT_FILES[platform] || !fs.existsSync(p)) return null;
-    const r = JSON.parse(fs.readFileSync(p, 'utf8'));
+    const r = require('./session-store').readSessionFile(p);
     if (!r || !r.username || !r.email) return null;
     return r;
   } catch (e) { return null; }
@@ -890,7 +890,7 @@ async function startRelogin(accountName) {
   const sessPath = findSessionFile(accountName);
   if (!sessPath) return { error: `session file untuk "${accountName}" tidak ditemukan di sessions/` };
   let sess = null;
-  try { sess = JSON.parse(fs.readFileSync(sessPath, 'utf8')); } catch (e) { return { error: 'session file rusak: ' + e.message }; }
+  try { sess = require('./session-store').readSessionFile(sessPath); } catch (e) { return { error: 'session file rusak: ' + e.message }; }
   // Aturan besi: login ulang WAJIB lewat IP lahir (proxy tersimpan di session).
   const proxy = (sess && sess.proxy) || '';
   const db = require('./db');
@@ -944,10 +944,32 @@ function reloginStatus() {
 // ---- Aktivasi via login dari halaman Akun (profil browser persisten) ----
 function pubActivation(job) {
   if (!job) return { status: 'idle', log: [] };
+  // Marker challenge di log → panel menampilkan kartu input kode (SMS/email
+  // challenge yang tidak bisa dibaca bot). Kartu hilang setelah operator
+  // mengirim kode ([panel] kode dikirim) — worker yang minta ulang akan
+  // mencetak [CODE_REQUIRED] lagi dan kartu muncul kembali.
+  const lastIdx = (() => { for (let i = job.log.length - 1; i >= 0; i--) { if (/\[CODE_REQUIRED\]|\[panel\] kode dikirim/.test(job.log[i])) return i; } return -1; })();
   return {
     accountId: job.accountId, name: job.accountName || null, platform: job.platform, status: job.status,
     startedAt: job.startedAt, finishedAt: job.finishedAt, log: job.log.slice(-150),
+    needCode: job.status === 'running' && lastIdx >= 0 && /\[CODE_REQUIRED\]/.test(job.log[lastIdx]),
   };
+}
+
+// Input mid-job aktivasi: operator kirim kode challenge dari panel → stdin child
+// (ig-relogin membaca baris setelah marker [CODE_REQUIRED], pola kartu OTP create).
+function inputActivation(accountId, text) {
+  const job = activationJobs[Number(accountId)];
+  if (!job || job.status !== 'running' || !job.proc || !job.proc.stdin) return { error: 'no_running_job' };
+  const s = String(text).replace(/[\r\n]+$/, '');
+  if (!/^\d{4,8}$/.test(s)) return { error: 'kode harus 4-8 digit' };
+  try {
+    job.proc.stdin.write(s + '\n');
+    pushLog(job, `[panel] kode dikirim: ${s}`);
+    return { ok: true };
+  } catch (e) {
+    return { error: 'gagal menulis ke proses: ' + (e.message || e) };
+  }
 }
 
 function saveActivationLast(job) {
@@ -985,13 +1007,13 @@ async function startActivation(account) {
     // kadang hanya berisi cookies tanpa username/password yang dibutuhkan relogin.
     const existingPath = findSessionFile(account.name);
     let existing = {};
-    try { if (existingPath) existing = JSON.parse(fs.readFileSync(existingPath, 'utf8')); } catch (e) { existing = {}; }
+    try { if (existingPath) existing = require('./session-store').readSessionFile(existingPath); } catch (e) { existing = {}; }
     const sessPath = path.join(profileDir, 'login-activation.json');
     const sess = {
       ...existing, platform: 'instagram', username: account.name, email: account.email,
       password, proxy: account.proxy || existing.proxy || '', cookies: existing.cookies || [],
     };
-    fs.writeFileSync(sessPath, JSON.stringify(sess, null, 2));
+    require('./session-store').writeSessionFile(sessPath, sess);
     const proxy = account.proxy || sess.proxy || 'direct';
     // --keep-open: setelah LOGIN OK browser dibiarkan terbuka — operator lanjut
     // memakai akun (mengisi profil, posting, dsb.), tidak tiba-tibia hilang.
@@ -1275,4 +1297,4 @@ function stopRelogin() {
   return { error: 'not_running' };
 }
 
-module.exports = { startCreate, previewIgIp, createStatus, stopCreate, inputCreate, getCreateResult, getLatestWizardDump, markRegistered, autoRegisterPartial, startRelogin, reloginStatus, stopRelogin, startActivation, activationStatus, activationsStatus, activationKeepOpen, keepOpenMap, closeActivationBrowser, stopActivation, startProbe, probeStatus, stopProbe, startBulkIg, bulkStatus, stopBulkIg };
+module.exports = { startCreate, previewIgIp, createStatus, stopCreate, inputCreate, getCreateResult, getLatestWizardDump, markRegistered, autoRegisterPartial, startRelogin, reloginStatus, stopRelogin, startActivation, activationStatus, activationsStatus, inputActivation, activationKeepOpen, keepOpenMap, closeActivationBrowser, stopActivation, startProbe, probeStatus, stopProbe, startBulkIg, bulkStatus, stopBulkIg };

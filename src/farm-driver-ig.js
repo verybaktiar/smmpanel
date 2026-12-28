@@ -679,9 +679,9 @@ async function main() {
     const fs = require('fs');
     const path = require('path');
     fs.mkdirSync(path.join(__dirname, '..', 'sessions'), { recursive: true });
-    fs.writeFileSync(
+    require('./session-store').writeSessionFile(
       path.join(__dirname, '..', 'sessions', `ig-${username}-hp.json`),
-      JSON.stringify(session, null, 2));
+      session);
     if (inside) {
       orchestra.finishJob(job.id, true, `lahir @${username}, IP lahir ${birthIp}`);
       console.log(`HASIL: done — @${username}, IP lahir ${birthIp}`);

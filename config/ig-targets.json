@@ -1,0 +1,67 @@
+{
+  "_baca": "Target follow & hashtag like per minat persona. Edit bebas; akun IG besar dengan pengikut nyata (bukan akun mati / sesama bot). Minat yang tidak ada di daftar ini jatuh ke 'default'.",
+  "default": {
+    "follow": ["raffinagita1717", "ayutingting92", "prillylatuconsina96", "rizkybillar", "natashawilona12"],
+    "hashtags": ["indonesia", "viral", "explore"]
+  },
+  "kuliner": {
+    "follow": ["kulinerbandung_", "infokuliner", "jajananindonesia", "makansore", "kuliner.id"],
+    "hashtags": ["kulinerindonesia", "makananenak", "kulinerbandung", "jajankekinian"]
+  },
+  "kucing": {
+    "follow": ["kucingindonesia", "meongers", "kucingkampung", "catlovers.id", "kucinglucu"],
+    "hashtags": ["kucingindonesia", "kucinglucu", "meong", "catsofinstagram"]
+  },
+  "otomotif": {
+    "follow": ["otomotifzone", "motorplus_id", "autocarindonesia", "modifikasi.motor", "otomotifnet"],
+    "hashtags": ["otomotifindonesia", "modifikasimotor", "otomotif", "autoracing"]
+  },
+  "sepeda": {
+    "follow": ["sepedaindonesia", "gowesindonesia", "roadbike.id", "mtbindonesia", "gowespagi"],
+    "hashtags": ["gowesindonesia", "sepedaindonesia", "mtbindonesia", "cyclinglife"]
+  },
+  "fashion": {
+    "follow": ["fashionindonesia.id", "ootdindonesia", "hijabstyle.id", "kekinian.outfit", "localbrand.id"],
+    "hashtags": ["ootdindonesia", "fashionindonesia", "outfitkekinian", "hijabstyle"]
+  },
+  "kecantikan": {
+    "follow": ["beautyindonesia.id", "skincareindo", "makeuplovers.id", "glowy.skin.id", "beautyblogger.id"],
+    "hashtags": ["skincareindonesia", "makeupindonesia", "beautytips", "glowingskin"]
+  },
+  "travel": {
+    "follow": ["travelindonesia.id", "pesonaindonesia", "jalan2man", "indotravellers", "exploremountain.id"],
+    "hashtags": ["pesonaindonesia", "travelindonesia", "jalanjalan", "exploreindonesia"]
+  },
+  "olahraga": {
+    "follow": ["olahragaindonesia.id", "futsalindonesia", "badminton.id", "runningindonesia", "fitness.id"],
+    "hashtags": ["olahragaindonesia", "runningindonesia", "futsal", "fitnessindonesia"]
+  },
+  "game": {
+    "follow": ["gameindonesia.id", "esports.id", "mobilegaming.id", "gamerindonesia", "console.id"],
+    "hashtags": ["gameindonesia", "esportsindonesia", "mobilelegendsindonesia", "gamer"]
+  },
+  "tanaman": {
+    "follow": ["tanamanhias.id", "kebunmini.id", "indogrow.id", "sukulen.id", "tanamanindonesia"],
+    "hashtags": ["tanamanhias", "tanamanindonesia", "kebunmini", "sukulenindonesia"]
+  },
+  "musik": {
+    "follow": ["musikindonesia.id", "indomusic.id", "gitarindonesia", "localband.id", "konser.id"],
+    "hashtags": ["musikindonesia", "indomusikgram", "gitarindonesia", "konsermusik"]
+  },
+  "film": {
+    "follow": ["filmindonesia.id", "bioskop.id", "movienews.id", "seruindonesia", "sinema.id"],
+    "hashtags": ["filmindonesia", "sinemaindonesia", "nontonfilm", "reviewfilm"]
+  },
+  "buku": {
+    "follow": ["bukuid", "indonesiareading", "gramediapustaka", "literasi.id", "booklovers.id"],
+    "hashtags": ["bukuindonesia", "literasi", "bookstagramindonesia", "bacaanmalam"]
+  },
+  "teknologi": {
+    "follow": ["teknologi.id", "gadgetin.id", "techindo.id", "reviewgadget.id", "info.tekno"],
+    "hashtags": ["teknologiindonesia", "gadgetindonesia", "reviewgadget", "tekindo"]
+  },
+  "keuangan": {
+    "follow": ["keuangan.id", "sahamindonesia.id", "finansial.id", "investasi.id", "uang.id"],
+    "hashtags": ["keuanganindonesia", "sahamindonesia", "finansial", "investasi"]
+  }
+}

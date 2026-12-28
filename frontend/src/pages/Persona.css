@@ -1,0 +1,107 @@
+/* R-31: persona = kartu rumah; jam aktif dipilah sebagai kolom sendiri supaya
+   status "Sedang aktif" bisa dibaca sekilas tanpa membuka detail. */
+.farm-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.farm-msg { font-size: 13px; margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; white-space: pre-wrap; }
+.farm-msg.ok { color: #4ade80; background: rgba(74,222,128,.08); border: 1px solid rgba(74,222,128,.3); }
+.farm-msg.bad { color: #ff7a86; background: rgba(226,59,74,.08); border: 1px solid rgba(226,59,74,.35); }
+
+/* Hero: aksi kanan sejajar judul; toggle auto punya label dua baris agar
+   "Daily life otomatis" dan penjelasannya terbaca tanpa saling desak. */
+.pers-hero { align-items: center; }
+.pers-hero-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.pers-auto { display: flex; gap: 10px; align-items: center; cursor: pointer; user-select: none;
+  padding: 9px 14px; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; background: rgba(255,255,255,.03); }
+.pers-auto:hover { border-color: rgba(255,255,255,.2); }
+.pers-auto input { width: 17px; height: 17px; accent-color: #cb3cff; flex-shrink: 0; }
+.pers-auto span { display: flex; flex-direction: column; line-height: 1.3; }
+.pers-auto b { font-size: 13px; font-weight: 600; color: #eef0f4; }
+.pers-auto small { font-size: 11.5px; color: #9aa0aa; }
+.pers-auto:has(input:checked) { border-color: rgba(203,60,255,.45); background: rgba(203,60,255,.06); }
+
+/* Jam aktif: satu kelompok fieldset, mulai-selesai berdampingan, bukan dua
+   field lebar terpisah yang membuat jam terlihat seperti input acak. */
+.pers-hours { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap;
+  border: 1px solid rgba(255,255,255,.09); border-radius: 12px; padding: 12px 14px 14px; margin: 2px 0 14px; }
+.pers-hours legend { font-size: 12px; color: #9aa0aa; padding: 0 6px; }
+.pers-hours .f { margin: 0; }
+.pers-hours .inp { font-family: ui-monospace, monospace; width: 130px; }
+.pers-hours-sep { font-size: 12px; color: #9aa0aa; padding-bottom: 10px; }
+.pers-hours small { flex-basis: 100%; font-size: 11.5px; }
+
+.pers-time-cell { white-space: nowrap; }
+.pers-time-cell .pill { margin-left: 8px; }
+.pers-bio { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; }
+.pers-tags { max-width: 200px; }
+.pers-tags .badge { margin: 1px 4px 1px 0; }
+.pers-mini { padding: 5px 10px; font-size: 12px; min-height: 0; margin: 2px 4px 2px 0; }
+.pers-mini:disabled { opacity: .4; cursor: not-allowed; }
+.pers-bind { min-width: 180px; }
+
+@media (max-width: 640px) {
+  .pers-hours .inp { width: 100%; flex: 1; }
+  .pers-hours { align-items: stretch; flex-direction: column; }
+  .pers-hours-sep { padding: 0; }
+  .pers-bind { min-width: 0; flex: 1; }
+}
+
+/* Bank konten & adopsi: modal lebih lebar dari modal biasa karena berisi
+   grid media / form dua kolom. Komponen Modal sudah handle overlay, X, fokus. */
+.pers-modal { width: min(720px, calc(100vw - 28px)); }
+.pers-bank-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 12px; }
+.pers-bank-item { border: 1px solid rgba(255,255,255,.12); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.pers-bank-item.used { opacity: .55; }
+.pers-bank-item img, .pers-bank-item video { width: 100%; height: 110px; object-fit: cover; border-radius: 6px; background: rgba(0,0,0,.3); }
+.pers-bank-cap { font-size: 11.5px; color: #aeb9e1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pers-bank-meta { font-size: 10.5px; color: #7e89ac; }
+.pers-bank-item .btn-danger-ghost { align-self: flex-start; padding: 3px 8px; font-size: 11px; }
+
+/* Adopsi: daftar kandidat akun, satu baris per akun. */
+.pers-adopt-list { margin-top: 12px; max-height: 320px; overflow-y: auto; }
+.pers-adopt-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+.pers-adopt-row:last-child { border-bottom: none; }
+
+/* Progres adopsi: spinner di dalam tombol + teks tahap di bawah tombol. */
+.pers-spin { display: inline-block; width: 13px; height: 13px; margin-right: 7px; vertical-align: -2px;
+  border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%;
+  animation: pers-spin .7s linear infinite; }
+@keyframes pers-spin { to { transform: rotate(360deg); } }
+.pers-progress { font-size: 12.5px; color: #9aa0aa; margin: 10px 0 0; display: flex; align-items: center; gap: 8px; }
+.pers-progress::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #cb3cff;
+  animation: pers-dot 1s ease-in-out infinite alternate; }
+@keyframes pers-dot { from { opacity: .3; } to { opacity: 1; } }
+
+/* Tab Dashboard / Kelola di hero. */
+.pers-tabs { display: flex; gap: 4px; padding: 4px; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; background: rgba(255,255,255,.03); }
+.pers-tabs button { border: none; background: transparent; color: #9aa0aa; font-size: 13px; font-weight: 600;
+  padding: 7px 16px; border-radius: 9px; cursor: pointer; }
+.pers-tabs button.active { background: rgba(203,60,255,.18); color: #eef0f4; }
+.pers-tabs button:hover:not(.active) { color: #eef0f4; }
+
+/* Dashboard: kartu ringkas per persona. */
+.pers-dash { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+.pers-dash-card { margin: 0; }
+.pers-dash-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.pers-dash-id { display: flex; gap: 12px; align-items: center; }
+.pers-avatar { position: relative; width: 56px; height: 56px; flex-shrink: 0; }
+.pers-avatar img, .pers-avatar-empty { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; display: flex;
+  align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: #eef0f4;
+  background: linear-gradient(135deg, rgba(203,60,255,.35), rgba(107,91,255,.35)); border: 2px solid rgba(255,255,255,.15); }
+.pers-avatar-upload { position: absolute; bottom: -4px; right: -4px; width: 22px; height: 22px; border-radius: 50%;
+  background: #cb3cff; color: #fff; font-size: 13px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; border: 2px solid #16181d; line-height: 1; }
+.pers-avatar-upload:hover { background: #a829d6; }
+.pers-dash-acc { margin: 10px 0 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+.pers-dash-stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.pers-dash-stats > div { display: flex; flex-direction: column; align-items: center; padding: 8px 4px;
+  background: rgba(255,255,255,.04); border-radius: 9px; }
+.pers-dash-stats b { font-size: 16px; color: #eef0f4; }
+.pers-dash-stats span { font-size: 10px; color: #9aa0aa; margin-top: 2px; }
+.pers-dash-bio { font-size: 12px; color: #aeb9e1; margin: 12px 0 0; font-style: italic; }
+
+@media (max-width: 640px) {
+  .pers-dash { grid-template-columns: 1fr; }
+  .pers-dash-stats { grid-template-columns: repeat(3, 1fr); }
+  .pers-tabs { order: -1; width: 100%; }
+  .pers-hero { flex-direction: column; align-items: stretch; }
+  .pers-hero-actions { flex-direction: column; align-items: stretch; }
+}

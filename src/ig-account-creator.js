@@ -71,7 +71,7 @@ const RESULT_FILE_NAME = BULK_RUN_N ? `last-create-ig-bulk${BULK_RUN_N}.json` : 
 const writeResultFile = (payload) => {
   try {
     fs.mkdirSync(path.join(__dirname, '..', 'sessions'), { recursive: true });
-    fs.writeFileSync(path.join(__dirname, '..', 'sessions', RESULT_FILE_NAME), JSON.stringify(payload, null, 2));
+    require('./session-store').writeSessionFile(path.join(__dirname, '..', 'sessions', RESULT_FILE_NAME), payload);
   } catch (e) { /* non-fatal */ }
 };
 
@@ -445,12 +445,12 @@ function extractCode(subject, text, htmlStripped) {
           const cks = await context.cookies().catch(() => []);
           if (cks.length === 0 || cks.length === draftFlushed) return; // tidak berubah → skip
           draftFlushed = cks.length;
-          fs.writeFileSync(path.join(__dirname, '..', 'sessions', `ig-${result.username}.json`), JSON.stringify({
+          require('./session-store').writeSessionFile(path.join(__dirname, '..', 'sessions', `ig-${result.username}.json`), {
             platform: 'instagram', username: result.username, email: result.email,
             password, cookies: cks, created_at: new Date().toISOString(),
             proxy: PROXY_ARG || null, phone: result.phone || null,
             note: 'draft bertahap: cookie flush tiap layar wizard',
-          }, null, 2));
+          });
         } catch (e) { /* non-fatal */ }
       };
       let unk = 0;
@@ -1071,11 +1071,11 @@ function extractCode(subject, text, htmlStripped) {
         try { fs.mkdirSync(sessDir0, { recursive: true }); } catch (e0) { /* abaikon */ }
         const flushPath = path.join(sessDir0, `ig-${result.username}.json`);
         const flushCookies = await context.cookies().catch(() => []);
-        fs.writeFileSync(flushPath, JSON.stringify({
+        require('./session-store').writeSessionFile(flushPath, {
           platform: 'instagram', username: result.username, email: result.email,
           password, cookies: flushCookies, created_at: new Date().toISOString(),
           proxy: PROXY_ARG || null, birth_ip: birthIp || null, phone: result.phone || null,
-        }, null, 2));
+        });
         step('session-early', true, `${flushCookies.length} cookie tersimpan (flush awal)`);
       } catch (e) { step('session-early', false, e.message.slice(0, 80)); }
     }
@@ -1085,11 +1085,11 @@ function extractCode(subject, text, htmlStripped) {
     const sessionDir = path.join(__dirname, '..', 'sessions');
     try { fs.mkdirSync(sessionDir, { recursive: true }); } catch (e) { /* abaikan */ }
     const sessionPath = path.join(sessionDir, `ig-${result.username}.json`);
-    fs.writeFileSync(sessionPath, JSON.stringify({
+    require('./session-store').writeSessionFile(sessionPath, {
       platform: 'instagram', username: result.username, email: result.email,
       password, cookies, created_at: new Date().toISOString(),
       proxy: PROXY_ARG || null, birth_ip: birthIp || null, phone: result.phone || null
-    }, null, 2));
+    });
     step('session', true, sessionPath);
 
     // 10b. CAPTURE 2FA — sesi masih hangat, buka menu Autentikasi dua faktor dan
@@ -1114,7 +1114,7 @@ function extractCode(subject, text, htmlStripped) {
         const secretB32 = require('./totp').normalizeSecret(secM[0]);
         if (secretB32) {
           fs.mkdirSync(path.join(__dirname, '..', 'sessions'), { recursive: true });
-          fs.writeFileSync(path.join(__dirname, '..', 'sessions', `ig-${result.username}.totp`), secretB32 + '\n');
+          require('./session-store').writeTotpFile(path.join(__dirname, '..', 'sessions', `ig-${result.username}.totp`), secretB32);
           step('2fa', true, 'kunci 2FA disimpan ke file (register ke panel akan membacanya — GPT7****).');
           console.log('[2FA] kunci autentikator tercapture dan disimpan: ' + secretB32.slice(0, 4) + '****');
         } else step('2fa', false, 'teks kunci ditemukan tapi tidak base32 valid');

@@ -92,7 +92,7 @@ const pageText = (page) => page.evaluate(() => document.body ? document.body.inn
 (async () => {
   const [sessPath, proxyStr] = process.argv.slice(2);
   if (!sessPath || !proxyStr) { console.error('Pemakaian: node src/ig-recover.js sessions/ig-<user>.json "<host:port:user:pass>"'); process.exit(1); }
-  const sess = JSON.parse(fs.readFileSync(sessPath, 'utf8'));
+  const sess = require('./session-store').readSessionFile(sessPath);
   const alias = String(sess.email || '').split('@')[0];
   const NEW_PASS = 'Rv' + Math.random().toString(36).slice(2, 10) + '!7';
   console.log('Recovery:', sess.username, '| email:', sess.email);
@@ -244,8 +244,8 @@ const pageText = (page) => page.evaluate(() => document.body ? document.body.inn
       sess.password = NEW_PASS;
       sess.cookies = cookies;
       sess.recovered_at = new Date().toISOString();
-      fs.writeFileSync(path.resolve(sessPath), JSON.stringify(sess, null, 2));
-      console.log('Session file diupdate:', sessPath);
+      require('./session-store').writeSessionFile(path.resolve(sessPath), sess);
+      console.log('Session file diupdate (terenkripsi):', sessPath);
       ok = true;
     }
   } catch (e) {

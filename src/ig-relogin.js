@@ -2,7 +2,8 @@
 /* Login ulang akun IG dari file session + verifikasi + update cookie session.
  * Strategi: semua navigasi via root IG + SPA (client-side) — hindari page.goto
  * ke URL IG lain yang sering ditolak via proxy (ERR_HTTP_RESPONSE_CODE_FAILURE).
- * Challenge kode konfirmasi email ditangani otomatis via inbox Ammail.
+ * Challenge kode konfirmasi email ditangani otomatis via inbox Ammail;
+ * challenge SMS (identitas nomor HP) lewat kartu operator di panel.
  * Run: node src/ig-relogin.js sessions/ig-<user>.json "<host:port:user:pass>"
  */
 require('dotenv').config();
@@ -11,6 +12,7 @@ const https = require('https');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { kindOf, describe, pickLoginId } = require('./login-identity');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 
@@ -77,6 +79,31 @@ async function pollInboxCode(alias, maxMin = 5) {
 
 const pageText = (page) => page.evaluate(() => document.body ? document.body.innerText : '').catch(() => '');
 
+// Deteksi halaman reCAPTCHA (Meta anti-bot setelah submit kredensial): iframe
+// reCAPTCHA + teks "Saya bukan robot"/"not a robot". Iframe diperiksa lewat DOM
+// (bukan locator — iframe lintas origin tetap terlihat di querySelector).
+function isCaptchaPage(page, text = '') {
+  return page.evaluate(() => {
+    const ifr = document.querySelector('iframe[src*="recaptcha"], iframe[title*="reCAPTCHA"], iframe[src*="google.com/recaptcha"]');
+    if (ifr) return true;
+    const t = document.body ? document.body.innerText : '';
+    return /saya bukan robot|I'm not a robot|not a robot/i.test(t) && /captcha|robot/i.test(t);
+  }).catch(() => false) || /saya bukan robot|I'm not a robot/i.test(String(text || ''));
+}
+
+// Tunggu operator menyelesaikan reCAPTCHA: selesai = URL meninggalkan halaman
+// captcha ATAU sessionid muncul. Max `maxMin` menit.
+async function waitCaptchaSolved(page, context, maxMin = 3) {
+  for (let i = 0; i < maxMin * 12; i++) {
+    await sleep(5000);
+    const cs = await context.cookies().catch(() => []);
+    if (cs.some((c) => c.name === 'sessionid')) return true;
+    const tt = await pageText(page);
+    if (!isCaptchaPage(page, tt) && !/saya bukan robot/i.test(tt)) return true; // pindah halaman
+  }
+  return false;
+}
+
 (async () => {
   const args = process.argv.slice(2);
   const sessPath = args[0];
@@ -93,10 +120,12 @@ const pageText = (page) => page.evaluate(() => document.body ? document.body.inn
   // lanjut memakai akun di jendela itu (panel tetap mencatat HASIL: LOGIN OK).
   const KEEP_OPEN = args.includes('--keep-open');
   if (!sessPath || !proxyStr) { console.error('Pemakaian: node src/ig-relogin.js sessions/ig-<user>.json "<host:port:user:pass>" [--profile <dir>]'); process.exit(1); }
-  const sess = JSON.parse(fs.readFileSync(sessPath, 'utf8'));
-  const alias = String(sess.email || '').split('@')[0];
+  const sess = require('./session-store').readSessionFile(sessPath);
+  // Identitas login: email / no. HP tersimpan; alias inbox hanya untuk email sedomain.
+  const identityKind = kindOf(sess.email);
+  const alias = identityKind === 'email' ? String(sess.email).split('@')[0] : '';
   const nameArg = path.basename(sessPath).replace(/^ig-/, '').replace(/\.json$/, '');
-  console.log('Login ulang:', String(sess.email || '').trim() || sess.username);
+  console.log('Login ulang:', describe(pickLoginId(sess.email, sess.username)));
 
   const launchOpts = {
     headless: false,
@@ -119,12 +148,28 @@ const pageText = (page) => page.evaluate(() => document.body ? document.body.inn
     console.log(`Layar asli ${scr.w}x${scr.h} → viewport aktivasi ${vpW}x${vpH}`);
   } catch (e) { console.log('ukur layar gagal — pakai viewport 412x1080:', e.message); }
   const UA_MOBILE = 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36';
+  // Fingerprint konsisten per akun (prioritas 2): bila akun sudah punya UA/locale/
+  // timezone tersimpan di DB, pakai itu — bukan hardcoded. Login dengan fingerprint
+  // yang berubah-ubah dari sesi sebelumnya adalah pemicu utama IG invalidasi cookie.
+  let fpAccount = null;
+  try {
+    const db = require('./db');
+    await db.waitReady();
+    fpAccount = (accountIdArg ? await db.getAccountById(accountIdArg) : null)
+      || await db.getAccountByName(nameArg)
+      || (sess.username ? await db.getAccountByName(String(sess.username)) : null);
+  } catch (e) { /* DB gagal — jatuh ke default hardcoded */ }
+  const FP = fpAccount ? await require('./stealth').ensureAccountFingerprint(fpAccount).catch(() => null) : null;
+  const loginUA = (FP && FP.userAgent) || UA_MOBILE;
+  const loginLocale = (FP && FP.locale) || 'id-ID';
+  const loginTz = (FP && FP.timezoneId) || 'Asia/Jakarta';
+  if (FP) console.log(`Fingerprint akun: UA=${String(loginUA).slice(0, 60)}... locale=${loginLocale} tz=${loginTz}`);
   const context = (profileDir && !MOBILE_RELOGIN)
     ? await chromium.launchPersistentContext(profileDir, launchOpts)
     : await (await chromium.launch(launchOpts)).newContext({
     viewport: { width: vpW, height: vpH }, isMobile: true, hasTouch: true, deviceScaleFactor: 2,
-    locale: 'id-ID', timezoneId: 'Asia/Jakarta',
-    userAgent: UA_MOBILE,
+    locale: loginLocale, timezoneId: loginTz,
+    userAgent: loginUA,
   });
   if (profileDir) console.log('Profil persisten:', profileDir, MOBILE_RELOGIN ? '(dimobilkan — cookies profil tetap, tampilan Pixel 7)' : '(desktop)');
   // Tanpa addInitScript webdriver — patchright menangani di level engine.
@@ -180,9 +225,10 @@ const pageText = (page) => page.evaluate(() => document.body ? document.body.inn
 
     // 3) Isi kredensial bila form ada
     if (formReady) {
-      // Login SELALU pakai email bila ada — username panel sering bukan username IG asli.
-      const loginId = String(sess.email || '').trim() || String(sess.username || '').trim();
-      console.log('Login pakai identitas:', /@/.test(loginId) ? `${loginId} (email)` : loginId);
+      // Login pakai identitas tersimpan (email / no. HP) bila sah — username panel
+      // sering bukan handle IG asli. Nomor HP sama sahnya dengan email di form IG.
+      const loginId = pickLoginId(sess.email, sess.username);
+      console.log('Login pakai identitas:', describe(loginId));
       const uin = page.locator('input:not([type="password"])').first();
       const pin = page.locator('input[type="password"]').first();
       for (let w = 0; w < 8; w++) { if (!(await uin.isDisabled().catch(() => true))) break; await sleep(2000); }
@@ -195,6 +241,7 @@ const pageText = (page) => page.evaluate(() => document.body ? document.body.inn
       else { await pin.press('Enter').catch(() => {}); }
       console.log('Kredensial dikirim, menunggu respons...');
       // Poll max 30 dtk: sessionid muncul ATAU pesan error sandi (jangan match label kolom!)
+      // ATAU reCAPTCHA muncul → tunggu operator mencentangnya di jendela (max 3 menit).
       let loginSettled = '';
       for (let w = 0; w < 10; w++) {
         await sleep(3000);
@@ -203,6 +250,12 @@ const pageText = (page) => page.evaluate(() => document.body ? document.body.inn
         const tt = await pageText(page);
         const errM = /kata sandi (anda )?(adalah )?salah[^"]{0,80}|sandi salah[^"]{0,80}|password (was )?incorrect[^"]{0,80}|tidak cocok[^"]{0,60}/i.exec(tt);
         if (errM) { loginSettled = 'password-salah: ' + errM[0].slice(0, 90); break; }
+        if (isCaptchaPage(page, tt)) {
+          console.log('CAPTCHA: reCAPTCHA muncul setelah submit — selesaikan centang "Saya bukan robot" di jendela browser. Menunggu max 3 menit.');
+          const okCaptcha = await waitCaptchaSolved(page, context, 3);
+          if (okCaptcha) { loginSettled = 'sessionid-ada (setelah captcha)'; break; }
+          // captcha belum selesai — lanjut polling biasa sampai 30 dtk habis
+        }
       }
       console.log('Status setelah submit:', loginSettled || 'belum jelas (tanpa pesan error)');
       await page.screenshot({ path: 'ig-relogin-after-submit.png' }).catch(() => {});
@@ -260,11 +313,33 @@ const pageText = (page) => page.evaluate(() => document.body ? document.body.inn
       text = await pageText(page);
     }
 
-    // 4) Challenge kode konfirmasi — auto dari inbox. Deteksi via teks ATAU URL
-    //    (/challenge/, /checkpoint/) karena kadang teks belum terbaca saat transisi.
-    if (/kode konfirmasi|confirmation code|security code|masukkan kode|enter the code|cek.*(email|inbox)|check.*(email|inbox)/i.test(text) || /\/challenge\/|\/checkpoint\//i.test(page.url())) {
-      console.log('Challenge kode konfirmasi terdeteksi — polling inbox...');
-      const code = await pollInboxCode(alias, 5);
+    // 4) Challenge kode konfirmasi. Identitas email → polling inbox Ammail otomatis;
+    //    identitas nomor HP (atau email luar domain) → kode via kartu operator di panel
+    //    (stdin, marker [CODE_REQUIRED], pola sama dengan kartu OTP 2FA di atas).
+    if (/kode konfirmasi|confirmation code|security code|masukkan kode|enter the code|cek.*(email|inbox)|check.*(email|inbox)|kode.*(sms|ponsel)|enter.*(sms|code).*sent/i.test(text) || /\/challenge\/|\/checkpoint\//i.test(page.url())) {
+      let code = '';
+      if (alias) {
+        console.log('Challenge kode konfirmasi terdeteksi — polling inbox...');
+        code = await pollInboxCode(alias, 5);
+      }
+      if (!code) {
+        const via = identityKind === 'phone' ? 'SMS ke nomor HP akun' : 'email/inbox di luar Ammail';
+        console.log(`[CODE_REQUIRED] Challenge kode konfirmasi — kode dikirim via ${via}. Ketik kodenya di panel. Menunggu max 8 menit.`);
+        code = await new Promise((resolve) => {
+          let buf = '';
+          const timer = setTimeout(() => { process.stdin.off('data', onData); console.log('Operator tidak mengisi kode dalam 8 menit.'); resolve(''); }, 8 * 60 * 1000);
+          const onData = (d) => {
+            buf += String(d); let nl;
+            while ((nl = buf.indexOf('\n')) !== -1) {
+              const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
+              const m = line.match(/\b(\d{4,8})\b/);
+              if (m) { clearTimeout(timer); process.stdin.off('data', onData); console.log('[CODE_GOT] diterima dari panel.'); resolve(m[1]); return; }
+            }
+          };
+          if (process.stdin.setEncoding) process.stdin.setEncoding('utf8');
+          process.stdin.on('data', onData);
+        });
+      }
       if (!code) throw new Error('kode_challenge_tidak_dapat');
       console.log('Kode:', code);
       const cin = page.locator('input').first();
@@ -352,26 +427,44 @@ const pageText = (page) => page.evaluate(() => document.body ? document.body.inn
 
     ok = hasSession && homeOk && profOk;
     if (hasSession) {
+      const store = require('./session-store');
       cookies = await context.cookies();
       sess.cookies = cookies;
       sess.relogin_at = new Date().toISOString();
-      fs.writeFileSync(path.resolve(sessPath), JSON.stringify(sess, null, 2));
-      console.log('Session file diupdate:', sessPath);
+      store.writeSessionFile(path.resolve(sessPath), sess);
+      console.log('Session file diupdate (terenkripsi):', sessPath);
       // Sinkron ke kanon: tombol Buka membaca sessions/<nama>/cookies.json — tanpa
       // ditulis di sini, Buka membuka browser dengan cookies STALE (masih draft lama).
       try {
         const canonDir = path.join(__dirname, '..', 'sessions', String(sess.username || '').trim());
         const canonPath = path.join(canonDir, 'cookies.json');
-        const old = fs.existsSync(canonPath) ? JSON.parse(fs.readFileSync(canonPath, 'utf8')) : {};
+        const old = fs.existsSync(canonPath) ? store.readSessionFile(canonPath) : {};
         fs.mkdirSync(canonDir, { recursive: true });
-        fs.writeFileSync(canonPath, JSON.stringify({
+        store.writeSessionFile(canonPath, {
           ...old,
           platform: 'instagram', username: sess.username, email: sess.email,
           password: sess.password || old.password, proxy: sess.proxy || old.proxy,
           cookies, relogin_at: sess.relogin_at, updated_from: 'ig-relogin',
-        }, null, 2));
-        console.log('Cookie kanonis diupdate:', canonPath, '(' + cookies.length + ' cookies)');
+        });
+        console.log('Cookie kanonis diupdate (terenkripsi):', canonPath, '(' + cookies.length + ' cookies)');
       } catch (e) { console.log('Sinkron kanon gagal (non-fatal):', e.message.slice(0, 80)); }
+      // Simpan cookie terenkripsi ke DB (sumber kebenaran per akun) supaya panel
+      // bisa cek/restore sesi tanpa baca file JSON plaintext.
+      try {
+        const db = require('./db');
+        await db.waitReady();
+        let acct = accountIdArg ? await db.getAccountById(accountIdArg) : null;
+        if (!acct) acct = await db.getAccountByName(nameArg);
+        if (!acct && sess.username) acct = await db.getAccountByName(String(sess.username));
+        if (acct && acct.id) {
+          const r = await db.setAccountCookies(acct.id, cookies);
+          console.log(r.ok
+            ? `Cookie sesi tersimpan terenkripsi di DB (akun #${acct.id}, ${r.count} cookies)`
+            : 'Simpan cookie DB dilewati: ' + (r.error || 'gagal'));
+        } else {
+          console.log('Akun panel tidak ketemu — cookie DB tidak disimpan (non-fatal)');
+        }
+      } catch (e) { console.log('Simpan cookie DB gagal (non-fatal):', e.message.slice(0, 80)); }
     }
   } catch (e) {
     console.log('GAGAL:', e.message.split('\n')[0]);

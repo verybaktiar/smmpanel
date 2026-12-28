@@ -3178,6 +3178,323 @@ app.post('/api/warming/approve/:id', asyncH(async (req, res) => {
   res.json(r);
 }));
 
+// ==== Persona API ====
+// Persona = identitas "rumah" akun IG: nama, gender, usia, bio, minat, jam aktif.
+const personaMod = require('./src/persona');
+
+app.get('/api/personas', asyncH(async (req, res) => {
+  res.json(await personaMod.list());
+}));
+
+app.post('/api/personas', asyncH(async (req, res) => {
+  const r = await personaMod.create(req.body || {});
+  if (r.error) return res.status(400).json(r);
+  res.json(r);
+}));
+
+app.put('/api/personas/:id', asyncH(async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID persona tidak valid' });
+  const r = await personaMod.update(id, req.body || {});
+  if (r.error) return res.status(400).json(r);
+  res.json(r);
+}));
+
+app.delete('/api/personas/:id', asyncH(async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID persona tidak valid' });
+  const r = await personaMod.remove(id);
+  if (r.error) return res.status(400).json(r);
+  res.json(r);
+}));
+
+app.post('/api/personas/:id/bind', asyncH(async (req, res) => {
+  const id = Number(req.params.id);
+  const accountId = Number((req.body || {}).accountId);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID persona tidak valid' });
+  if (!Number.isInteger(accountId) || accountId <= 0) return res.status(400).json({ error: 'accountId tidak valid' });
+  const r = await personaMod.bind(id, accountId);
+  if (r.error) return res.status(400).json(r);
+  res.json(r);
+}));
+
+app.post('/api/personas/:id/unbind', asyncH(async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID persona tidak valid' });
+  const r = await personaMod.unbind(id);
+  if (r.error) return res.status(400).json(r);
+  res.json(r);
+}));
+
+// Master prompt: teks wajah tetap persona untuk dipakai ChatGPT/AI image manual.
+app.get('/api/personas/:id/master-prompt', asyncH(async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID persona tidak valid' });
+  const persona = await db.getPersona(id);
+  if (!persona) return res.status(404).json({ error: 'persona tidak ditemukan' });
+  res.json({
+    ok: true,
+    masterPrompt: personaMod.buildMasterPrompt(persona),
+    storyPrompt: personaMod.buildStoryPromptFromMaster(persona),
+    isCustom: !!(persona.masterPrompt && persona.masterPrompt.trim()),
+  });
+}));
+
+// Dashboard per persona: ringkasan identitas + aktivitas 7 hari + bank + warming.
+app.get('/api/personas/dashboard', asyncH(async (req, res) => {
+  const personas = await db.listPersonas();
+  const accounts = await db.listAccounts();
+  const byId = new Map(accounts.map((a) => [a.id, a]));
+  const out = [];
+  for (const p of personas) {
+    const acc = p.accountId ? byId.get(Number(p.accountId)) : null;
+    // Aktivitas 7 hari: dari warming_activity_logs
+    let activity = [];
+    let totals = { view: 0, like: 0, follow: 0, post: 0 };
+    if (p.accountId) {
+      activity = await db.rawAll(`
+        SELECT action_type, status, COUNT(*) AS c, MAX(created_at) AS last_at
+        FROM warming_activity_logs
+        WHERE account_id = ? AND created_at >= datetime('now', '-7 days')
+        GROUP BY action_type, status
+      `, [p.accountId]);
+      for (const row of activity) {
+        if (row.action_type === 'view' && row.status === 'ok') totals.view += row.c;
+        if (row.action_type === 'like' && row.status === 'ok') totals.like += row.c;
+        if (row.action_type === 'follow' && row.status === 'ok') totals.follow += row.c;
+        if (row.action_type === 'post' && row.status === 'ok') totals.post += row.c;
+      }
+    }
+    // Bank konten: jumlah tersedia & sudah dipakai + path foto profil (untuk dashboard)
+    const bank = await db.rawAll(`
+      SELECT status, COUNT(*) AS c FROM persona_contents WHERE persona_id = ? GROUP BY status
+    `, [p.id]);
+    const bankAvail = (bank.find((b) => b.status === 'available') || {}).c || 0;
+    const bankUsed = (bank.find((b) => b.status === 'used') || {}).c || 0;
+    const photoRow = await db.rawAll(`
+      SELECT media_path FROM persona_contents
+      WHERE persona_id = ? AND media_path LIKE '%.jpg' OR (persona_id = ? AND media_path LIKE '%.png')
+      ORDER BY CASE WHEN caption = 'foto profil' THEN 0 ELSE 1 END, id ASC LIMIT 1
+    `, [p.id, p.id]);
+    const photoPath = photoRow.length ? photoRow[0].media_path : null;
+    // Warming stage
+    let stage = null;
+    if (p.accountId) {
+      const w = await db.rawAll(`SELECT current_stage FROM warming_accounts WHERE account_id = ?`, [p.accountId]);
+      stage = w.length ? w[0].current_stage : null;
+    }
+    out.push({
+      id: p.id,
+      name: p.name,
+      gender: p.gender,
+      age: p.age,
+      bio: p.bio,
+      interests: p.interests,
+      tone: p.tone,
+      city: p.city,
+      activeHours: p.activeHours,
+      masterPrompt: p.masterPrompt,
+      activeNow: personaMod.isActiveNow(p),
+      account: acc ? { id: acc.id, name: acc.name, platform: acc.platform, status: acc.status, proxy: acc.proxy } : null,
+      stage,
+      totals,
+      bank: { available: bankAvail, used: bankUsed },
+      photoPath,
+    });
+  }
+  res.json(out);
+}));
+
+// ==== Daily Life API ====
+// Generator rutinitas harian per persona: pilih 1-3 aksi (story, tonton story,
+// like feed) supaya akun terlihat hidup, bukan hanya warming mekanis.
+const dailyLife = require('./src/daily-life');
+
+app.post('/api/daily-life/run/:accountId', asyncH(async (req, res) => {
+  const accountId = Number(req.params.id || req.params.accountId);
+  if (!Number.isInteger(accountId) || accountId <= 0) return res.status(400).json({ error: 'accountId tidak valid' });
+  const dry = String((req.body || {}).dryRun ?? '1') === '1';
+  if (!dry && !(req.body || {}).confirm) {
+    return res.status(400).json({ error: 'eksekusi beneran butuh confirm: true' });
+  }
+  const r = await dailyLife.runDailyLife(accountId, { dryRun: dry });
+  if (r.error) return res.status(400).json(r);
+  res.json(r);
+}));
+
+// ---- Bank konten persona ----
+// Media diunggah ke uploads/ lewat multer (sudah ada di atas), lalu didaftarkan
+// ke persona. generate AI juga masuk sini supaya aset bisa direview sebelum dipakai.
+app.get('/api/personas/:id/contents', asyncH(async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID persona tidak valid' });
+  res.json(await db.listPersonaContents(id));
+}));
+
+app.post('/api/personas/:id/contents', upload.single('media'), asyncH(async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID persona tidak valid' });
+  if (!req.file) return res.status(400).json({ error: 'file media wajib' });
+  try {
+    const cid = await db.addPersonaContent({
+      personaId: id,
+      mediaPath: req.file.path,
+      caption: (req.body || {}).caption || '',
+    });
+    res.json({ ok: true, id: cid });
+  } catch (e) {
+    res.status(400).json({ error: String(e.message || e) });
+  }
+}));
+
+app.post('/api/personas/:id/contents/generate', asyncH(async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID persona tidak valid' });
+  const persona = await db.getPersona(id);
+  if (!persona) return res.status(404).json({ error: 'persona tidak ditemukan' });
+  const media = await dailyLife.generateStoryMedia(persona, { model: (req.body || {}).model });
+  if (!media) return res.status(502).json({ error: 'gambar AI gagal — key gambar tidak tersedia/invalid. Isi Bank lewat unggahan manual.' });
+  const caption = await dailyLife.generateStoryCaption(persona, persona.interests || []);
+  const cid = await db.addPersonaContent({ personaId: id, mediaPath: media, caption });
+  res.json({ ok: true, id: cid, media, caption });
+}));
+
+// Generate foto profil persona (prompt wajah natural per persona), masuk bank.
+app.post('/api/personas/:id/profile-photo', asyncH(async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID persona tidak valid' });
+  const persona = await db.getPersona(id);
+  if (!persona) return res.status(404).json({ error: 'persona tidak ditemukan' });
+  try {
+    const media = await dailyLife.generateProfilePhoto(persona, { model: (req.body || {}).model });
+    const cid = await db.addPersonaContent({ personaId: id, mediaPath: media, caption: 'foto profil' });
+    res.json({ ok: true, id: cid, media });
+  } catch (e) {
+    res.status(502).json({ error: String(e.message || e).slice(0, 200) });
+  }
+}));
+
+app.delete('/api/personas/:id/contents/:cid', asyncH(async (req, res) => {
+  const cid = Number(req.params.cid);
+  if (!Number.isInteger(cid) || cid <= 0) return res.status(400).json({ error: 'ID konten tidak valid' });
+  const ok = await db.deletePersonaContent(cid);
+  if (!ok) return res.status(404).json({ error: 'konten tidak ditemukan' });
+  res.json({ ok: true });
+}));
+
+// ---- Config daily-life (otomatis/manual) ----
+const DAILY_LIFE_CFG = path.join(__dirname, 'config', 'daily-life.json');
+function dailyLifeConfig() {
+  try {
+    return { ...{ enabled: false, mode: 'manual' }, ...JSON.parse(fs.readFileSync(DAILY_LIFE_CFG, 'utf8')) };
+  } catch (e) { return { enabled: false, mode: 'manual' }; }
+}
+app.get('/api/daily-life/config', asyncH(async (req, res) => {
+  res.json(dailyLifeConfig());
+}));
+app.post('/api/daily-life/config', asyncH(async (req, res) => {
+  const cfg = {
+    enabled: !!((req.body || {}).enabled),
+    mode: (req.body || {}).mode === 'auto' ? 'auto' : 'manual',
+  };
+  fs.mkdirSync(path.dirname(DAILY_LIFE_CFG), { recursive: true });
+  fs.writeFileSync(DAILY_LIFE_CFG, JSON.stringify(cfg, null, 2));
+  res.json(cfg);
+}));
+
+// ==== Adopsi akun lama ke persona ====
+// Akun yang lahir sebelum fitur persona: persona dibuat MENGIKUTI akun
+// (username/email melahirkan persona), bukan sebaliknya. Username tidak diganti.
+const adopt = require('./src/adopt');
+
+app.get('/api/adopt/preview/:accountId', asyncH(async (req, res) => {
+  const accountId = Number(req.params.accountId);
+  if (!Number.isInteger(accountId) || accountId <= 0) return res.status(400).json({ error: 'accountId tidak valid' });
+  const r = await adopt.preview(accountId);
+  if (r.error) return res.status(400).json(r);
+  res.json(r);
+}));
+
+app.post('/api/adopt/apply/:accountId', asyncH(async (req, res) => {
+  const accountId = Number(req.params.accountId);
+  if (!Number.isInteger(accountId) || accountId <= 0) return res.status(400).json({ error: 'accountId tidak valid' });
+  const r = await adopt.apply(accountId, req.body || {});
+  if (r.error) return res.status(400).json(r);
+  res.json(r);
+}));
+
+app.post('/api/adopt/set-bio/:accountId', asyncH(async (req, res) => {
+  const accountId = Number(req.params.accountId);
+  if (!Number.isInteger(accountId) || accountId <= 0) return res.status(400).json({ error: 'accountId tidak valid' });
+  const bio = String((req.body || {}).bio || '').slice(0, 150);
+  if (!bio) return res.status(400).json({ error: 'bio wajib' });
+  const r = await adopt.setInstagramBio(accountId, bio);
+  if (!r.ok) return res.status(400).json(r);
+  res.json(r);
+}));
+
+// Daftar akun IG yang belum punya persona (kandidat adopsi).
+app.get('/api/adopt/candidates', asyncH(async (req, res) => {
+  const rows = await db.rawAll(`
+    SELECT a.id, a.name, a.email, a.status, a.proxy
+    FROM accounts a
+    LEFT JOIN personas p ON p.account_id = a.id
+    WHERE a.platform = 'ig' AND p.id IS NULL
+    ORDER BY a.id DESC
+  `);
+  res.json(rows);
+}));
+
+// Adopsi massal: semua kandidat sekaligus. dryRun=1 (default) hanya usulan;
+// beneran butuh confirm. setBio=1 memasang bio per akun via browser (lambat).
+app.post('/api/adopt/bulk', asyncH(async (req, res) => {
+  const b = req.body || {};
+  const dryRun = String(b.dryRun ?? '1') === '1';
+  if (!dryRun && !b.confirm) return res.status(400).json({ error: 'adopsi massal beneran butuh confirm: true' });
+  const setBio = String(b.setBio || '') === '1' && !dryRun;
+  const r = await adopt.bulk({ setBio, dryRun });
+  res.json(r);
+}));
+
+// Cron daily-life: tiap MENIT cek antrean; aksi yang jatuh tempo dieksekusi
+// satu per satu. Jeda antar aksi diatur di modul (12-45 menit acak) supaya
+// pola antar persona tidak seragam. Persona di luar jam aktifnya dilewati.
+let dailyLifeBusy = false;
+setInterval(async () => {
+  if (dailyLifeBusy) return;
+  const cfg = dailyLifeConfig();
+  if (!cfg.enabled || cfg.mode !== 'auto') return;
+  dailyLifeBusy = true;
+  try {
+    const ex = require('./src/warming-executor');
+    const rows = await db.rawAll(`SELECT account_id FROM personas WHERE account_id IS NOT NULL`);
+    for (const row of rows) {
+      const persona = await db.getPersonaByAccount(row.account_id);
+      if (!persona) continue;
+      if (!ex.personaActiveNow(persona)) continue; // di luar jam aktif = istirahat
+      const r = await dailyLife.runDueActions(row.account_id);
+      for (const a of r.executed || []) {
+        console.log(`[daily-life] auto ${persona.name}: ${a.action}=${a.ok ? 'ok' : a.detail}` + (r.pending ? ` (menunggu ${r.pending} aksi lagi)` : ''));
+      }
+    }
+  } catch (e) {
+    console.error('[daily-life] cron gagal:', e.message);
+  } finally {
+    dailyLifeBusy = false;
+  }
+}, 60 * 1000).unref();
+
+// State harian daily-life dibaca langsung dari modulnya (bukan salinan).
+function dailyLifeState() {
+  // generateDailyActions menyimpan state di logs/daily-life-state.json dengan
+  // kunci { date, done }. Cron hanya butuh tahu "sudah diproses hari ini".
+  try {
+    const s = JSON.parse(fs.readFileSync(path.join(__dirname, 'logs', 'daily-life-state.json'), 'utf8'));
+    const d = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+    return s.date === d ? (s.done || {}) : {};
+  } catch (e) { return {}; }
+}
+
 // ==== Orkestra Farm-HP (tahap 1): antrean per device ====
 const orchestra = require('./src/farm-orchestra');
 // Jalankan sopir job (nav-only otomatis; mode --go TIDAK pernah dipicu server —

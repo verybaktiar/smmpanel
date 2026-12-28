@@ -59,6 +59,7 @@ const GROUPS = [
     label: 'Pendukung',
     items: [
       { to: '/warming', icon: 'flame', label: 'Warming' },
+      { to: '/persona', icon: 'users', label: 'Persona' },
       { to: '/sop', icon: 'ritual', label: 'SOP Akun Baru' },
       { to: '/engagement', icon: 'chat', label: 'Engagement' },
       { to: '/ai', icon: 'spark', label: 'AI Content' },

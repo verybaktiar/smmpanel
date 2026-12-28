@@ -1,24 +1,27 @@
 'use strict';
-// Tes login IG: identitas login SELALU prioritas EMAIL (username arg bisa nama panel, bukan username IG asli).
-// Run: node src/ig-login-check.js <username> <password> [proxy] [email]
+// Tes login IG: identitas login = email / nomor HP / username (IG menerima
+// ketiganya) — prioritas identitas tersimpan, fallback username arg (yang bisa
+// jadi nama panel, bukan handle IG asli).
+// Run: node src/ig-login-check.js <username> <password> [proxy] [email|noHP|username]
 require('dotenv').config();
 const { chromium } = require('patchright'); // engine panel: patchright (drop-in playwright)
 const fs = require('fs');
 const path = require('path');
+const { kindOf, describe, pickLoginId, classifyArg } = require('./login-identity');
 
 const _args = process.argv.slice(2);
 const username = _args[0];
 const password = _args[1] || '';
-// Argumen fleksibel: [proxy] [email] — proxy selalu mengandung ':' + port
-let proxyArg = '', emailArg = '', totpArg = '';
+// Argumen fleksibel: [proxy] [identitas] — klasifikasi via helper, bukan tebakan '@'.
+let proxyArg = '', identityArg = '', totpArg = '';
 for (let i = 2; i < _args.length; i++) {
   const a = _args[i];
   if (!a) continue;
-  if (a === '--totp') { totpArg = _args[i + 1] || ''; i++; }
-  else if (/:\d+/.test(a) && !a.includes('@') || /^[^@]+:\d+:[^:]+/.test(a)) proxyArg = a;
-  else if (a.includes('@')) emailArg = a;
-  else if (/^\d+$/.test(a)) { /* abaikan */ }
-  else proxyArg = proxyArg || a;
+  if (a === '--totp') { totpArg = _args[i + 1] || ''; i++; continue; }
+  const cls = classifyArg(a);
+  if (cls === 'identity' && !identityArg) identityArg = a;
+  else if (cls === 'proxy') proxyArg = proxyArg || a;
+  // 'ignore' (angka polos dsb.) dilewati
 }
 if (!username || !password) { console.log('Pakai: node src/ig-login-check.js <username> <password> [proxy] [--totp <secretB32>]'); process.exit(1); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -58,8 +61,8 @@ const totpCodeOf = (secret) => {
       return c;
     };
     const inputs = page.locator('input');
-    const loginId = String(emailArg || '').trim() || username; // email dulu, fallback username
-    console.log('Login pakai identitas:', /@/.test(loginId) ? `${loginId} (email)` : loginId);
+    const loginId = pickLoginId(identityArg, username);
+    console.log('Login pakai identitas:', describe(loginId));
     await inputs.nth(0).click(); await inputs.nth(0).fill(loginId); await sleep(800);
     const pw = page.locator('input[type="password"]').first();
     await pw.click(); await pw.fill(password); await sleep(800);
@@ -146,9 +149,10 @@ const totpCodeOf = (secret) => {
       req.on('error', reject); req.end();
     });
     // Tandai pesan lama SEBELUM login — tantangan harus pakai kode BARU
+    // (hanya untuk identitas email sedomain Ammail; challenge SMS tidak lewat sini).
     let knownIds = new Set();
     try {
-      const em0 = String(emailArg || username);
+      const em0 = String(kindOf(identityArg) === 'email' ? identityArg : username);
       const at0 = em0.lastIndexOf('@');
       const dom0 = process.env.AMMAIL_DOMAIN || '';
       if (at0 > 0 && dom0 && em0.slice(at0 + 1).toLowerCase() === dom0.toLowerCase()) {
@@ -159,7 +163,7 @@ const totpCodeOf = (secret) => {
     } catch (e) { /* abaikan */ }
     // Tantangan codeentry (akun baru): ambil kode terbaru dari Ammail bila email sedomain
     try {
-      const em = String(emailArg || username);
+      const em = String(kindOf(identityArg) === 'email' ? identityArg : username);
       const at = em.lastIndexOf('@');
       const dom = process.env.AMMAIL_DOMAIN || '';
       if (/codeentry|challenge|checkpoint/i.test(page.url()) && at > 0 && dom && em.slice(at + 1).toLowerCase() === dom.toLowerCase()) {
@@ -258,17 +262,17 @@ const totpCodeOf = (secret) => {
       const cookies = await ctx.cookies().catch(() => []);
       const dir = path.join(__dirname, '..', 'sessions');
       fs.mkdirSync(dir, { recursive: true });
-      fs.writeFileSync(path.join(dir, `ig-${username}-loggedin.json`),
-        JSON.stringify({ platform: 'instagram', username, password, cookies, loggedin_at: new Date().toISOString() }, null, 2));
-      console.log('SESSION LOGIN TERSIMPAN');
+      require('./session-store').writeSessionFile(path.join(dir, `ig-${username}-loggedin.json`),
+        { platform: 'instagram', username, password, cookies, loggedin_at: new Date().toISOString() });
+      console.log('SESSION LOGIN TERSIMPAN (terenkripsi)');
     } else if (profileOk) {
       // Profil kebuka = auth valid walau beranda gagal render (JS berat). Simpan juga.
       const cookies = await ctx.cookies().catch(() => []);
       const dir = path.join(__dirname, '..', 'sessions');
       fs.mkdirSync(dir, { recursive: true });
-      fs.writeFileSync(path.join(dir, `ig-${username}-loggedin.json`),
-        JSON.stringify({ platform: 'instagram', username, password, cookies, loggedin_at: new Date().toISOString(), note: 'profile-ok-home-fail' }, null, 2));
-      console.log('SESSION LOGIN TERSIMPAN (via profil)');
+      require('./session-store').writeSessionFile(path.join(dir, `ig-${username}-loggedin.json`),
+        { platform: 'instagram', username, password, cookies, loggedin_at: new Date().toISOString(), note: 'profile-ok-home-fail' });
+      console.log('SESSION LOGIN TERSIMPAN (via profil, terenkripsi)');
     }
     console.log(homeOk && profileOk ? 'HASIL: success' : 'HASIL: partial');
   } catch (e) {

@@ -115,6 +115,29 @@ cron.schedule(`0 */${process.env.SESSION_CHECK_INTERVAL_HOURS || 6} * * *`, asyn
   }
 });
 
+// Verifikasi sesi IG berkala: kirim cookie tersimpan (dari DB, terenkripsi) ke
+// beranda IG via proxy akun, cek sessionid masih diterima. Akun mati ditandai
+// health_status='dead' supaya operator tahu siapa yang perlu re-login — panel
+// tidak lagi mendapatkan kejutan "sesi mati" saat mau posting.
+cron.schedule(`30 */${process.env.SESSION_CHECK_INTERVAL_HOURS || 6} * * *`, async () => {
+  console.log('\n[worker] Session health check (IG cookie verification)...');
+  try {
+    await db.load();
+    const { checkAllSessions } = require('./src/session-check');
+    const r = await checkAllSessions({ limit: 50 });
+    console.log(`[worker] Session check: ${r.checked} akun dicek — ` +
+      Object.entries(r.summary).map(([k, v]) => `${k}=${v}`).join(', ') || 'tanpa akun bercookie');
+    for (const res of (r.results || [])) {
+      if (res.status === 'dead') {
+        await db.setAccountStatus(res.accountId, 'checkpoint').catch(() => {});
+        console.log(`[worker] Sesi mati: ${res.name} (${res.detail}) — status -> checkpoint`);
+      }
+    }
+  } catch (error) {
+    console.error('[worker] Error session health check:', error.message);
+  }
+});
+
 cron.schedule('*/10 * * * *', async () => {
   try {
     const results = await errorRecovery.processRecoveryQueue();
@@ -233,7 +256,28 @@ cron.schedule('5 0 * * *', async () => {
   }
 });
 
-// Validate all proxies setiap 6 jam
+// Warming sesi otomatis (prioritas 2): buka beranda IG sesaat per akun aktif
+// lewat profil persisten — cookie yang jarang dipakai adalah yang paling cepat
+// invalid. Jam manusia WIB (pagi & sore) supaya pola aktivitasnya natural.
+cron.schedule('0 9,17 * * *', async () => {
+  console.log('\n[worker] Session warming (IG keep-alive)...');
+  try {
+    await db.load();
+    const { warmAllSessions } = require('./src/session-warmer');
+    const r = await warmAllSessions({ limit: 20 });
+    console.log(`[worker] Session warming: ${r.warmed} akun — ok=${r.ok}, mati=${r.dead}, gagal=${r.failed}`);
+    for (const res of (r.results || [])) {
+      if (res.status === 'dead') {
+        await db.setAccountStatus(res.accountId, 'checkpoint').catch(() => {});
+        console.log(`[worker] Sesi mati saat warming: ${res.name} — status -> checkpoint`);
+      }
+    }
+  } catch (error) {
+    console.error('[worker] Error session warming:', error.message);
+  }
+});
+
+// Validasi proxies setiap 6 jam
 cron.schedule('0 */6 * * *', async () => {
   console.log('\n[worker] Validating all proxies...');
   

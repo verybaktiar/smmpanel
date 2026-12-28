@@ -77,3 +77,8 @@ database.db-shm
 tools/sdk/
 tools/platform-tools/adb-*pulih*.exe
 public/farm/*.tmp.png
+
+# Cadangan .env & screenshot debug luar pola
+.env.bak-*
+.audit/
+ig-relogin-*.png

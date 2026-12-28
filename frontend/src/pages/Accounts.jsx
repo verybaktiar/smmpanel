@@ -5,6 +5,7 @@ import '../ui.css';
 import { confirmDlg, alertDlg } from '../dialog.js';
 import { toastOk, toastErr } from '../toast.js';
 import SegTabs from '../KSeg.jsx';
+import Modal from '../components/Modal.jsx';
 import './Accounts.css';
 
 const PAGE_SIZE = 15;
@@ -20,7 +21,9 @@ async function pollActivation({ id, name, startedAt, setActStat, reload }) {
     const status = await api(`/api/accounts/${id}/activate-login/status`).catch(() => null);
     if (!status || status.error) continue;
     if (Array.isArray(status.log)) {
-      setActStat((s) => (s && s.status === 'running' ? { ...s, log: status.log } : s));
+      setActStat((s) => (s && s.status === 'running' ? { ...s, log: status.log, needCode: !!status.needCode } : s));
+    } else if (status.needCode !== undefined) {
+      setActStat((s) => (s && s.status === 'running' ? { ...s, needCode: !!status.needCode } : s));
     }
     if (status.status !== 'done' && status.status !== 'error') continue;
     const ended = status.finishedAt ? Date.parse(status.finishedAt) : NaN;
@@ -28,6 +31,7 @@ async function pollActivation({ id, name, startedAt, setActStat, reload }) {
       ...(s || {}), id, name, status: status.status, keepOpen: !!status.keepOpen,
       log: status.log || (s && s.log) || [],
       elapsedMs: Math.max(0, (Number.isFinite(ended) ? ended : Date.now()) - startedAt),
+      needCode: false,
     }));
     await reload();
     return;
@@ -51,7 +55,8 @@ export default function Accounts() {
   const [page, setPage] = useState(0);
   const [busy, setBusy] = useState(null);
   // Animasi proses aktivasi: kartu status mengambang (running/done/error) + log live.
-  const [actStat, setActStat] = useState(null); // { id, name, status, log, startedAt, elapsedMs }
+  const [actStat, setActStat] = useState(null); // { id, name, status, log, startedAt, elapsedMs, needCode }
+  const [actCode, setActCode] = useState(''); // kode challenge (SMS/email) yang operator ketik
   const [now, setNow] = useState(Date.now());
   const [showAdd, setShowAdd] = useState(false);
   const [statusTab, setStatusTab] = useState('active');
@@ -164,22 +169,6 @@ export default function Accounts() {
     return () => { live = false; };
   }, []);
   useEffect(() => { setPage(0); }, [platform, search, statusTab]);
-  // R-32: Escape menutup semua modal halaman ini (Tambah Akun, Proxy/Session, Riwayat IP,
-  // 2FA), termasuk saat fokus berada di input di dalam modal.
-  const anyModalOpen = !!(showAdd || proxyEdit || ipHist.acc || totpEdit || totpView);
-  useEffect(() => {
-    if (!anyModalOpen) return;
-    const esc = (e) => {
-      if (e.key !== 'Escape') return;
-      if (ipHist.acc) setIpHist({ acc: null, rows: null });
-      else if (totpView) closeTotpView();
-      else if (totpEdit) setTotpEdit(null);
-      else if (proxyEdit) setProxyEdit(null);
-      else setShowAdd(false);
-    };
-    window.addEventListener('keydown', esc);
-    return () => window.removeEventListener('keydown', esc);
-  }, [anyModalOpen, proxyEdit, ipHist.acc, totpEdit, totpView]);
 
   const counts = useMemo(() => {
     let l = accounts || [];
@@ -225,8 +214,24 @@ export default function Accounts() {
       okLabel: del ? 'Ya, hapus' : 'Ya, lanjutkan',
     }))) return;
     setBusy(id);
-    try { await fn(); await load(); }
-    finally { setBusy(null); }
+    try {
+      const r = await fn();
+      await load();
+      // Alert berbahasa operator untuk kegagalan buka browser (dengan tindak lanjut).
+      if (r && r.error && /buka/i.test(label)) {
+        if (r.error === 'sesi_kedaluwarsa') {
+          await alertDlg(r.detail || 'Sesi tidak berlaku (IG minta login ulang). Jalankan "Aktivasi" untuk login baru.', { title: `Buka ${r.name || 'akun'} gagal`, danger: true });
+        } else if (r.error === 'browser_lock') {
+          await alertDlg(r.detail || 'Profil browser masih dipakai jendela lain. Tutup dulu jendelanya lalu klik Buka lagi.', { title: 'Browser masih terbuka', danger: true });
+        } else if (r.error === 'browser_gagal') {
+          await alertDlg('Browser gagal dibuka: ' + (r.detail || 'penyebab tidak diketahui'), { title: 'Browser gagal dibuka', danger: true });
+        } else if (r.error !== 'Internal server error') {
+          await alertDlg(String(r.error), { title: `${label} gagal`, danger: true });
+        } else {
+          await alertDlg('Server gagal memproses (lihat log server).', { title: `${label} gagal`, danger: true });
+        }
+      }
+    } finally { setBusy(null); }
   };
 
   // Detik per detik selama aktivasi berjalan (buat timer di kartu status).
@@ -264,7 +269,8 @@ export default function Accounts() {
     if (!ok) return;
     setBusy(account.id);
     const startedAt = Date.now();
-    setActStat({ id: account.id, name: account.name, status: 'running', log: ['Menyiapkan profil persisten...'], startedAt, elapsedMs: 0 });
+    setActCode('');
+    setActStat({ id: account.id, name: account.name, status: 'running', log: ['Menyiapkan profil persisten...'], startedAt, elapsedMs: 0, needCode: false });
     try {
       const started = await api(`/api/accounts/${account.id}/activate-login`, { method: 'POST' });
       if (started.error) {
@@ -273,6 +279,19 @@ export default function Accounts() {
       }
       await pollActivation({ id: account.id, name: account.name, startedAt, setActStat, reload: load });
     } finally { setBusy(null); }
+  };
+
+  // Kirim kode challenge (SMS/email) yang operator ketik ke worker aktivasi.
+  const submitActCode = async () => {
+    const code = actCode.trim();
+    if (!/^\d{4,8}$/.test(code) || !actStat) return;
+    const r = await api(`/api/accounts/${actStat.id}/activate-login/input`, { method: 'POST', body: JSON.stringify({ text: code }) }).catch(() => null);
+    if (r && r.ok) {
+      setActStat((s) => (s ? { ...s, log: [...s.log, `[panel] kode dikirim: ${code}`], needCode: false } : s));
+      setActCode('');
+    } else {
+      toastErr((r && r.error) || 'gagal mengirim kode', 4000);
+    }
   };
 
   // Buka modal riwayat IP: ambil dari server saat itu juga.
@@ -304,7 +323,16 @@ export default function Accounts() {
     e.preventDefault();
     const res = await api('/api/accounts', { method: 'POST', body: JSON.stringify(form) });
     if (res.error) await alertDlg(res.error, { title: 'Gagal menyimpan', danger: true, icon: '✗' });
-    else { setShowAdd(false); setForm({ name: '', email: '', password: '', platform: 'fb' }); load(); }
+    else {
+      setShowAdd(false);
+      setForm({ name: '', email: '', password: '', platform: 'fb' });
+      toastOk(`Akun "${form.name}" tersimpan`);
+      // Akun baru berstatus Mati (belum login) — tab default "Aktif" tidak
+      // menampilkannya, toast terasa bohong. Pindah ke tab Semua supaya akun
+      // yang baru dibuat langsung terlihat di daftar.
+      setStatusTab('all');
+      load();
+    }
   };
 
   // ---- 2FA per akun (panel jadi Google Authenticator-nya) ----
@@ -350,6 +378,26 @@ export default function Accounts() {
     if (!totpData || !totpData.code) return;
     try { await navigator.clipboard.writeText(totpData.code); toastOk('Kode disalin'); }
     catch { toastErr('Gagal menyalin, salin manual'); }
+  };
+
+  // Lihat/salin password akun: server dekripsi on-demand (satu-satunya jalur —
+  // password tidak pernah ikut daftar/list). Hasil ditampilkan di dialog agar
+  // bisa disalin manual; tidak pernah ditulis ke log.
+  const showPassword = async (account) => {
+    const r = await api(`/api/accounts/${account.id}/password`).catch(() => null);
+    if (!r || r.error) {
+      await alertDlg((r && r.error) || 'Gagal mengambil password', { title: 'Password ' + account.name, danger: true, icon: '✗' });
+      return;
+    }
+    const ok = await confirmDlg({
+      title: `Password akun ${account.name}`,
+      message: r.password,
+      okLabel: 'Salin password', cancelLabel: 'Tutup',
+    });
+    if (ok) {
+      try { await navigator.clipboard.writeText(r.password); toastOk('Password disalin'); }
+      catch { toastErr('Gagal menyalin — salin manual dari dialog'); }
+    }
   };
 
   // Simpan proxy akun (format host:port:user:pass). DataImpulse otomatis dapat
@@ -440,6 +488,26 @@ export default function Accounts() {
         <button className="act-close" title="Tutup" onClick={onClose}>×</button>
       </div>
       {st.status === 'running' && <div className="act-bar"><span /></div>}
+      {st.needCode && st.status === 'running' && (
+        <form
+          className="act-code"
+          onSubmit={(e) => { e.preventDefault(); submitActCode(); }}
+        >
+          <label htmlFor="act-code-inp">Kode challenge (SMS/email)</label>
+          <div className="act-code-row">
+            <input
+              id="act-code-inp"
+              className="inp"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              placeholder="6 digit"
+              value={actCode}
+              onChange={(e) => setActCode(e.target.value.replace(/[^\d]/g, '').slice(0, 8))}
+            />
+            <button type="submit" className="btn-primary" disabled={!/^\d{4,8}$/.test(actCode.trim())}>Kirim</button>
+          </div>
+        </form>
+      )}
       {actions && <div className="act-actions">{actions}</div>}
       <div className="act-log">{(st.log || []).slice(-2).join('\n')}</div>
     </div>
@@ -554,7 +622,8 @@ export default function Accounts() {
                       {a.status === 'active'
                         ? <button className="act-open" disabled={busy === a.id} onClick={() => act(a.id, () => api(`/api/accounts/${a.id}/open`, { method: 'POST' }), 'Buka browser')}>{busy === a.id ? <><span className="btn-spin" />Membuka…</> : 'Buka'}</button>
                         : <button className="act-login" disabled={busy === a.id} onClick={() => act(a.id, () => api(`/api/accounts/${a.id}/login`, { method: 'POST' }), 'Login')}>{busy === a.id ? <><span className="btn-spin" />Login…</> : 'Login'}</button>}
-                      <button className="act-activate" disabled={busy === a.id} onClick={() => activateViaLogin(a)}>{busy === a.id ? <><span className="btn-spin" />Aktivasi…</> : 'Aktivasi via login'}</button>
+                      <button className="act-activate" title="Aktivasi via login browser" disabled={busy === a.id} onClick={() => activateViaLogin(a)}>{busy === a.id ? <><span className="btn-spin" />Aktivasi…</> : 'Aktivasi'}</button>
+                      <button className="act-pass" title="Lihat / salin password" disabled={busy === a.id} onClick={() => showPassword(a)}>Password</button>
                     </div>
                     <button className="act-del" aria-label="Hapus akun" title="Hapus akun" disabled={busy === a.id} onClick={() => act(a.id, () => api(`/api/accounts/${a.id}`, { method: 'DELETE' }), 'Hapus')}>
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
@@ -612,132 +681,139 @@ export default function Accounts() {
       )}
 
       {showAdd && (
-        <div className="overlay" onClick={() => setShowAdd(false)}>
-          <form className="modal" role="dialog" aria-modal="true" aria-label="Tambah Akun" onClick={(e) => e.stopPropagation()} onSubmit={add}>
-            <h3>Tambah Akun</h3>
-            <label>Nama<input className="inp" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
-            <label>Email<input className="inp" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
-            <label>Password<input className="inp" type="password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></label>
-            <label>Platform
-              <select className="inp" value={form.platform} onChange={(e) => setForm({ ...form, platform: e.target.value })}>
-                <option value="fb">Facebook</option><option value="ig">Instagram</option><option value="tiktok">TikTok</option>
-              </select>
-            </label>
-            <div className="modal-btns">
-              <button type="button" className="btn-ghost" onClick={() => setShowAdd(false)}>Batal</button>
-              <button type="submit" className="btn-primary">Simpan</button>
-            </div>
-          </form>
-        </div>
+        <Modal onClose={() => setShowAdd(false)} label="Tambah Akun" as="form" onSubmit={add}>
+          <h3>Tambah Akun</h3>
+          <label>Nama<input className="inp" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+          <label>Identitas login (email / no. HP)
+            <input
+              className="inp"
+              required
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              placeholder={form.platform === 'ig' ? '+62812…, email, atau username' : 'email'}
+              inputMode={form.platform === 'ig' ? 'text' : 'email'}
+            />
+          </label>
+          {form.platform === 'ig' && (
+            <p className="modal-hint">IG menerima <b>email</b>, <b>no. HP</b>, atau <b>username</b> sebagai identitas login. Kalau pakai no. HP, kode konfirmasi SMS diminta lewat panel saat aktivasi.</p>
+          )}
+          <label>Password<input className="inp" type="password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></label>
+          <label>Platform
+            <select className="inp" value={form.platform} onChange={(e) => setForm({ ...form, platform: e.target.value })}>
+              <option value="fb">Facebook</option><option value="ig">Instagram</option><option value="tiktok">TikTok</option>
+            </select>
+          </label>
+          <div className="modal-btns">
+            <button type="button" className="btn-ghost" onClick={() => setShowAdd(false)}>Batal</button>
+            <button type="submit" className="btn-primary">Simpan</button>
+          </div>
+        </Modal>
       )}
 
       {proxyEdit && (
-        <div className="overlay" onClick={() => setProxyEdit(null)}>
-          <form className="modal" role="dialog" aria-modal="true" aria-label="Proxy / Session akun" onClick={(e) => e.stopPropagation()} onSubmit={saveProxy}>
-            <h3>Proxy / Session: {proxyEdit.acc.name}</h3>
-            <p className="modal-hint">
-              Format <b>host:port:user:pass</b>. Proxy <b>DataImpulse</b> otomatis dikunci ke
-              <code> __cr.id</code> (Indonesia, bisa diubah via DI_COUNTRY di .env) +
-              <code> sid.{proxyEdit.acc.name}</code> per akun. Rotasi tetap dalam satu negara.
-            </p>
-            <label>Proxy (kosongkan untuk menghapus)
-              <input
-                className="inp"
-                placeholder="gw.dataimpulse.com:823:KEY:SECRET"
-                value={proxyEdit.val}
-                onChange={(e) => setProxyEdit({ ...proxyEdit, val: e.target.value })}
-                spellCheck={false}
-                autoComplete="off"
-              />
-            </label>
-            <div className="modal-btns">
-              <button type="button" className="btn-ghost" onClick={() => setProxyEdit(null)}>Batal</button>
-              <button type="submit" className="btn-primary" disabled={savingProxy}>{savingProxy ? 'Menyimpan…' : 'Simpan'}</button>
-            </div>
-          </form>
-        </div>
+        <Modal onClose={() => setProxyEdit(null)} label="Proxy / Session akun" as="form" onSubmit={saveProxy}>
+          <h3>Proxy / Session: {proxyEdit.acc.name}</h3>
+          <p className="modal-hint">
+            Format <b>host:port:user:pass</b>. Proxy <b>DataImpulse</b> otomatis dikunci ke
+            <code> __cr.id</code> (Indonesia, bisa diubah via DI_COUNTRY di .env) +
+            <code> sid.{proxyEdit.acc.name}</code> per akun. Rotasi tetap dalam satu negara.
+          </p>
+          <label>Proxy (kosongkan untuk menghapus)
+            <input
+              className="inp"
+              placeholder="gw.dataimpulse.com:823:KEY:SECRET"
+              value={proxyEdit.val}
+              onChange={(e) => setProxyEdit({ ...proxyEdit, val: e.target.value })}
+              spellCheck={false}
+              autoComplete="off"
+            />
+          </label>
+          <div className="modal-btns">
+            <button type="button" className="btn-ghost" onClick={() => setProxyEdit(null)}>Batal</button>
+            <button type="submit" className="btn-primary" disabled={savingProxy}>{savingProxy ? 'Menyimpan…' : 'Simpan'}</button>
+          </div>
+        </Modal>
       )}
 
       {totpEdit && (
-        <div className="overlay" onClick={() => setTotpEdit(null)}>
-          <form className="modal" role="dialog" aria-modal="true" aria-label="Kunci 2FA akun" onClick={(e) => e.stopPropagation()} onSubmit={saveTotp}>
-            <h3>Kunci 2FA: {totpEdit.acc.name}</h3>
-            <p className="modal-hint">
-              Paste <b>teks kunci</b> dari layar setup 2FA IG (menu "Salin kuncinya"), contoh
-              bentuknya <code>GPT7 DQ5H EBCA 2EWL</code>. Kunci disimpan terenkripsi; kode 6 digit
-              dihitung panel sendiri, sehingga login berikutnya yang kena 2FA dijawab otomatis tanpa HP.
-            </p>
-            <label>Kunci autentikator
-              <input
-                className="inp"
-                placeholder="GPT7 DQ5H EBCA 2EWL atau otpauth://..."
-                value={totpEdit.val}
-                onChange={(e) => setTotpEdit({ ...totpEdit, val: e.target.value })}
-                spellCheck={false}
-                autoComplete="off"
-              />
-            </label>
-            <div className="modal-btns">
-              <button type="button" className="btn-ghost" onClick={() => setTotpEdit(null)}>Batal</button>
-              <button type="submit" className="btn-primary" disabled={totpEdit.saving}>{totpEdit.saving ? 'Menyimpan…' : 'Simpan kunci'}</button>
-            </div>
-          </form>
-        </div>
+        <Modal onClose={() => setTotpEdit(null)} label="Kunci 2FA akun" as="form" onSubmit={saveTotp}>
+          <h3>Kunci 2FA: {totpEdit.acc.name}</h3>
+          <p className="modal-hint">
+            Paste <b>teks kunci</b> dari layar setup 2FA IG (menu "Salin kuncinya"), contoh
+            bentuknya <code>GPT7 DQ5H EBCA 2EWL</code>. Kunci disimpan terenkripsi; kode 6 digit
+            dihitung panel sendiri, sehingga login berikutnya yang kena 2FA dijawab otomatis tanpa HP.
+          </p>
+          <label>Kunci autentikator
+            <input
+              className="inp"
+              placeholder="GPT7 DQ5H EBCA 2EWL atau otpauth://..."
+              value={totpEdit.val}
+              onChange={(e) => setTotpEdit({ ...totpEdit, val: e.target.value })}
+              spellCheck={false}
+              autoComplete="off"
+            />
+          </label>
+          <div className="modal-btns">
+            <button type="button" className="btn-ghost" onClick={() => setTotpEdit(null)}>Batal</button>
+            <button type="submit" className="btn-primary" disabled={totpEdit.saving}>{totpEdit.saving ? 'Menyimpan…' : 'Simpan kunci'}</button>
+          </div>
+        </Modal>
       )}
 
       {totpView && (
-        <div className="overlay" onClick={(e) => { if (e.target === e.currentTarget) closeTotpView(); }}>
-          <div className="modal" role="dialog" aria-modal="true" aria-label={`Kode 2FA ${totpView.acc.name}`} onClick={(e) => e.stopPropagation()}>
-            <h3>Kode 2FA: {totpView.acc.name}</h3>
-            {!totpData && <p className="modal-hint">Menghitung kode...</p>}
-            {totpData && totpData.error && <p className="modal-hint">{totpData.error === 'tanpa_totp' ? 'Kunci belum tersimpan.' : totpData.error === 'totp_locked' ? '2FA dipegang pihak lain, bot tidak boleh menghitung.' : totpData.error === 'secret_rusak' ? 'Kunci tersimpan tidak bisa dibaca.' : 'Gagal menghitung kode.'}</p>}
-            {totpData && !totpData.error && (
-              <>
-                <div className="g2fa-code" aria-live="polite">{totpData.code}</div>
-                <div className="g2fa-bar"><span style={{ width: `${Math.max(0, (totpLeft / (totpData.period || 30)) * 100)}%` }} /></div>
-                <p className="modal-hint">Kode baru dalam {totpLeft} detik. Panel yang menghitung, HP/Authenticator tidak diperlukan.</p>
-              </>
-            )}
-            <div className="modal-btns">
-              <button type="button" className="btn-ghost" onClick={copyCode} disabled={!totpData || !totpData.code}>Salin kode</button>
-              <button type="button" className="btn-primary" onClick={closeTotpView}>Tutup</button>
-            </div>
+        <Modal onClose={closeTotpView} label={`Kode 2FA ${totpView.acc.name}`}>
+          <h3>Kode 2FA: {totpView.acc.name}</h3>
+          {!totpData && <p className="modal-hint">Menghitung kode...</p>}
+          {totpData && totpData.error && <p className="modal-hint">{totpData.error === 'tanpa_totp' ? 'Kunci belum tersimpan.' : totpData.error === 'totp_locked' ? '2FA dipegang pihak lain, bot tidak boleh menghitung.' : totpData.error === 'secret_rusak' ? 'Kunci tersimpan tidak bisa dibaca.' : 'Gagal menghitung kode.'}</p>}
+          {totpData && !totpData.error && (
+            <>
+              <div className="g2fa-code" aria-live="polite">{totpData.code}</div>
+              <div className="g2fa-bar"><span style={{ width: `${Math.max(0, (totpLeft / (totpData.period || 30)) * 100)}%` }} /></div>
+              <p className="modal-hint">Kode baru dalam {totpLeft} detik. Panel yang menghitung, HP/Authenticator tidak diperlukan.</p>
+            </>
+          )}
+          <div className="modal-btns">
+            <button type="button" className="btn-ghost" onClick={copyCode} disabled={!totpData || !totpData.code}>Salin kode</button>
+            <button type="button" className="btn-primary" onClick={closeTotpView}>Tutup</button>
           </div>
-        </div>
+        </Modal>
       )}
 
       {ipHist.acc && (
-        <div className="overlay" onClick={() => setIpHist({ acc: null, rows: null })}>
-          <div className="modal" role="dialog" aria-modal="true" aria-label="Riwayat IP akun" onClick={(e) => e.stopPropagation()}>
-            <h3>Riwayat IP: {ipHist.acc.name}</h3>
-            <p className="modal-hint">
-              Exit IP tercatat tiap browser akun dibuka / aktivasi dijalankan / probe manual, diambil
-              <b> via proxy akun</b>, jadi menunjukkan IP yang benar-benar dipakai untuk farming.
-            </p>
-            <div className="iph-list">
-              {ipHist.rows === null && <div className="muted iph-empty">Memuat…</div>}
-              {ipHist.rows && ipHist.rows.length === 0 && <div className="muted iph-empty">Belum ada catatan. Buka browser akun, jalankan aktivasi, atau klik “Probe IP sekarang”.</div>}
-              {ipHist.rows && ipHist.rows.map((r) => {
-                const ccU = (r.country_code || '').toUpperCase();
-                return (
-                  <div key={r.id} className={`iph-row ${r.ok ? '' : 'iph-bad'}`}>
-                    <span className="ip-mono">{r.ok ? r.ip : 'gagal'}</span>
+        <Modal onClose={() => setIpHist({ acc: null, rows: null })} label="Riwayat IP akun">
+          <h3>Riwayat IP: {ipHist.acc.name}</h3>
+          <p className="modal-hint">
+            Exit IP tercatat tiap browser akun dibuka / aktivasi dijalankan / probe manual, diambil
+            <b> via proxy akun</b>, jadi menunjukkan IP yang benar-benar dipakai untuk farming.
+          </p>
+          <div className="iph-list">
+            {ipHist.rows === null && <div className="muted iph-empty">Memuat…</div>}
+            {ipHist.rows && ipHist.rows.length === 0 && <div className="muted iph-empty">Belum ada catatan. Buka browser akun, jalankan aktivasi, atau klik “Probe IP sekarang”.</div>}
+            {ipHist.rows && ipHist.rows.map((r) => {
+              const ccU = (r.country_code || '').toUpperCase();
+              return (
+                <div key={r.id} className={`iph-row ${r.ok ? '' : 'iph-bad'}`}>
+                  <span className="ip-mono">{r.ok ? r.ip : 'gagal'}</span>
+                  <span className="iph-meta">
                     <span className="iph-loc">{r.ok ? `${ccU ? `[${ccU}] ` : ''}${[r.city, r.country].filter(Boolean).join(', ') || '?'}${r.asn ? ` · AS${r.asn}` : ''}` : (r.error || 'error')}</span>
-                    <span className="iph-src">{r.source}</span>
-                    <span className="iph-time">{String(r.created_at || '').replace('T', ' ').slice(0, 16)}</span>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="modal-btns">
-              <button type="button" className="btn-ghost" disabled={probeIp === ipHist.acc.id} onClick={() => probeNow(ipHist.acc)}>
-                {probeIp === ipHist.acc.id ? 'Memprobe…' : '⟳ Probe IP sekarang'}
-              </button>
-              <button type="button" className="btn-ghost" onClick={() => askRotate(ipHist.acc)}>Putar IP</button>
-              <button type="button" className="btn-primary" onClick={() => setIpHist({ acc: null, rows: null })}>Tutup</button>
-            </div>
+                    <span>
+                      <span className="iph-src">{r.source}</span>
+                      {' '}
+                      <span className="iph-time">{String(r.created_at || '').replace('T', ' ').slice(0, 16)}</span>
+                    </span>
+                  </span>
+                </div>
+              );
+            })}
           </div>
-        </div>
+          <div className="modal-btns">
+            <button type="button" className="btn-ghost" disabled={probeIp === ipHist.acc.id} onClick={() => probeNow(ipHist.acc)}>
+              {probeIp === ipHist.acc.id ? 'Memprobe…' : '⟳ Probe IP sekarang'}
+            </button>
+            <button type="button" className="btn-ghost" onClick={() => askRotate(ipHist.acc)}>Putar IP</button>
+            <button type="button" className="btn-primary" onClick={() => setIpHist({ acc: null, rows: null })}>Tutup</button>
+          </div>
+        </Modal>
       )}
     </div>
   );

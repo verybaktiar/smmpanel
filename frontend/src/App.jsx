@@ -19,6 +19,7 @@ const History = lazy(() => import('./pages/History.jsx'));
 const Monitoring = lazy(() => import('./pages/Monitoring.jsx'));
 const Fleet = lazy(() => import('./pages/Fleet.jsx'));
 const Warming = lazy(() => import('./pages/Warming.jsx'));
+const Persona = lazy(() => import('./pages/Persona.jsx'));
 const Backup = lazy(() => import('./pages/Backup.jsx'));
 const AI = lazy(() => import('./pages/AI.jsx'));
 const Engagement = lazy(() => import('./pages/Engagement.jsx'));
@@ -57,6 +58,7 @@ export default function App() {
           <Route path="monitoring" element={page(<Monitoring />)} />
           <Route path="fleet" element={page(<Fleet />)} />
           <Route path="warming" element={page(<Warming />)} />
+          <Route path="persona" element={page(<Persona />)} />
           <Route path="engagement" element={page(<Engagement />)} />
           <Route path="sop" element={page(<Sop />)} />
           <Route path="backup" element={page(<Backup />)} />

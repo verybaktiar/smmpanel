@@ -129,7 +129,9 @@ const SOP_TARGETS = ['raffinagita1717', 'ayutingting92', 'prillylatuconsina96', 
 
 async function warmInteraction(account, w) {
   const out = { visited: 0, liked: 0, stages: [] };
-  const { browser, page } = await openAccountBrowser(account, { headless: true });
+  // openAccountBrowser balik { context, browser } — page dibuat dari context.
+  const { browser, context } = await openAccountBrowser(account, { headless: true });
+  const page = await context.newPage();
   try {
     await page.goto('https://www.instagram.com/', { timeout: 45000, waitUntil: 'domcontentloaded' });
     await humanDelay(4000, 6000);

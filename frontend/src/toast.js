@@ -60,6 +60,21 @@ function show(kind, message, ms = 3000, action = null) {
   el.innerHTML = `<span class="toast-ico"></span><div style="flex:1;min-width:0"><div class="toast-txt"></div><div class="toast-bar"><i style="animation-duration:${ms}ms"></i></div></div>`;
   el.querySelector('.toast-ico').textContent = ico;
   el.querySelector('.toast-txt').textContent = String(message || '');
+  // Toast error: tombol Salin + timer berhenti saat kursor di atas toast,
+  // supaya pesan panjang (stack trace/locator) sempat dibaca dan di-copy.
+  if (kind === 'err') {
+    const body = el.querySelector('div[style]');
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'toast-act';
+    copyBtn.textContent = 'Salin pesan';
+    copyBtn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      try { await navigator.clipboard.writeText(String(message || '')); copyBtn.textContent = 'Tersalin ✓'; }
+      catch (err) { copyBtn.textContent = 'Gagal menyalin'; }
+    });
+    body.insertBefore(copyBtn, body.querySelector('.toast-bar'));
+  }
   // Tombol aksi di dalam toast (mis. Batalkan penghapusan). stopPropagation agar
   // klik tombol tidak memicu tutup-toast dari listener klik di el.
   if (action) {
@@ -85,11 +100,23 @@ function show(kind, message, ms = 3000, action = null) {
     setTimeout(() => el.remove(), 240);
   };
   el.addEventListener('click', close);
-  setTimeout(close, ms);
+  // Timer dengan jeda saat hover: pembaca sempat menyalin pesan error.
+  let remaining = ms;
+  let startedAt = Date.now();
+  let timer = setTimeout(close, ms);
+  el.addEventListener('mouseenter', () => {
+    clearTimeout(timer);
+    remaining -= Date.now() - startedAt;
+    if (remaining < 1500) remaining = 1500;
+  });
+  el.addEventListener('mouseleave', () => {
+    startedAt = Date.now();
+    timer = setTimeout(close, remaining);
+  });
 }
 
 export const toastOk = (m, ms) => show('ok', m, ms || 3000);
-export const toastErr = (m, ms) => show('err', m, ms || 4200);
+export const toastErr = (m, ms) => show('err', m, ms || 9000);
 export const toastInfo = (m, ms) => show('info', m, ms || 3200);
 // Toast dengan satu tombol aksi (default 10 dtk, mis. Batalkan penghapusan).
 export const toastAction = (m, action, ms) => show('info', m, ms || 10000, action);

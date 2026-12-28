@@ -12,6 +12,10 @@ const totp = require('./totp');
 
 const DB_FILE = process.env.DB_PATH || path.join(__dirname, '..', 'database.db');
 
+// Perkiraan umur sesi IG saat cookie disimpan — dipakai hanya sebagai metadata
+// kadaluarsa; keputusan sesi hidup/mati tetap dari verifikasi sessionid.
+const SESSION_COOKIE_TTL_DAYS = parseInt(process.env.SESSION_COOKIE_TTL_DAYS) || 60;
+
 let db = null;
 let readyPromise = null;
 
@@ -415,12 +419,57 @@ async function load() {
 
     INSERT OR IGNORE INTO agent_cursors (source, last_id) VALUES ('post_log', 0);
     INSERT OR IGNORE INTO agent_cursors (source, last_id) VALUES ('engagement_log', 0);
+
+    -- Persona: "rumah" tiap akun IG. Satu persona = satu karakter hidup:
+    -- identitas (nama, gender, usia, bio), minat (pengarah like/follow/konten),
+    -- rutinitas jam aktif (khas manusia, beda antar persona).
+    -- account_id NULL = persona belum dipakai akun mana pun (template).
+    CREATE TABLE IF NOT EXISTS personas (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      gender TEXT DEFAULT 'perempuan',
+      age INTEGER,
+      bio TEXT DEFAULT '',
+      interests TEXT DEFAULT '[]',
+      tone TEXT DEFAULT 'santai',
+      active_hours TEXT DEFAULT '{"start":"07:00","end":"22:00"}',
+      city TEXT DEFAULT '',
+      -- Master prompt: deskripsi wajah/penampilan tetap persona. Dipakai untuk
+      -- generate foto profil & story yang konsisten wajahnya (chatgpt/manual AI).
+      master_prompt TEXT DEFAULT '',
+      account_id INTEGER UNIQUE REFERENCES accounts(id) ON DELETE SET NULL,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now'))
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_personas_account ON personas(account_id);
+
+    -- Bank konten persona: aset story/post yang siap pakai, konsisten dengan
+    -- minat persona. Bisa diisi dari AI image atau upload manual. status:
+    -- available | used. Yang sudah dipakai tidak diulang sampai bank habis
+    -- (daur ulang otomatis: semua used -> available saat bank kosong).
+    CREATE TABLE IF NOT EXISTS persona_contents (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      persona_id INTEGER NOT NULL REFERENCES personas(id) ON DELETE CASCADE,
+      media_path TEXT NOT NULL,
+      caption TEXT DEFAULT '',
+      status TEXT DEFAULT 'available',
+      used_at TEXT,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_persona_contents ON persona_contents(persona_id, status);
   `);
 
   // Migrasi ringan: pastikan kolom `platform` ada (utk DB lama).
   const cols = query(`PRAGMA table_info(accounts)`).map((c) => c.name);
   if (!cols.includes('platform')) {
     db.run(`ALTER TABLE accounts ADD COLUMN platform TEXT DEFAULT 'fb'`);
+  }
+  // Migrasi: master_prompt di personas (DB lama belum punya).
+  const pcolsM = query(`PRAGMA table_info(personas)`).map((c) => c.name);
+  if (!pcolsM.includes('master_prompt')) {
+    db.run(`ALTER TABLE personas ADD COLUMN master_prompt TEXT DEFAULT ''`);
   }
   // Migrasi: kolom content_text di post_log.
   const pcols = query(`PRAGMA table_info(post_log)`).map((c) => c.name);
@@ -518,6 +567,8 @@ async function load() {
   tambah('accounts', 'fingerprint_json', 'TEXT');
   tambah('accounts', 'totp_secret_enc', 'TEXT');
   tambah('accounts', 'totp_locked', 'INTEGER DEFAULT 0');
+  // Migrasi: penanda terakhir kali sesi dicek (hasil di health_status).
+  tambah('accounts', 'session_checked_at', 'TEXT');
   // Migrasi: status & TOTP di pool Gmail supaya login ulang tidak perlu isi kode manual.
   tambah('gmail_pool', 'totp_secret_enc', 'TEXT');
   tambah('gmail_pool', 'totp_locked', 'INTEGER DEFAULT 0');
@@ -638,6 +689,49 @@ async function setAccountPlatform(id, platform) {
 async function setAccountLastLogin(id) {
   await waitReady();
   db.run(`UPDATE accounts SET last_login = datetime('now') WHERE id = ?`, [id]);
+  save();
+}
+
+// ---- Cookie sesi terenkripsi di DB (sumber kebenaran per akun) ----
+// Cookie disimpan AES-256-GCM di kolom accounts.cookies_json (sama level dengan
+// password_enc), sehingga panel punya satu salinan sesi yang tidak bergantung
+// pada file JSON plaintext di sessions/.
+async function setAccountCookies(id, cookies) {
+  await waitReady();
+  if (!cookies || !cookies.length) return { error: 'cookies_kosong' };
+  const { encrypt } = require('./crypto');
+  const enc = encrypt(JSON.stringify(cookies));
+  db.run(`
+    UPDATE accounts
+    SET cookies_json = ?, session_created_at = datetime('now'),
+        session_expires_at = datetime('now', '+${SESSION_COOKIE_TTL_DAYS} days')
+    WHERE id = ?
+  `, [enc, Number(id) || 0]);
+  save();
+  return { ok: true, count: cookies.length };
+}
+
+async function getAccountCookies(id) {
+  await waitReady();
+  const row = query(`SELECT cookies_json FROM accounts WHERE id = ?`, [Number(id) || 0])[0];
+  if (!row || !row.cookies_json) return null;
+  try {
+    const { decrypt } = require('./crypto');
+    const parsed = JSON.parse(decrypt(row.cookies_json));
+    return Array.isArray(parsed) ? parsed : null;
+  } catch (e) {
+    return null; // kunci salah / data rusak — perlakukan sebagai tidak ada sesi
+  }
+}
+
+// Tandai hasil cek sesi (dipanggil session-check berkala & manual).
+async function setAccountSessionCheck(id, status) {
+  await waitReady();
+  db.run(`
+    UPDATE accounts
+    SET session_checked_at = datetime('now'), health_status = ?
+    WHERE id = ?
+  `, [String(status || 'unknown').slice(0, 40), Number(id) || 0]);
   save();
 }
 
@@ -1928,6 +2022,204 @@ async function deleteGmail(id) {
   return c > 0;
 }
 
+// ---- personas ----
+// CRUD persona. interests & active_hours disimpan JSON string, dibaca/ditulis
+// lewat helper agar pembaca modul lain selalu dapat bentuk objek yang konsisten.
+
+function parsePersona(row) {
+  if (!row) return null;
+  let interests = [];
+  let activeHours = { start: '07:00', end: '22:00' };
+  try { interests = JSON.parse(row.interests || '[]'); } catch { /* default [] */ }
+  try { activeHours = JSON.parse(row.active_hours); } catch { /* default */ }
+  return {
+    id: row.id,
+    name: row.name,
+    gender: row.gender,
+    age: row.age,
+    bio: row.bio || '',
+    interests: Array.isArray(interests) ? interests : [],
+    tone: row.tone || 'santai',
+    activeHours,
+    city: row.city || '',
+    masterPrompt: row.master_prompt || '',
+    accountId: row.account_id || null,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+async function createPersona({ name, gender, age, bio, interests, tone, activeHours, city, masterPrompt, accountId }) {
+  await waitReady();
+  const nm = String(name || '').trim();
+  if (!nm) throw new Error('nama persona wajib');
+  if (gender && !['perempuan', 'laki-laki'].includes(gender)) throw new Error('gender harus perempuan atau laki-laki');
+  const ageNum = age == null || age === '' ? null : Number(age);
+  if (ageNum !== null && (!Number.isInteger(ageNum) || ageNum < 13 || ageNum > 70)) throw new Error('usia harus 13-70');
+  const ah = activeHours || {};
+  if (ah.start && ah.end && !/^([01]\d|2[0-3]):[0-5]\d$/.test(ah.start)) throw new Error('jam mulai tidak valid (HH:MM)');
+  if (ah.start && ah.end && !/^([01]\d|2[0-3]):[0-5]\d$/.test(ah.end)) throw new Error('jam selesai tidak valid (HH:MM)');
+  if (accountId) {
+    const used = query(`SELECT id FROM personas WHERE account_id = ?`, [accountId]);
+    if (used.length) throw new Error('akun sudah punya persona lain');
+  }
+  db.run(
+    `INSERT INTO personas (name, gender, age, bio, interests, tone, active_hours, city, master_prompt, account_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [nm, gender || 'perempuan', ageNum, String(bio || ''),
+     JSON.stringify(Array.isArray(interests) ? interests.filter((x) => String(x).trim()).map((x) => String(x).trim()) : []),
+     tone || 'santai',
+     JSON.stringify({ start: ah.start || '07:00', end: ah.end || '22:00' }),
+     String(city || '').trim(), String(masterPrompt || '').slice(0, 2000), accountId || null]
+  );
+  const id = lastInsertId();
+  save();
+  return id;
+}
+
+async function updatePersona(id, { name, gender, age, bio, interests, tone, activeHours, city, masterPrompt }) {
+  await waitReady();
+  const cur = query(`SELECT * FROM personas WHERE id = ?`, [id]);
+  if (!cur.length) throw new Error('persona tidak ditemukan');
+  const p = parsePersona(cur[0]);
+  const nm = name === undefined ? p.name : String(name || '').trim();
+  if (!nm) throw new Error('nama persona wajib');
+  const gd = gender === undefined ? p.gender : gender;
+  if (!['perempuan', 'laki-laki'].includes(gd)) throw new Error('gender harus perempuan atau laki-laki');
+  const ageNum = age === undefined || age === null || age === '' ? p.age : Number(age);
+  if (ageNum !== null && (!Number.isInteger(ageNum) || ageNum < 13 || ageNum > 70)) throw new Error('usia harus 13-70');
+  const ah = activeHours === undefined ? p.activeHours : (activeHours || {});
+  const start = ah.start || p.activeHours.start;
+  const end = ah.end || p.activeHours.end;
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(start)) throw new Error('jam mulai tidak valid (HH:MM)');
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(end)) throw new Error('jam selesai tidak valid (HH:MM)');
+  const intr = interests === undefined ? p.interests
+    : (Array.isArray(interests) ? interests.filter((x) => String(x).trim()).map((x) => String(x).trim()) : []);
+  db.run(
+    `UPDATE personas SET name = ?, gender = ?, age = ?, bio = ?, interests = ?, tone = ?, active_hours = ?, city = ?, master_prompt = ?, updated_at = datetime('now') WHERE id = ?`,
+    [nm, gd, ageNum, bio === undefined ? p.bio : String(bio || ''),
+     JSON.stringify(intr), tone === undefined ? p.tone : (tone || 'santai'),
+     JSON.stringify({ start, end }), city === undefined ? p.city : String(city || '').trim(),
+     masterPrompt === undefined ? p.masterPrompt : String(masterPrompt || '').slice(0, 2000), id]
+  );
+  save();
+  return true;
+}
+
+async function listPersonas() {
+  await waitReady();
+  return query(`SELECT * FROM personas ORDER BY created_at DESC`).map(parsePersona);
+}
+
+async function getPersona(id) {
+  await waitReady();
+  return parsePersona(query(`SELECT * FROM personas WHERE id = ?`, [id])[0]);
+}
+
+async function getPersonaByAccount(accountId) {
+  await waitReady();
+  return parsePersona(query(`SELECT * FROM personas WHERE account_id = ?`, [accountId])[0]);
+}
+
+// Ikat persona ke akun: satu persona hanya boleh satu akun, satu akun hanya
+// satu persona. Persona yang dipakai akun lain ditolak (persona = rumah, bukan kost).
+async function bindPersona(personaId, accountId) {
+  await waitReady();
+  return transaction(async () => {
+    const p = query(`SELECT id FROM personas WHERE id = ?`, [personaId]);
+    if (!p.length) throw new Error('persona tidak ditemukan');
+    const holder = query(`SELECT id FROM personas WHERE account_id = ? AND id != ?`, [accountId, personaId]);
+    if (holder.length) throw new Error('akun sudah punya persona lain');
+    const taken = query(`SELECT account_id FROM personas WHERE id = ?`, [personaId])[0].account_id;
+    if (taken && Number(taken) !== Number(accountId)) throw new Error('persona sudah dipakai akun lain');
+    db.run(`UPDATE personas SET account_id = ?, updated_at = datetime('now') WHERE id = ?`, [accountId, personaId]);
+    return { ok: true };
+  });
+}
+
+async function unbindPersona(personaId) {
+  await waitReady();
+  db.run(`UPDATE personas SET account_id = NULL, updated_at = datetime('now') WHERE id = ?`, [personaId]);
+  save();
+  return true;
+}
+
+async function deletePersona(id) {
+  await waitReady();
+  db.run(`DELETE FROM personas WHERE id = ?`, [id]);
+  const c = query(`SELECT changes() AS c`)[0].c;
+  save();
+  return c > 0;
+}
+
+// ---- persona_contents (bank konten) ----
+// Media harus di dalam uploads/ atau public/farm (sama dengan mediaPathAman
+// di server.js); validasi path di sini mencegah penyimpanan path arbitrer.
+
+function personaContentSafePath(p) {
+  if (typeof p !== 'string' || !p.trim()) return null;
+  const roots = [
+    path.resolve(path.join(__dirname, '..', 'uploads')),
+    path.resolve(path.join(__dirname, '..', 'public', 'farm')),
+  ];
+  const resolved = path.resolve(p);
+  return roots.some((root) => resolved.startsWith(root + path.sep)) ? resolved : null;
+}
+
+async function addPersonaContent({ personaId, mediaPath, caption }) {
+  await waitReady();
+  const safe = personaContentSafePath(mediaPath);
+  if (!safe) throw new Error('mediaPath harus di dalam folder uploads atau public/farm');
+  const p = query(`SELECT id FROM personas WHERE id = ?`, [personaId]);
+  if (!p.length) throw new Error('persona tidak ditemukan');
+  db.run(
+    `INSERT INTO persona_contents (persona_id, media_path, caption) VALUES (?, ?, ?)`,
+    [personaId, safe, String(caption || '').slice(0, 500)]
+  );
+  const id = lastInsertId();
+  save();
+  return id;
+}
+
+async function listPersonaContents(personaId) {
+  await waitReady();
+  return query(`SELECT * FROM persona_contents WHERE persona_id = ? ORDER BY id DESC`, [personaId]);
+}
+
+async function deletePersonaContent(id) {
+  await waitReady();
+  db.run(`DELETE FROM persona_contents WHERE id = ?`, [id]);
+  const c = query(`SELECT changes() AS c`)[0].c;
+  save();
+  return c > 0;
+}
+
+// Ambil satu konten available untuk persona (FIFO: yang tertua dulu, seperti
+// stok yang dipakai bergiliran). Bank kosong -> null (pemanggil generate AI).
+// Semua sudah used -> daur ulang jadi available lagi (story boleh berulang
+// setelah jeda panjang; lebih baik daripada akun diam tanpa konten).
+async function takePersonaContent(personaId) {
+  await waitReady();
+  let row = query(
+    `SELECT * FROM persona_contents WHERE persona_id = ? AND status = 'available' ORDER BY id ASC LIMIT 1`,
+    [personaId]
+  )[0];
+  if (!row) {
+    const total = query(`SELECT COUNT(*) AS c FROM persona_contents WHERE persona_id = ?`, [personaId])[0].c;
+    if (!total) return null;
+    db.run(`UPDATE persona_contents SET status = 'available', used_at = NULL WHERE persona_id = ? AND status = 'used'`, [personaId]);
+    save();
+    row = query(
+      `SELECT * FROM persona_contents WHERE persona_id = ? AND status = 'available' ORDER BY id ASC LIMIT 1`,
+      [personaId]
+    )[0];
+    if (!row) return null;
+  }
+  db.run(`UPDATE persona_contents SET status = 'used', used_at = datetime('now') WHERE id = ?`, [row.id]);
+  save();
+  return row;
+}
+
 module.exports = {
   load: waitReady,
   waitReady,
@@ -1943,6 +2235,9 @@ module.exports = {
   setAccountStatus,
   setAccountPlatform,
   setAccountLastLogin,
+  setAccountCookies,
+  getAccountCookies,
+  setAccountSessionCheck,
   getAccountStats,
   updateAccountPassword,
   deleteAccount,
@@ -2043,4 +2338,16 @@ module.exports = {
   listGmailLoginLog,
   importGmailText,
   deleteGmail,
+  createPersona,
+  updatePersona,
+  listPersonas,
+  getPersona,
+  getPersonaByAccount,
+  bindPersona,
+  unbindPersona,
+  deletePersona,
+  addPersonaContent,
+  listPersonaContents,
+  deletePersonaContent,
+  takePersonaContent,
 };
